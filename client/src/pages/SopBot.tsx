@@ -100,9 +100,51 @@ function downloadSop(sop: { title: string; content?: string | null; version?: st
   toast.success("Downloaded — open in browser and use Print → Save as PDF");
 }
 
-// ── Version History Panel ────────────────────────────────────────────────────
-function VersionHistoryPanel({ sopId, onClose }: { sopId: number; onClose: () => void }) {
+// ── Diff Utility ─────────────────────────────────────────────────────────────
+function computeLineDiff(oldText: string, newText: string): Array<{ type: "same" | "add" | "remove"; text: string }> {
+  const oldLines = oldText.split("\n");
+  const newLines = newText.split("\n");
+  const result: Array<{ type: "same" | "add" | "remove"; text: string }> = [];
+
+  // Simple LCS-based diff
+  const m = oldLines.length;
+  const n = newLines.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = oldLines[i - 1] === newLines[j - 1]
+        ? dp[i - 1][j - 1] + 1
+        : Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+  }
+
+  // Backtrack
+  const ops: Array<{ type: "same" | "add" | "remove"; text: string }> = [];
+  let i = m, j = n;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && oldLines[i - 1] === newLines[j - 1]) {
+      ops.push({ type: "same", text: oldLines[i - 1] });
+      i--; j--;
+    } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+      ops.push({ type: "add", text: newLines[j - 1] });
+      j--;
+    } else {
+      ops.push({ type: "remove", text: oldLines[i - 1] });
+      i--;
+    }
+  }
+  ops.reverse();
+  return ops;
+}
+
+// ── Version History Panel with Diff Viewer ───────────────────────────────────
+function VersionHistoryPanel({ sopId, currentContent, onClose }: { sopId: number; currentContent?: string; onClose: () => void }) {
   const { data: versions, isLoading } = trpc.sop.getVersionHistory.useQuery({ sopId });
+  const [diffPair, setDiffPair] = useState<{ older: string; newer: string; olderLabel: string; newerLabel: string } | null>(null);
+
+  const showDiff = (olderContent: string, newerContent: string, olderLabel: string, newerLabel: string) => {
+    setDiffPair({ older: olderContent, newer: newerContent, olderLabel, newerLabel });
+  };
 
   return (
     <div
@@ -111,74 +153,180 @@ function VersionHistoryPanel({ sopId, onClose }: { sopId: number; onClose: () =>
       onClick={onClose}
     >
       <div
-        className="h-full w-full max-w-md overflow-y-auto"
-        style={{ background: "var(--background)", borderLeft: "1px solid rgba(255,255,255,0.1)" }}
+        className="h-full w-full overflow-y-auto"
+        style={{
+          background: "var(--background)",
+          borderLeft: "1px solid rgba(255,255,255,0.1)",
+          maxWidth: diffPair ? "80vw" : "28rem",
+          transition: "max-width 0.2s ease",
+        }}
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 sticky top-0" style={{ background: "var(--background)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+        <div className="flex items-center justify-between px-5 py-4 sticky top-0 z-10" style={{ background: "var(--background)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
           <div className="flex items-center gap-2">
             <History className="w-4 h-4" style={{ color: "#60a5fa" }} />
-            <span className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>Version History</span>
+            <span className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>
+              {diffPair ? "Version Diff" : "Version History"}
+            </span>
           </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {diffPair && (
+              <button
+                onClick={() => setDiffPair(null)}
+                className="text-xs px-3 py-1 rounded-md"
+                style={{ background: "rgba(96,165,250,0.15)", color: "#60a5fa", border: "none", cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}
+              >
+                Back to History
+              </button>
+            )}
+            <button onClick={onClose} className="text-muted-foreground hover:text-foreground" style={{ background: "none", border: "none", cursor: "pointer" }}>
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
-        <div className="p-5 space-y-3">
-          {isLoading && (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+
+        {/* Diff View */}
+        {diffPair && (
+          <div className="p-5">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="text-xs font-bold px-2 py-1 rounded" style={{ background: "rgba(239,68,68,0.15)", color: "#f87171" }}>
+                {diffPair.olderLabel}
+              </span>
+              <span className="text-xs" style={{ color: "#475569" }}>→</span>
+              <span className="text-xs font-bold px-2 py-1 rounded" style={{ background: "rgba(34,197,94,0.15)", color: "#4ade80" }}>
+                {diffPair.newerLabel}
+              </span>
             </div>
-          )}
-          {!isLoading && (!versions || versions.length === 0) && (
-            <div className="text-center py-8">
-              <History className="w-8 h-8 mx-auto mb-2 opacity-30" style={{ color: "#60a5fa" }} />
-              <p className="text-sm" style={{ color: "#475569" }}>No version history yet. Edits will be tracked here.</p>
+            <div className="rounded-lg overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
+              {(() => {
+                const lines = computeLineDiff(diffPair.older, diffPair.newer);
+                const stats = {
+                  added: lines.filter(l => l.type === "add").length,
+                  removed: lines.filter(l => l.type === "remove").length,
+                  same: lines.filter(l => l.type === "same").length,
+                };
+                return (
+                  <>
+                    <div className="flex items-center gap-4 px-4 py-2" style={{ background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
+                      <span className="text-xs font-semibold" style={{ color: "#4ade80" }}>+{stats.added} added</span>
+                      <span className="text-xs font-semibold" style={{ color: "#f87171" }}>-{stats.removed} removed</span>
+                      <span className="text-xs" style={{ color: "#475569" }}>{stats.same} unchanged</span>
+                    </div>
+                    <div style={{ maxHeight: "calc(100vh - 200px)", overflowY: "auto", fontSize: 12, fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace" }}>
+                      {lines.map((line, idx) => (
+                        <div
+                          key={idx}
+                          className="flex"
+                          style={{
+                            background: line.type === "add" ? "rgba(34,197,94,0.08)" : line.type === "remove" ? "rgba(239,68,68,0.08)" : "transparent",
+                            borderLeft: `3px solid ${line.type === "add" ? "#4ade80" : line.type === "remove" ? "#f87171" : "transparent"}`,
+                          }}
+                        >
+                          <span
+                            className="select-none text-right shrink-0"
+                            style={{ width: 40, padding: "2px 8px", color: "#475569", borderRight: "1px solid rgba(255,255,255,0.05)" }}
+                          >
+                            {line.type === "add" ? "+" : line.type === "remove" ? "-" : " "}
+                          </span>
+                          <span
+                            style={{
+                              padding: "2px 8px",
+                              whiteSpace: "pre-wrap",
+                              wordBreak: "break-word",
+                              color: line.type === "add" ? "#4ade80" : line.type === "remove" ? "#f87171" : "var(--muted-foreground)",
+                            }}
+                          >
+                            {line.text || " "}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
-          )}
-          {(versions ?? []).map((v, i) => (
-            <div
-              key={v.id}
-              className="rounded-xl p-4 space-y-2"
-              style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  {v.version && (
-                    <Badge className="text-xs" style={{ background: "rgba(37,99,235,0.15)", border: "1px solid rgba(37,99,235,0.3)", color: "#60a5fa" }}>
-                      {v.version}
-                    </Badge>
-                  )}
-                  <span className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
-                    {i === 0 ? "Previous version" : `Version ${(versions ?? []).length - i}`}
+          </div>
+        )}
+
+        {/* Version List */}
+        {!diffPair && (
+          <div className="p-5 space-y-3">
+            {isLoading && (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              </div>
+            )}
+            {!isLoading && (!versions || versions.length === 0) && (
+              <div className="text-center py-8">
+                <History className="w-8 h-8 mx-auto mb-2 opacity-30" style={{ color: "#60a5fa" }} />
+                <p className="text-sm" style={{ color: "#475569" }}>No version history yet. Edits will be tracked here.</p>
+              </div>
+            )}
+            {(versions ?? []).map((v, i) => (
+              <div
+                key={v.id}
+                className="rounded-xl p-4 space-y-2"
+                style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {v.version && (
+                      <Badge className="text-xs" style={{ background: "rgba(37,99,235,0.15)", border: "1px solid rgba(37,99,235,0.3)", color: "#60a5fa" }}>
+                        {v.version}
+                      </Badge>
+                    )}
+                    <span className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
+                      {i === 0 ? "Previous version" : `Version ${(versions ?? []).length - i}`}
+                    </span>
+                  </div>
+                  <span className="text-xs" style={{ color: "#475569" }}>
+                    {new Date(v.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>
-                <span className="text-xs" style={{ color: "#475569" }}>
-                  {new Date(v.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                </span>
-              </div>
-              {v.edited_by_name && (
-                <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-foreground)" }}>
-                  <User className="w-3 h-3" />
-                  {v.edited_by_name}
-                </div>
-              )}
-              {v.change_note && (
-                <div className="text-xs rounded-lg px-3 py-2" style={{ background: "rgba(255,255,255,0.04)", color: "var(--muted-foreground)" }}>
-                  {v.change_note}
-                </div>
-              )}
-              {v.content && (
-                <details className="text-xs" style={{ color: "#475569" }}>
-                  <summary className="cursor-pointer hover:text-foreground select-none">View content snapshot</summary>
-                  <div className="mt-2 rounded p-2 whitespace-pre-wrap" style={{ background: "rgba(0,0,0,0.2)", maxHeight: 200, overflowY: "auto" }}>
-                    {v.content}
+                {v.edited_by_name && (
+                  <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--muted-foreground)" }}>
+                    <User className="w-3 h-3" />
+                    {v.edited_by_name}
                   </div>
-                </details>
-              )}
-            </div>
-          ))}
-        </div>
+                )}
+                {v.change_note && (
+                  <div className="text-xs rounded-lg px-3 py-2" style={{ background: "rgba(255,255,255,0.04)", color: "var(--muted-foreground)" }}>
+                    {v.change_note}
+                  </div>
+                )}
+                {/* Diff buttons */}
+                <div className="flex items-center gap-2">
+                  {v.content && currentContent && i === 0 && (
+                    <button
+                      onClick={() => showDiff(v.content!, currentContent!, `v${v.version || "?"}`, "Current")}
+                      className="text-xs flex items-center gap-1 px-2 py-1 rounded"
+                      style={{ background: "rgba(96,165,250,0.12)", color: "#60a5fa", border: "none", cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}
+                    >
+                      <Eye className="w-3 h-3" /> Diff vs Current
+                    </button>
+                  )}
+                  {v.content && i > 0 && versions && versions[i - 1]?.content && (
+                    <button
+                      onClick={() => showDiff(v.content!, versions[i - 1].content!, `v${v.version || "?"}`, `v${versions[i - 1].version || "?"}`)}
+                      className="text-xs flex items-center gap-1 px-2 py-1 rounded"
+                      style={{ background: "rgba(168,139,250,0.12)", color: "#a78bfa", border: "none", cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}
+                    >
+                      <Eye className="w-3 h-3" /> Diff vs Next
+                    </button>
+                  )}
+                  {v.content && (
+                    <details className="text-xs inline" style={{ color: "#475569" }}>
+                      <summary className="cursor-pointer hover:text-foreground select-none inline-flex items-center gap-1 px-2 py-1 rounded" style={{ background: "rgba(255,255,255,0.04)" }}>View snapshot</summary>
+                      <div className="mt-2 rounded p-2 whitespace-pre-wrap" style={{ background: "rgba(0,0,0,0.2)", maxHeight: 200, overflowY: "auto" }}>
+                        {v.content}
+                      </div>
+                    </details>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -861,7 +1009,11 @@ export default function SopBot() {
 
       {/* Version History Panel */}
       {historyForSopId !== null && (
-        <VersionHistoryPanel sopId={historyForSopId} onClose={() => setHistoryForSopId(null)} />
+        <VersionHistoryPanel
+          sopId={historyForSopId}
+          currentContent={(sops ?? []).find((s: any) => s.id === historyForSopId)?.content}
+          onClose={() => setHistoryForSopId(null)}
+        />
       )}
 
       {/* Recycle Bin Panel */}

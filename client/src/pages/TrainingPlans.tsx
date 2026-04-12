@@ -17,7 +17,7 @@ import {
   CheckCircle2, Circle, Coffee, Briefcase, ClipboardCheck, Play,
   Trash2, Loader2, ChevronDown, ChevronRight, BookOpen, Target,
   BarChart2, AlertCircle, FileText, Shield, Eye, Award, Globe,
-  PenTool, UserCheck
+  PenTool, UserCheck, Zap
 } from "lucide-react";
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
@@ -503,9 +503,62 @@ function PlanCreator({ onBack, onCreated }: { onBack: () => void; onCreated: (id
             <h3 style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 700, color: s.text, display: "flex", alignItems: "center", gap: 8 }}>
               <BookOpen style={{ width: 16, height: 16, color: s.accent }} /> Select Tools & Modules
             </h3>
-            <p style={{ margin: "0 0 16px", fontSize: 12, color: s.muted }}>
+            <p style={{ margin: "0 0 12px", fontSize: 12, color: s.muted }}>
               Core tools (Analyst Routines, Writing Style, Case Management, Platform Overview) are always included automatically.
             </p>
+
+            {/* Generate from Category — quick-select all SOPs in a category */}
+            <div style={{ marginBottom: 16, padding: "12px 16px", background: `${s.accent}06`, border: `1px solid ${s.accent}20`, borderRadius: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: s.accent, marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
+                <Zap style={{ width: 13, height: 13 }} /> Generate from Category
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {Object.entries(TOOL_CATEGORIES).map(([cat, tools]) => {
+                  const catTools = tools.filter(k => availableToolKeys.has(k));
+                  if (catTools.length === 0) return null;
+                  const allSelected = catTools.every(k => selectedTools.includes(k));
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => {
+                        if (allSelected) {
+                          setSelectedTools(prev => prev.filter(k => !catTools.includes(k)));
+                        } else {
+                          setSelectedTools(prev => Array.from(new Set([...prev, ...catTools])));
+                          // Auto-expand the category
+                          setExpandedCats(prev => { const next = new Set(prev); next.add(cat); return next; });
+                        }
+                      }}
+                      style={{
+                        padding: "4px 10px", borderRadius: 99, fontSize: 11, fontWeight: 600,
+                        cursor: "pointer", fontFamily: "inherit",
+                        border: allSelected ? `1px solid ${s.accent}` : `1px solid ${s.border}`,
+                        background: allSelected ? `${s.accent}15` : s.card,
+                        color: allSelected ? s.accent : s.muted,
+                      }}
+                    >
+                      {cat} ({catTools.length})
+                    </button>
+                  );
+                })}
+                <button
+                  onClick={() => {
+                    const allAvailable = Array.from(availableToolKeys);
+                    setSelectedTools(allAvailable);
+                    setExpandedCats(new Set(Object.keys(TOOL_CATEGORIES)));
+                  }}
+                  style={{
+                    padding: "4px 10px", borderRadius: 99, fontSize: 11, fontWeight: 700,
+                    cursor: "pointer", fontFamily: "inherit",
+                    border: `1px solid ${s.success}40`,
+                    background: `${s.success}10`,
+                    color: s.success,
+                  }}
+                >
+                  Select All ({Array.from(availableToolKeys).length})
+                </button>
+              </div>
+            </div>
 
             {Object.entries(TOOL_CATEGORIES).map(([cat, tools]) => {
               const expanded = expandedCats.has(cat);

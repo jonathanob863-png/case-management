@@ -3751,3 +3751,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Assign quarterly/semi-annual review dates to all 122 SOPs — 65 quarterly, 57 semi-annual, staggered Jul 2026–Jan 2027
 - [x] Build SOP-to-Training auto-link pipeline — 122/122 unique toolKeys, dynamic taxonomy in Training Plans UI, getTrainingLinks + getReviewSchedule + completeReview procedures
 - [x] Verify all changes — 0 duplicates, 0 General, 0 missing toolKeys, 0 missing review dates
+
+## Review Schedule Dashboard, Category Training & SOP Diff Viewer (Apr 12 2026)
+- [x] Build Review Schedule dashboard — calendar view with stats cards, category filters, month grouping, overdue alerts, and admin sign-off dialog
+- [x] Add "Generate from Category" quick-select in Training Plans — category pills + Select All button, auto-expand on select
+- [x] Build SOP version diff viewer — LCS-based line diff with color-coded additions/removals, diff vs current + diff vs next, expandable panel
+- [x] Add tests for new features — 7 new tests (review schedule, version history, training tools), 946/947 passing
+- [x] Verify all three features work end-to-end

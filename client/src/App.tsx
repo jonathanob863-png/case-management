@@ -33,6 +33,7 @@ const DeploymentSettings = lazy(() => import("@/pages/DeploymentSettings"));
 const Hub = lazy(() => import("./pages/Hub"));
 const ExecSummary = lazy(() => import("./pages/ExecSummary"));
 const SopBot = lazy(() => import("./pages/SopBot"));
+const ReviewSchedule = lazy(() => import("./pages/ReviewSchedule"));
 const TdDashboard = lazy(() => import("./pages/TdDashboard"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Cases = lazy(() => import("./pages/Cases"));
@@ -239,6 +240,7 @@ function AuthenticatedApp() {
           <Route path={"/projects/:id"} component={ProjectDashboard} />
           <Route path={"/"} component={MyDashboard} />
           <Route path={"/sop-bot"} component={SopBot} />
+          <Route path={"/review-schedule"} component={ReviewSchedule} />
           <Route path={"/knowledge"} component={Knowledge} />
           <Route path={"/td-dashboard"} component={TdDashboard} />
           <Route path={"/team-dashboard"} component={TeamDashboard} />
