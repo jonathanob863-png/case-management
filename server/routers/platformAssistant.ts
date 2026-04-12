@@ -518,4 +518,65 @@ Use British English. Be factual and cite the data sources above.`;
       );
       return { success: true };
     }),
+
+  /**
+   * Suggest navigation — find the best page for a user's task
+   */
+  suggestNavigation: protectedProcedure
+    .input(z.object({ query: z.string().min(1).max(500) }))
+    .mutation(async ({ input }) => {
+      const queryLower = input.query.toLowerCase();
+      const matches: { label: string; path: string; score: number }[] = [];
+      for (const [key, page] of Object.entries(PAGE_MAP)) {
+        let score = 0;
+        const terms = queryLower.split(/\s+/).filter(t => t.length > 2);
+        for (const term of terms) {
+          if (key.includes(term)) score += 3;
+          if (page.description.toLowerCase().includes(term)) score += 2;
+          if (page.path.toLowerCase().includes(term)) score += 1;
+        }
+        if (score > 0) {
+          matches.push({ label: page.description, path: page.path, score });
+        }
+      }
+      const seen = new Map<string, typeof matches[0]>();
+      for (const m of matches.sort((a, b) => b.score - a.score)) {
+        if (!seen.has(m.path)) seen.set(m.path, m);
+      }
+      const suggestions = Array.from(seen.values()).slice(0, 5);
+      let explanation = "";
+      if (suggestions.length === 0) {
+        explanation = `I couldn't find a specific page matching "${input.query}". Try browsing the sidebar navigation, or ask me a more specific question.`;
+      } else if (suggestions.length === 1) {
+        explanation = `The best match is **${suggestions[0].label}**. Click below to navigate there.`;
+      } else {
+        explanation = `I found ${suggestions.length} pages that might help:`;
+      }
+      return { suggestions: suggestions.map(s => ({ label: s.label, path: s.path })), explanation };
+    }),
+
+  /**
+   * Quick bug submission from floating assistant
+   */
+  submitBug: protectedProcedure
+    .input(z.object({
+      description: z.string().min(1).max(5000),
+      page: z.string().optional(),
+      userAgent: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const title = input.description.length > 80
+        ? input.description.substring(0, 77) + "..."
+        : input.description;
+      await rawExecute(
+        `INSERT INTO platform_feedback (type, title, description, page, severity, submitted_by, submitted_by_email)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        ['bug', title, `${input.description}\n\nPage: ${input.page ?? 'N/A'}\nUser Agent: ${input.userAgent ?? 'N/A'}`, input.page ?? null, 'medium', ctx.user.name ?? 'Unknown', ctx.user.email ?? null]
+      );
+      await notifyOwner({
+        title: `Bug Report: ${title}`,
+        content: `Submitted by: ${ctx.user.name ?? 'Unknown'} (${ctx.user.email ?? 'no email'})\nPage: ${input.page ?? 'N/A'}\n\n${input.description}`,
+      });
+      return { success: true };
+    }),
 });

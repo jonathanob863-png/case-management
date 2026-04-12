@@ -3704,3 +3704,28 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Fix Hours Capacity mobile layout (stack header, reduce padding)
 - [x] Fix PTO Calendar mobile layout (stack header, reduce padding)
 - [x] Add global mobile CSS utilities (table overflow, dialog width, body overflow-x)
+
+## Floating AI Assistant Bot (Apr 12)
+- [ ] Audit existing AIChatBox component and SOP data for reuse
+- [ ] Build floating AI assistant bot component (persistent chat widget)
+- [ ] Add backend procedure: SOP search, page routing suggestions, bug submission
+- [ ] Wire bot into DashboardLayout (appears on every authenticated page)
+- [ ] Write honest live-readiness assessment
+
+## Live-Readiness Assessment (Apr 12)
+- [ ] Produce honest assessment of what's production-ready vs what needs work
+
+## Floating AI Assistant Bot (Apr 12 2026)
+- [x] Build platformAssistant backend router (ask, submitFeedback, investigationAgent, listFeedback, updateFeedback)
+- [x] Add suggestNavigation procedure — page-matching with scoring and deduplication
+- [x] Add submitBug procedure — quick bug report from floating bot with admin notification
+- [x] Build FloatingHelpBot.tsx — persistent chat widget with 3 modes (Ask, Navigate, Report Bug)
+- [x] Wire FloatingHelpBot into App.tsx — renders on every page for authenticated users
+- [x] Add auth guard — bot only visible to logged-in users
+- [x] Add navigation mode — search for pages with quick links and path display
+- [x] Add conversation history support — maintains context across messages
+- [x] Add suggested prompts — quick-start buttons for common questions
+- [x] Remove duplicate FloatingAssistant.tsx component
+- [x] Add 13 tests for platformAssistant procedures (ask, suggestNavigation, submitFeedback, submitBug, investigationAgent, listFeedback)
+- [x] Write LIVE_READINESS_ASSESSMENT.md — honest breakdown of what works, what doesn't, and pre-go-live checklist
+- [x] 940 tests passing across 42 suites, 0 TypeScript errors in new code

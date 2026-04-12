@@ -3,27 +3,35 @@
  *
  * Features:
  * 1. AI-powered Q&A (SOPs, platform navigation, compliance concepts)
- * 2. Bug report / feedback submission
- * 3. Suggested prompts for quick access
+ * 2. Bug report / feedback submission with severity + type
+ * 3. Navigation suggestions — find the right page for your task
+ * 4. Suggested prompts for quick access
+ * 5. Only visible to authenticated users
  */
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
   MessageCircleQuestion, X, Send, Loader2, Bug, Lightbulb,
-  HelpCircle, ChevronLeft, Sparkles, Bot
+  HelpCircle, ChevronLeft, Sparkles, Bot, Navigation, Compass,
+  ExternalLink, RotateCcw
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Streamdown } from "streamdown";
 import { useLocation } from "wouter";
+import { useAuth } from "@/_core/hooks/useAuth";
 
-type Message = { role: "user" | "assistant"; content: string };
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  suggestedPages?: { label: string; path: string }[];
+};
 type FeedbackType = "bug" | "feature" | "question" | "feedback";
-type View = "chat" | "feedback";
+type View = "chat" | "feedback" | "navigate";
 
 const SUGGESTED_PROMPTS = [
   "How do I create a new case?",
@@ -35,14 +43,17 @@ const SUGGESTED_PROMPTS = [
 ];
 
 export function FloatingHelpBot() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("chat");
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
+  const [navInput, setNavInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [location] = useLocation();
+  const navInputRef = useRef<HTMLInputElement>(null);
+  const [location, navigate] = useLocation();
 
   // Feedback form state
   const [fbType, setFbType] = useState<FeedbackType>("bug");
@@ -51,8 +62,14 @@ export function FloatingHelpBot() {
   const [fbSeverity, setFbSeverity] = useState<"low" | "medium" | "high" | "critical">("medium");
   const [fbSubmitted, setFbSubmitted] = useState(false);
 
+  // Navigation state
+  const [navResults, setNavResults] = useState<{ label: string; path: string }[]>([]);
+  const [navExplanation, setNavExplanation] = useState("");
+  const [navLoading, setNavLoading] = useState(false);
+
   const askMutation = trpc.platformAssistant.ask.useMutation();
   const feedbackMutation = trpc.platformAssistant.submitFeedback.useMutation();
+  const navMutation = trpc.platformAssistant.suggestNavigation.useMutation();
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -61,32 +78,42 @@ export function FloatingHelpBot() {
     }
   }, [messages, isLoading]);
 
-  // Focus input when opened
+  // Focus input when opened or view changes
   useEffect(() => {
     if (open && view === "chat" && inputRef.current) {
       setTimeout(() => inputRef.current?.focus(), 100);
     }
+    if (open && view === "navigate" && navInputRef.current) {
+      setTimeout(() => navInputRef.current?.focus(), 100);
+    }
   }, [open, view]);
+
+  const addMessage = useCallback((msg: Omit<ChatMessage, "id">) => {
+    setMessages(prev => [...prev, { ...msg, id: crypto.randomUUID() }]);
+  }, []);
 
   const sendMessage = useCallback(async (text: string) => {
     if (!text.trim() || isLoading) return;
-    const userMsg: Message = { role: "user", content: text.trim() };
-    setMessages(prev => [...prev, userMsg]);
+    addMessage({ role: "user", content: text.trim() });
     setInput("");
     setIsLoading(true);
 
     try {
+      const conversationHistory = messages
+        .filter(m => m.role !== "user" || !m.suggestedPages)
+        .slice(-6)
+        .map(m => ({ role: m.role as "user" | "assistant", content: m.content }));
       const result = await askMutation.mutateAsync({
         question: text.trim(),
-        conversationHistory: messages.slice(-6),
+        conversationHistory,
       });
-      setMessages(prev => [...prev, { role: "assistant" as const, content: String(result.answer) }]);
+      addMessage({ role: "assistant", content: String(result.answer) });
     } catch {
-      setMessages(prev => [...prev, { role: "assistant", content: "Sorry, I couldn't process that. Please try again or contact your admin." }]);
+      addMessage({ role: "assistant", content: "Sorry, I couldn't process that. Please try again or contact your admin." });
     } finally {
       setIsLoading(false);
     }
-  }, [isLoading, messages, askMutation]);
+  }, [isLoading, messages, askMutation, addMessage]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -117,12 +144,44 @@ export function FloatingHelpBot() {
     }
   };
 
+  const handleNavigateSearch = async () => {
+    const q = navInput.trim();
+    if (!q || navLoading) return;
+    setNavLoading(true);
+    setNavResults([]);
+    setNavExplanation("");
+    try {
+      const res = await navMutation.mutateAsync({ query: q });
+      setNavResults(res.suggestions);
+      setNavExplanation(res.explanation);
+    } catch {
+      setNavExplanation("Sorry, navigation search failed. Try again.");
+    } finally {
+      setNavLoading(false);
+    }
+  };
+
+  const handleNavKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleNavigateSearch();
+    }
+  };
+
+  const goToPage = (path: string) => {
+    navigate(path);
+    setOpen(false);
+  };
+
   const feedbackTypeConfig: Record<FeedbackType, { icon: React.ReactNode; label: string; color: string }> = {
     bug: { icon: <Bug className="w-4 h-4" />, label: "Bug Report", color: "bg-red-500/10 text-red-400 border-red-500/20" },
     feature: { icon: <Lightbulb className="w-4 h-4" />, label: "Feature Request", color: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
     question: { icon: <HelpCircle className="w-4 h-4" />, label: "Question", color: "bg-blue-500/10 text-blue-400 border-blue-500/20" },
     feedback: { icon: <MessageCircleQuestion className="w-4 h-4" />, label: "Feedback", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
   };
+
+  // Only show for authenticated users
+  if (!user) return null;
 
   return (
     <>
@@ -140,29 +199,45 @@ export function FloatingHelpBot() {
 
       {/* Chat panel */}
       {open && (
-        <div className="fixed bottom-6 right-6 z-50 w-[400px] h-[560px] bg-slate-900 border border-slate-700/50 rounded-2xl shadow-2xl shadow-black/40 flex flex-col overflow-hidden">
+        <div className="fixed bottom-6 right-6 z-50 w-[400px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-3rem)] bg-slate-900 border border-slate-700/50 rounded-2xl shadow-2xl shadow-black/40 flex flex-col overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 border-b border-slate-700/50">
             <div className="flex items-center gap-2">
-              {view === "feedback" && (
+              {view !== "chat" && (
                 <button onClick={() => setView("chat")} className="text-slate-400 hover:text-white transition-colors">
                   <ChevronLeft className="w-5 h-5" />
                 </button>
               )}
               <Bot className="w-5 h-5 text-blue-400" />
               <span className="font-semibold text-white text-sm">
-                {view === "chat" ? "TriveraCore Assistant" : "Submit Report"}
+                {view === "chat" ? "TriveraCore Assistant" : view === "feedback" ? "Submit Report" : "Find a Page"}
               </span>
             </div>
             <div className="flex items-center gap-1">
               {view === "chat" && (
-                <button
-                  onClick={() => setView("feedback")}
-                  className="text-slate-400 hover:text-amber-400 transition-colors p-1.5 rounded-lg hover:bg-slate-800"
-                  title="Report a bug or submit feedback"
-                >
-                  <Bug className="w-4 h-4" />
-                </button>
+                <>
+                  <button
+                    onClick={() => setView("navigate")}
+                    className="text-slate-400 hover:text-blue-400 transition-colors p-1.5 rounded-lg hover:bg-slate-800"
+                    title="Find a page"
+                  >
+                    <Compass className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setView("feedback")}
+                    className="text-slate-400 hover:text-amber-400 transition-colors p-1.5 rounded-lg hover:bg-slate-800"
+                    title="Report a bug or submit feedback"
+                  >
+                    <Bug className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setMessages([])}
+                    className="text-slate-400 hover:text-slate-200 transition-colors p-1.5 rounded-lg hover:bg-slate-800"
+                    title="Clear conversation"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </button>
+                </>
               )}
               <button
                 onClick={() => setOpen(false)}
@@ -173,9 +248,9 @@ export function FloatingHelpBot() {
             </div>
           </div>
 
-          {view === "chat" ? (
+          {/* ─── Chat view ─── */}
+          {view === "chat" && (
             <>
-              {/* Messages */}
               <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
                 {messages.length === 0 && !isLoading && (
                   <div className="flex flex-col items-center justify-center h-full text-center px-4">
@@ -200,8 +275,8 @@ export function FloatingHelpBot() {
                   </div>
                 )}
 
-                {messages.map((msg, i) => (
-                  <div key={i} className={cn("flex", msg.role === "user" ? "justify-end" : "justify-start")}>
+                {messages.map((msg) => (
+                  <div key={msg.id} className={cn("flex", msg.role === "user" ? "justify-end" : "justify-start")}>
                     <div className={cn(
                       "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm",
                       msg.role === "user"
@@ -214,6 +289,21 @@ export function FloatingHelpBot() {
                         </div>
                       ) : (
                         <p className="whitespace-pre-wrap">{msg.content}</p>
+                      )}
+                      {/* Inline navigation suggestions from AI response */}
+                      {msg.suggestedPages && msg.suggestedPages.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {msg.suggestedPages.map(p => (
+                            <button
+                              key={p.path}
+                              onClick={() => goToPage(p.path)}
+                              className="text-[11px] px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 transition-colors flex items-center gap-1"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              {p.label}
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -254,15 +344,90 @@ export function FloatingHelpBot() {
                 </div>
               </div>
             </>
-          ) : (
-            /* Feedback form */
+          )}
+
+          {/* ─── Navigate view ─── */}
+          {view === "navigate" && (
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+              <p className="text-xs text-slate-400">Describe what you're looking for and I'll suggest the right page.</p>
+              <div className="flex items-center gap-2">
+                <Input
+                  ref={navInputRef}
+                  value={navInput}
+                  onChange={(e) => setNavInput(e.target.value)}
+                  onKeyDown={handleNavKeyDown}
+                  placeholder="e.g. KYC checks, case management, OSINT..."
+                  className="bg-slate-800 border-slate-700 text-slate-200 text-sm placeholder:text-slate-500"
+                />
+                <Button
+                  onClick={handleNavigateSearch}
+                  disabled={!navInput.trim() || navLoading}
+                  size="icon"
+                  className="h-9 w-9 rounded-lg bg-blue-600 hover:bg-blue-500 shrink-0"
+                >
+                  {navLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
+                </Button>
+              </div>
+
+              {navExplanation && (
+                <p className="text-xs text-slate-300">{navExplanation}</p>
+              )}
+
+              {navResults.length > 0 && (
+                <div className="space-y-2">
+                  {navResults.map((page) => (
+                    <button
+                      key={page.path}
+                      onClick={() => goToPage(page.path)}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-700/50 hover:border-blue-500/30 hover:bg-slate-750 transition-all text-left group"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
+                        <Compass className="w-4 h-4 text-blue-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-slate-200 font-medium truncate group-hover:text-blue-300 transition-colors">{page.label}</p>
+                        <p className="text-xs text-slate-500">{page.path}</p>
+                      </div>
+                      <ExternalLink className="w-3.5 h-3.5 text-slate-600 group-hover:text-blue-400 transition-colors shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Quick links */}
+              <div className="pt-2 border-t border-slate-700/30">
+                <p className="text-[10px] text-slate-500 mb-2 uppercase tracking-wider">Quick Links</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: "Dashboard", path: "/hub" },
+                    { label: "Cases", path: "/cms" },
+                    { label: "RAZOR", path: "/razor" },
+                    { label: "SOPs", path: "/sop-bot" },
+                    { label: "Reports", path: "/reports" },
+                    { label: "Admin", path: "/admin" },
+                  ].map(link => (
+                    <button
+                      key={link.path}
+                      onClick={() => goToPage(link.path)}
+                      className="text-[11px] px-2.5 py-1 rounded-md bg-slate-800 text-slate-400 hover:text-blue-300 hover:bg-slate-700 transition-colors border border-slate-700/50"
+                    >
+                      {link.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─── Feedback view ─── */}
+          {view === "feedback" && (
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
               {fbSubmitted ? (
                 <div className="flex flex-col items-center justify-center h-full text-center">
                   <div className="w-14 h-14 rounded-full bg-emerald-500/10 flex items-center justify-center mb-3">
-                    <span className="text-2xl">✓</span>
+                    <span className="text-2xl text-emerald-400">✓</span>
                   </div>
-                  <p className="text-sm font-medium text-emerald-400">Submitted successfully</p>
+                  <p className="text-sm text-slate-200 font-medium">Submitted successfully</p>
                   <p className="text-xs text-slate-500 mt-1">Your admin team has been notified</p>
                 </div>
               ) : (
