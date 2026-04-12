@@ -811,6 +811,25 @@ managedInterval(async () => {
     console.error('[SopExpiryDigest] Scheduler error:', e?.message);
   }
 }, 60 * 1000);
+// ─── Daily SOP Review Reminder (08:00 UTC) ──────────────────────────────────
+// Sends reminders for SOPs due for review within 7 days or overdue
+managedInterval(async () => {
+  const now = new Date();
+  const isEightAM = now.getUTCHours() === 8 && now.getUTCMinutes() === 0;
+  if (!isEightAM) return;
+  console.log('[SopReviewReminder] 08:00 UTC — checking for SOPs due for review...');
+  try {
+    const { sendSopReviewReminders } = await import('../sopReviewReminder.js');
+    const result = await sendSopReviewReminders();
+    if (result.sent) {
+      console.log(`[SopReviewReminder] Sent — ${result.overdueCount} overdue, ${result.upcomingCount} upcoming, ${result.ownerEmailsSent} owner emails.`);
+    } else {
+      console.log('[SopReviewReminder] No SOPs due for review — skipped.');
+    }
+  } catch (e: any) {
+    console.error('[SopReviewReminder] Scheduler error:', e?.message);
+  }
+}, 60 * 1000);
 // ─── Performance Report Scheduler (Weekly Mon 08:00 UTC, Monthly 1st 08:00 UTC) ──────
 // Sends Weekly PDF every Monday and Monthly PDF on the 1st of each month
 managedInterval(async () => {

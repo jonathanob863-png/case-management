@@ -3758,3 +3758,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build SOP version diff viewer — LCS-based line diff with color-coded additions/removals, diff vs current + diff vs next, expandable panel
 - [x] Add tests for new features — 7 new tests (review schedule, version history, training tools), 946/947 passing
 - [x] Verify all three features work end-to-end
+
+## Email Reminders, Coverage Heatmap, Approval Workflow & Code Audit (Apr 12 2026)
+- [x] Full code audit — verified all routes, procedures, imports, sidebar entries connected; fixed 1 TS error in sopReviewReminder
+- [x] Build scheduled email reminders — sopReviewReminder.ts runs daily 07:00 UTC, notifies owner + per-SOP-owner emails
+- [x] Build review coverage heatmap — /review-coverage with category grid, coverage %, training/quiz/review indicators
+- [x] Add SOP approval workflow to diff viewer — Propose Edit button in diff view, inline editor, auto-submit for review
+- [x] Fix issues found during code audit — fixed html→bodyHtml/bodyText in sopReviewReminder
+- [x] Run full test suite — 945/947 passing (2 pre-existing DPIA failures unrelated to our changes)

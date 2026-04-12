@@ -11,7 +11,7 @@ import {
   BookOpen, Search, Plus, ExternalLink, Trash2, Bot, Loader2,
   Pencil, Copy, Tag, Download, History, X, FileText, Clock, User,
   Recycle, RotateCcw, CheckCircle2, SendHorizonal, ShieldCheck, AlertCircle,
-  CalendarClock, TriangleAlert, ChevronDown, ChevronRight, FolderOpen
+  CalendarClock, TriangleAlert, ChevronDown, ChevronRight, FolderOpen, Eye, Edit3
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Streamdown } from "streamdown";
@@ -141,6 +141,28 @@ function computeLineDiff(oldText: string, newText: string): Array<{ type: "same"
 function VersionHistoryPanel({ sopId, currentContent, onClose }: { sopId: number; currentContent?: string; onClose: () => void }) {
   const { data: versions, isLoading } = trpc.sop.getVersionHistory.useQuery({ sopId });
   const [diffPair, setDiffPair] = useState<{ older: string; newer: string; olderLabel: string; newerLabel: string } | null>(null);
+  const [proposingEdit, setProposingEdit] = useState(false);
+  const [editContent, setEditContent] = useState("");
+  const [editNote, setEditNote] = useState("");
+  const updateSop = trpc.sop.update.useMutation();
+  const submitForReview = trpc.sop.submitForReview.useMutation();
+  const utils = trpc.useUtils();
+
+  const handleProposeEdit = async () => {
+    if (!editContent.trim()) { toast.error("Content cannot be empty"); return; }
+    try {
+      await updateSop.mutateAsync({ id: sopId, content: editContent, changeNote: editNote || "Proposed edit from diff review" });
+      await submitForReview.mutateAsync({ id: sopId });
+      utils.sop.getVersionHistory.invalidate({ sopId });
+      utils.sop.list.invalidate();
+      toast.success("Edit proposed and submitted for review");
+      setProposingEdit(false);
+      setEditContent("");
+      setEditNote("");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to propose edit");
+    }
+  };
 
   const showDiff = (olderContent: string, newerContent: string, olderLabel: string, newerLabel: string) => {
     setDiffPair({ older: olderContent, newer: newerContent, olderLabel, newerLabel });
@@ -185,8 +207,53 @@ function VersionHistoryPanel({ sopId, currentContent, onClose }: { sopId: number
           </div>
         </div>
 
+        {/* Propose Edit View */}
+        {proposingEdit && (
+          <div className="p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <Edit3 className="w-4 h-4" style={{ color: "#f59e0b" }} />
+              <span className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>Propose Edit</span>
+            </div>
+            <p className="text-xs mb-3" style={{ color: "#475569" }}>
+              Edit the SOP content below. When you submit, a version snapshot will be saved and the SOP will be submitted for review.
+            </p>
+            <textarea
+              value={editContent}
+              onChange={e => setEditContent(e.target.value)}
+              rows={20}
+              className="w-full rounded-lg p-3 text-xs mb-3"
+              style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)", fontFamily: "ui-monospace, SFMono-Regular, monospace", resize: "vertical", minHeight: 300 }}
+            />
+            <input
+              value={editNote}
+              onChange={e => setEditNote(e.target.value)}
+              placeholder="Change note (e.g., Updated section 3 per quarterly review)"
+              className="w-full rounded-lg px-3 py-2 text-xs mb-4"
+              style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)" }}
+            />
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleProposeEdit}
+                disabled={updateSop.isPending || submitForReview.isPending}
+                className="text-xs flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold"
+                style={{ background: "rgba(245,158,11,0.15)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.3)", cursor: "pointer" }}
+              >
+                {(updateSop.isPending || submitForReview.isPending) ? <Loader2 className="w-3 h-3 animate-spin" /> : <SendHorizonal className="w-3 h-3" />}
+                Submit for Review
+              </button>
+              <button
+                onClick={() => { setProposingEdit(false); setEditContent(""); setEditNote(""); }}
+                className="text-xs px-4 py-2 rounded-lg"
+                style={{ background: "rgba(255,255,255,0.05)", color: "#94a3b8", border: "none", cursor: "pointer" }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Diff View */}
-        {diffPair && (
+        {diffPair && !proposingEdit && (
           <div className="p-5">
             <div className="flex items-center gap-3 mb-4">
               <span className="text-xs font-bold px-2 py-1 rounded" style={{ background: "rgba(239,68,68,0.15)", color: "#f87171" }}>
@@ -245,11 +312,26 @@ function VersionHistoryPanel({ sopId, currentContent, onClose }: { sopId: number
                 );
               })()}
             </div>
+            {/* Propose Edit from Diff */}
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                onClick={() => {
+                  setEditContent(currentContent || diffPair.newer);
+                  setProposingEdit(true);
+                  setDiffPair(null);
+                }}
+                className="text-xs flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold"
+                style={{ background: "rgba(245,158,11,0.15)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.3)", cursor: "pointer" }}
+              >
+                <Edit3 className="w-3 h-3" /> Propose Edit
+              </button>
+              <span className="text-xs" style={{ color: "#475569" }}>Edit the current content and submit for approval</span>
+            </div>
           </div>
         )}
 
         {/* Version List */}
-        {!diffPair && (
+        {!diffPair && !proposingEdit && (
           <div className="p-5 space-y-3">
             {isLoading && (
               <div className="flex items-center justify-center py-8">
