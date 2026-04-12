@@ -20,23 +20,8 @@ let _tableReady = false;
 const ensureTable = async () => {
   if (_tableReady) return;
   try {
-    await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      user_id VARCHAR(255) NOT NULL,
-      step_id VARCHAR(100) NOT NULL,
-      completed BOOLEAN DEFAULT FALSE,
-      completed_at BIGINT,
-      created_at BIGINT,
-      UNIQUE KEY unique_user_step (user_id, step_id)
-    )`);
-    await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding_state (
-      user_id VARCHAR(255) PRIMARY KEY,
-      dismissed BOOLEAN DEFAULT FALSE,
-      dismissed_at BIGINT,
-      current_step INT DEFAULT 0,
-      created_at BIGINT,
-      updated_at BIGINT
-    )`);
+    await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding (id INT AUTO_INCREMENT PRIMARY KEY, user_id VARCHAR(255) NOT NULL, step_id VARCHAR(100) NOT NULL, completed TINYINT(1) DEFAULT 0, completed_at BIGINT, created_at BIGINT, UNIQUE KEY unique_user_step (user_id, step_id))`);
+    await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding_state (user_id VARCHAR(255) PRIMARY KEY, dismissed TINYINT(1) DEFAULT 0, dismissed_at BIGINT, current_step INT DEFAULT 0, created_at BIGINT, updated_at BIGINT)`);
     _tableReady = true;
   } catch (err) {
     console.error("[Onboarding] Failed to ensure tables:", (err as Error).message);

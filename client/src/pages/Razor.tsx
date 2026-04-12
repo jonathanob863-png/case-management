@@ -76,10 +76,12 @@ export default function Razor() {
     { refetchInterval: refreshInterval > 0 ? refreshInterval : false }
   );
   const { data: configs = [] } = trpc.razor.getMonitorConfigs.useQuery();
-  const { data: feed = [], refetch: refetchFeed } = trpc.razor.getOsintFeed.useQuery(
+  const osintQuery = trpc.razor.getOsintFeed.useQuery(
     { limit: 100 },
     { refetchInterval: refreshInterval > 0 ? refreshInterval : false }
   );
+  const feed = osintQuery.data?.items ?? (Array.isArray(osintQuery.data) ? osintQuery.data as any[] : []);
+  const refetchFeed = osintQuery.refetch;
 
   const handleRefresh = () => {
     refetchFeed();

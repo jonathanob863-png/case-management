@@ -7,6 +7,7 @@ import WorkspaceLayout from "./components/WorkspaceLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import SmartRoot from "./components/SmartRoot";
 import { FloatingHelpBot } from "./components/FloatingHelpBot";
+import { GlobalToastListener } from "./components/GlobalToastListener";
 import { AdminOnly, ManagerOnly } from "./components/RequireRole";
 import { lazy, Suspense } from "react";
 import OnboardingWizard from "./components/OnboardingWizard";
@@ -426,6 +427,7 @@ function App() {
       <ThemeProvider defaultTheme="light" switchable={true}>
         <TooltipProvider>
           <Toaster />
+          <GlobalToastListener />
           <Router />
           <FloatingHelpBot />
         </TooltipProvider>

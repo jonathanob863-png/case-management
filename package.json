@@ -128,6 +128,7 @@
     "@types/d3": "^7.4.3",
     "@types/dompurify": "^3.2.0",
     "@types/express": "5.0.6",
+    "@types/express-rate-limit": "^6.0.2",
     "@types/google.maps": "^3.58.1",
     "@types/node": "^24.7.0",
     "@types/node-cron": "^3.0.11",

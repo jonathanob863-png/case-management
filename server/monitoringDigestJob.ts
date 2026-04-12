@@ -27,8 +27,9 @@ export function stopMonitoringDigestJob() {
 async function runDigest() {
   try {
     // Get all active monitoring groups with a cadence set
+    // digestCadence is the authoritative field; mg_cadence is the legacy fallback
     const groups = await rawQuery<any>(
-      `SELECT * FROM monitoring_groups WHERE mg_status = 'active' AND (digestCadence IN ('daily', 'weekly', 'monthly') OR mg_cadence IN ('daily', 'weekly', 'monthly'))`,
+      `SELECT *, COALESCE(NULLIF(digestCadence, 'none'), mg_cadence) AS effectiveCadence FROM monitoring_groups WHERE mg_status = 'active' AND COALESCE(NULLIF(digestCadence, 'none'), mg_cadence) IN ('daily', 'weekly', 'monthly')`,
       []
     );
 
@@ -43,8 +44,8 @@ async function runDigest() {
           ? (now.getTime() - lastDigest.getTime()) / (1000 * 60 * 60)
           : Infinity;
 
-        // Check if it's time to send based on cadence — prefer digestCadence, fall back to mg_cadence
-        const cadence = (group.digestCadence && group.digestCadence !== 'none') ? group.digestCadence : group.mg_cadence;
+        // effectiveCadence is computed in the SQL query: COALESCE(NULLIF(digestCadence,'none'), mg_cadence)
+        const cadence = group.effectiveCadence;
         if (cadence === "daily" && hoursSinceLast < 23) continue;
         if (cadence === "weekly" && hoursSinceLast < 167) continue;
         if (cadence === "monthly" && hoursSinceLast < 719) continue; // ~30 days

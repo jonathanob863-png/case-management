@@ -44,6 +44,26 @@ const publicMutationLimiter = rateLimit({
   skip: () => process.env.NODE_ENV === "test",
 });
 
+/** AI/LLM endpoint limiter: 30 requests / 1 minute per IP */
+const aiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "AI rate limit exceeded. Please wait before sending more requests." },
+  skip: () => process.env.NODE_ENV === "test",
+});
+
+/** Bulk operation limiter: 10 requests / 1 minute per IP */
+const bulkOpLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many bulk operations. Please wait before trying again." },
+  skip: () => process.env.NODE_ENV === "test",
+});
+
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
     const server = net.createServer();
@@ -338,6 +358,21 @@ async function startServer() {
   app.use("/api/trpc/inquiries.submit", publicMutationLimiter);
   app.use("/api/trpc/serviceRequests.submit", publicMutationLimiter);
   app.use("/api/trpc/stakeholderPortal.submitFeedback", publicMutationLimiter);
+  // AI/LLM endpoint rate limiting
+  app.use("/api/trpc/razor.askSentinel", aiLimiter);
+  app.use("/api/trpc/razor.generateShiftBrief", aiLimiter);
+  app.use("/api/trpc/razor.aiClassifyThreat", aiLimiter);
+  app.use("/api/trpc/razor.aiAnalysePatterns", aiLimiter);
+  app.use("/api/trpc/cms.admin.suggestAssignment", aiLimiter);
+  app.use("/api/trpc/aiTimeline.analyseMedia", aiLimiter);
+  app.use("/api/trpc/aiTimeline.generateComplianceAssessment", aiLimiter);
+  app.use("/api/trpc/weeklyRecap.generate", aiLimiter);
+  app.use("/api/trpc/monthlyReport.generate", aiLimiter);
+  app.use("/api/trpc/sopBot.ask", aiLimiter);
+  // Bulk operation rate limiting
+  app.use("/api/trpc/cms.bulkUpdateStatus", bulkOpLimiter);
+  app.use("/api/trpc/cms.bulkAssign", bulkOpLimiter);
+  app.use("/api/trpc/cms.bulkExport", bulkOpLimiter);
   app.use(
     "/api/trpc",
     createExpressMiddleware({

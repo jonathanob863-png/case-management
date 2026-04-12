@@ -3577,3 +3577,29 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Extract CyberReconPanel (134 lines), GeoMapView (378 lines), FeedViews (353 lines)
 - [x] Update Razor.tsx to thin shell importing from sub-component files (255 lines, down from 3,251)
 - [x] All 853 tests passing after split
+
+## TypeScript Error Fix (Apr 12)
+- [x] Fix dpiaApprovals.stage enum type mismatch in aiTimeline.ts FIELD() SQL call
+- [x] Fix missing imports (FeedCoverageHeatmapWidget, CyberReconPanel) in CentralCommand.tsx
+- [x] Fix 11 tRPC procedure name mismatches in IntelligenceViews.tsx (getSavedSearches→listSavedSearches, saveSearch→createSavedSearch, deleteSearch→deleteSavedSearch, searchOsint→executeSearch, sentinelChat→askSentinel, addWatchlistItem→createWatchlistEntry, removeWatchlistItem→deleteWatchlistEntry, dismissEntry→updateOsintEntry)
+- [x] Fix missing await on getDb() in aiTimeline.ts biometric consent check
+- [x] Fix CmsDashboard bulkStatusTarget string→enum type mismatch
+- [x] Fix generateShiftBrief missing required input (shiftType)
+
+## Platform Quality Pass — PLATFORM_ASSESSMENT.md Items (Apr 12)
+
+### Critical/High Priority
+- [x] Add pagination to OSINT feed entries (offset-based, returns {items, total}), case lists (already had backend pagination)
+- [x] Error boundaries already exist (ErrorBoundary + RouteErrorBoundary wrapping all authenticated routes)
+- [x] Add rate limiting on LLM endpoints (30/min) and bulk operations (10/min) — aiLimiter + bulkOpLimiter
+- [ ] Improve frontend form input validation across modules
+- [ ] Standardize loading states (skeleton loaders) across all pages
+
+### Medium Priority
+- [x] Consolidate digest cadence fields (COALESCE(NULLIF(digestCadence,'none'), mg_cadence) in SQL)
+- [x] Add global error handling: classifyError → graceful toasts for network/rate-limit/server errors, auto-retry for network failures
+- [ ] Remove placeholder "coming soon" features or implement them
+
+### Nice-to-Have
+- [ ] Light theme option with theme toggle
+- [ ] Increase test coverage for compliance, financial investigations, exec intel modules

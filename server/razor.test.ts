@@ -46,25 +46,39 @@ describe("razor.getMonitorConfigs", () => {
 // ─── RAZOR OSINT Feed ───────────────────────────────────────────────────────
 
 describe("razor.getOsintFeed", () => {
-  it("returns OSINT entries", async () => {
+  it("returns paginated OSINT entries", async () => {
     const ctx = createAuthContext();
     const caller = appRouter.createCaller(ctx);
     const result = await caller.razor.getOsintFeed({});
-    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveProperty("items");
+    expect(result).toHaveProperty("total");
+    expect(Array.isArray(result.items)).toBe(true);
+    expect(typeof result.total).toBe("number");
   });
 
   it("supports region filtering", async () => {
     const ctx = createAuthContext();
     const caller = appRouter.createCaller(ctx);
     const result = await caller.razor.getOsintFeed({ region: "EMEA" });
-    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveProperty("items");
+    expect(Array.isArray(result.items)).toBe(true);
   });
 
   it("supports monitorId filtering", async () => {
     const ctx = createAuthContext();
     const caller = appRouter.createCaller(ctx);
     const result = await caller.razor.getOsintFeed({ monitorId: "sanctions" });
-    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveProperty("items");
+    expect(Array.isArray(result.items)).toBe(true);
+  });
+
+  it("supports offset pagination", async () => {
+    const ctx = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    const result = await caller.razor.getOsintFeed({ limit: 10, offset: 0 });
+    expect(result).toHaveProperty("items");
+    expect(result).toHaveProperty("total");
+    expect(result.items.length).toBeLessThanOrEqual(10);
   });
 });
 

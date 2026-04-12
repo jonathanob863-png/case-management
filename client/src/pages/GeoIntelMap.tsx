@@ -69,12 +69,14 @@ export default function GeoIntelMap() {
   const markersRef = useRef<any[]>([]);
   const choroplethLayersRef = useRef<any[]>([]);
 
-  const { data: razorEntries = [], isLoading } = trpc.razor.getOsintFeed.useQuery({
+  const osintQuery = trpc.razor.getOsintFeed.useQuery({
     limit: 500,
     severity: undefined,
     region: undefined,
     monitorId: undefined,
   });
+  const razorEntries = osintQuery.data?.items ?? (Array.isArray(osintQuery.data) ? osintQuery.data as any[] : []);
+  const isLoading = osintQuery.isLoading;
 
   const { data: countryRisks = [] } = trpc.countryRisk.list.useQuery({});
 

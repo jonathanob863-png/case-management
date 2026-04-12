@@ -105,14 +105,14 @@ function WidgetContent({ type, config }: { type: string; config?: string }) {
       if (rssQuery.isLoading) return <LoadingTile />;
       return (
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {((Array.isArray(rssQuery.data) ? rssQuery.data : rssQuery.data?.entries ?? [])).slice(0, 5).map((e: any) => (
+          {((rssQuery.data?.items ?? (Array.isArray(rssQuery.data) ? rssQuery.data : rssQuery.data?.entries ?? []))).slice(0, 5).map((e: any) => (
             <a key={e.id} href={e.url} target="_blank" rel="noreferrer"
               style={{ display: "block", padding: "6px 0", borderBottom: `1px solid ${S.border}`, textDecoration: "none" }}>
               <div style={{ fontSize: 12, color: S.text, lineHeight: 1.4, marginBottom: 2 }}>{e.title}</div>
               <div style={{ fontSize: 10, color: S.muted }}>{e.source} · {new Date(Number(e.publishedAt)).toLocaleDateString()}</div>
             </a>
           ))}
-          {!(Array.isArray(rssQuery.data) ? rssQuery.data.length : rssQuery.data?.entries?.length) && <EmptyTile msg="No feed entries" />}
+          {!(rssQuery.data?.items?.length ?? (Array.isArray(rssQuery.data) ? rssQuery.data.length : rssQuery.data?.entries?.length)) && <EmptyTile msg="No feed entries" />}
         </div>
       );
 

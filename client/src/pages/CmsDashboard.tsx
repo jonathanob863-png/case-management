@@ -78,7 +78,7 @@ export default function CmsDashboard() {
   const [showRecycleBin, setShowRecycleBin] = useState(false);
   // ─── Bulk Actions State ─────────────────────────────────────────────────
   const [selectedCaseIds, setSelectedCaseIds] = useState<Set<number>>(new Set());
-  const [bulkStatusTarget, setBulkStatusTarget] = useState<string>("");
+  const [bulkStatusTarget, setBulkStatusTarget] = useState<"" | "new" | "in_progress" | "in_review" | "on_hold" | "completed">("");
   const [bulkAssignTarget, setBulkAssignTarget] = useState<string>("");
   const [bulkExportFormat, setBulkExportFormat] = useState<"csv" | "json">("csv");
 
@@ -631,7 +631,7 @@ export default function CmsDashboard() {
           <div className="h-4 w-px bg-border" />
           {/* Bulk Status */}
           <div className="flex items-center gap-1.5">
-            <Select value={bulkStatusTarget} onValueChange={setBulkStatusTarget}>
+            <Select value={bulkStatusTarget} onValueChange={(v) => setBulkStatusTarget(v as typeof bulkStatusTarget)}>
               <SelectTrigger className="w-32 h-7 text-xs bg-background">
                 <SelectValue placeholder="Set status..." />
               </SelectTrigger>

@@ -16,6 +16,8 @@ import {
 import { MapView } from "@/components/Map";
 import { SEVERITY_COLORS, SEVERITY_DOT, REGION_COLORS, timeAgo } from "./constants";
 import { Rss } from "lucide-react";
+import { FeedCoverageHeatmapWidget } from "./FeedViews";
+import { CyberReconPanel } from "./CyberReconPanel";
 
 // ── Sub-components ──────────────────────────────────────────────────────────
 

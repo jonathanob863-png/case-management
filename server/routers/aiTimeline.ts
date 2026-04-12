@@ -12,7 +12,7 @@ import {
   complianceDigestConfig, complianceRetentionConfig, complianceAuditArchive, users,
   complianceCalendarReminders, complianceWebhooks, complianceWebhookDeliveries,
   complianceWebhookAlerts, complianceCalendarNotes,
-  caseAuditLog, monitoringAuditLog, reportExports, inAppNotifications,
+  caseAuditLog, monitoringAuditLog, reportExports, inAppNotifications, complianceFrameworks,
 } from "../../drizzle/schema";
 import { eq, desc, asc, and, sql, isNull, isNotNull, count, like, inArray, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -557,7 +557,7 @@ export const aiTimelineRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       // Verify biometric consent exists
-      const db2 = getDb();
+      const db2 = await getDb();
       const [consent] = await db2.select().from(biometricConsent)
         .where(and(
           eq(biometricConsent.userId, ctx.user.openId),
@@ -1560,7 +1560,7 @@ Return ONLY valid JSON matching this schema.`;
       const db = await getDb();
       const approvals = await db.select().from(dpiaApprovals)
         .where(eq(dpiaApprovals.dpiaId, input.dpiaId))
-        .orderBy(sql`FIELD(${dpiaApprovals.stage}, 'dpo_review', 'legal_review', 'management_approval')`);
+        .orderBy(sql.raw(`FIELD(stage, 'dpo_review', 'legal_review', 'management_approval')`));
       // Note: dpiaApprovals.stage column is used for ordering by approval workflow stage
       return approvals;
     }),
@@ -1578,7 +1578,7 @@ Return ONLY valid JSON matching this schema.`;
       const stageIndex = stageOrder.indexOf(input.stage);
       const db = await getDb();
       if (stageIndex > 0) {
-        const prevStage = stageOrder[stageIndex - 1];
+        const prevStage = stageOrder[stageIndex - 1] as "dpo_review" | "legal_review" | "management_approval";
         const prev = await db.select({ status: dpiaApprovals.status })
           .from(dpiaApprovals)
           .where(and(eq(dpiaApprovals.dpiaId, input.dpiaId), eq(dpiaApprovals.stage, prevStage)))
@@ -1683,7 +1683,7 @@ Return ONLY valid JSON matching this schema.`;
         sha256Hash: evidenceChain.sha256Hash,
         status: evidenceChain.status,
       }).from(evidenceChain)
-        .where(and(isNull(evidenceChain.deletedAt), ne(evidenceChain.status, 'purged')))
+        .where(and(isNull(evidenceChain.deletedAt), sql`${evidenceChain.status} != 'purged'`))
         .orderBy(asc(evidenceChain.id));
 
       const results: { id: number; status: "verified" | "tampered" | "missing_hash"; storedHash: string | null; computedHash: string }[] = [];
@@ -1716,7 +1716,7 @@ Return ONLY valid JSON matching this schema.`;
           // Flag tampered item
           await db.update(evidenceChain)
             .set({ status: 'tampered' })
-            .where(and(eq(evidenceChain.id, item.id), ne(evidenceChain.status, 'tampered')));
+            .where(and(eq(evidenceChain.id, item.id), sql`${evidenceChain.status} != 'tampered'`));
           await auditLog(item.id, "tamper_detected", ctx.user.openId, ctx.user.name ?? "Unknown",
             `Bulk integrity check: TAMPERED (stored: ${item.sha256Hash?.slice(0, 16)}, computed: ${computedHash.slice(0, 16)})`);
         }
@@ -3297,24 +3297,24 @@ Return ONLY valid JSON matching this schema.`;
 
       const allEvents: Array<{ date: string; type: string; title: string; description?: string }> = [];
 
-      // DPIA reviews
+      // Compliance framework reviews
       try {
         const db5 = await getDb();
-        const dpias = await db5.select({
-          dpiaId: dpiaApprovals.dpiaId, dpiaName: dpiaApprovals.dpiaName,
-          nextReviewDate: dpiaApprovals.nextReviewDate,
-        }).from(dpiaApprovals).where(and(
-          sql`${dpiaApprovals.nextReviewDate} >= ${startDate}`,
-          sql`${dpiaApprovals.nextReviewDate} < ${endDate}`,
-          eq(dpiaApprovals.status, 'approved')
+        const frameworks = await db5.select({
+          id: complianceFrameworks.id, name: complianceFrameworks.name,
+          nextReviewDate: complianceFrameworks.nextReviewDate,
+        }).from(complianceFrameworks).where(and(
+          sql`${complianceFrameworks.nextReviewDate} >= ${startDate}`,
+          sql`${complianceFrameworks.nextReviewDate} < ${endDate}`,
+          eq(complianceFrameworks.status, 'active')
         ));
-        for (const d of dpias) {
+        for (const d of frameworks) {
           if (d.nextReviewDate) {
             allEvents.push({
               date: new Date(d.nextReviewDate).toISOString().slice(0, 10),
               type: "dpia_review",
-              title: `DPIA Review: ${d.dpiaName || d.dpiaId}`,
-              description: `Scheduled DPIA review for ${d.dpiaName || d.dpiaId}`,
+              title: `Compliance Review: ${d.name}`,
+              description: `Scheduled compliance framework review for ${d.name}`,
             });
           }
         }
@@ -3860,7 +3860,7 @@ Return ONLY valid JSON matching this schema.`;
         try {
           const dbRep = await getDb();
           const repRows = await dbRep.select().from(reportExports)
-            .orderBy(desc(reportExports.exportedAt)).limit(50) as any[];
+            .orderBy(desc(reportExports.createdAt)).limit(50) as any[];
           for (const r of repRows) {
             feeds.push({
               id: `report-${r.id}`,
@@ -3869,7 +3869,7 @@ Return ONLY valid JSON matching this schema.`;
               detail: r.reportTitle || "",
               userName: r.exporterName || "Unknown",
               userEmail: r.exporterEmail || "",
-              timestamp: r.exportedAt ? new Date(r.exportedAt).toISOString() : new Date().toISOString(),
+              timestamp: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
               link: "/reports",
             });
           }

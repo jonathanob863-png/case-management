@@ -56,21 +56,29 @@ export const razorRouter = router({
       monitorId: z.string().max(1024).optional(),
       region: z.string().max(1024).optional(),
       severity: z.string().max(1024).optional(),
-      limit: z.number().default(50),
+      limit: z.number().min(1).max(200).default(50),
+      offset: z.number().min(0).default(0),
     }))
     .query(async ({ input, ctx }) => {
         const db = await getDb();
-        if (!db) return [];
+        if (!db) return { items: [], total: 0 };
         const conditions: any[] = [];
         if (input.monitorId) conditions.push(eq(razorOsintEntries.monitorId, input.monitorId));
         if (input.region) conditions.push(eq(razorOsintEntries.region, input.region));
         if (input.severity) conditions.push(eq(razorOsintEntries.severity, input.severity as any));
+        const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
         const limitVal = Math.floor(Number(input.limit)) || 50;
-        const rows = await db.select().from(razorOsintEntries)
-          .where(conditions.length > 0 ? and(...conditions) : undefined)
-          .orderBy(desc(razorOsintEntries.createdAt))
-          .limit(limitVal);
-        return rows as any[];
+        const offsetVal = Math.floor(Number(input.offset)) || 0;
+        const [rows, countResult] = await Promise.all([
+          db.select().from(razorOsintEntries)
+            .where(whereClause)
+            .orderBy(desc(razorOsintEntries.createdAt))
+            .limit(limitVal)
+            .offset(offsetVal),
+          db.select({ count: sql<number>`count(*)` }).from(razorOsintEntries)
+            .where(whereClause),
+        ]);
+        return { items: rows as any[], total: Number(countResult[0]?.count ?? 0) };
     }),
 
   createOsintEntry: protectedProcedure

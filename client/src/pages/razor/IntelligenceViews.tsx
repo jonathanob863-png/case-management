@@ -26,46 +26,42 @@ export function SearchBuilder() {
   const [filterSeverity, setFilterSeverity] = useState("");
   const [filterMonitor, setFilterMonitor] = useState("");
   const [filterDateRange, setFilterDateRange] = useState("7d");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
   const { regions: REGIONS } = useRegions();
 
-  const { data: savedSearches = [], refetch: refetchSearches } = trpc.razor.getSavedSearches.useQuery();
-  const saveSearchMut = trpc.razor.saveSearch.useMutation({
+  const { data: savedSearches = [], refetch: refetchSearches } = trpc.razor.listSavedSearches.useQuery();
+  const saveSearchMut = trpc.razor.createSavedSearch.useMutation({
     onSuccess: () => { refetchSearches(); toast.success("Search saved"); },
   });
-  const deleteSearchMut = trpc.razor.deleteSearch.useMutation({
+  const deleteSearchMut = trpc.razor.deleteSavedSearch.useMutation({
     onSuccess: () => { refetchSearches(); toast.success("Search deleted"); },
   });
+  const executeSearchMut = trpc.razor.executeSearch.useMutation({
+    onSuccess: (data) => { setSearchResults(data as any ?? []); },
+  });
 
-  const searchParams = {
-    query: queryText || undefined,
-    region: filterRegion || undefined,
-    severity: filterSeverity || undefined,
-    monitorId: filterMonitor || undefined,
-    limit: 50,
+  const handleSearch = () => {
+    setSearching(true);
+    executeSearchMut.mutate(
+      { query: queryText || "", region: filterRegion || undefined, severity: filterSeverity || undefined },
+      { onSettled: () => setSearching(false) }
+    );
   };
-  const { data: results = [], isLoading: searching, refetch: runSearch } = trpc.razor.searchOsint.useQuery(
-    searchParams,
-    { enabled: false }
-  );
-
-  const handleSearch = () => { runSearch(); };
   const handleSave = () => {
     if (!queryName.trim()) return toast.error("Enter a name for this search");
     saveSearchMut.mutate({
       name: queryName,
-      queryText,
-      filters: { region: filterRegion, severity: filterSeverity, monitorId: filterMonitor, dateRange: filterDateRange },
+      query: queryText,
+      region: filterRegion || undefined,
+      severity: filterSeverity || undefined,
     });
   };
   const loadSearch = (s: any) => {
-    setQueryText(s.queryText || "");
+    setQueryText(s.query || s.queryText || "");
     setQueryName(s.name || "");
-    if (s.filters) {
-      setFilterRegion(s.filters.region || "");
-      setFilterSeverity(s.filters.severity || "");
-      setFilterMonitor(s.filters.monitorId || "");
-      setFilterDateRange(s.filters.dateRange || "7d");
-    }
+    if (s.region) setFilterRegion(s.region);
+    if (s.severity) setFilterSeverity(s.severity);
     setActiveQuery(s.id);
   };
 
@@ -94,7 +90,7 @@ export function SearchBuilder() {
                     <Trash2 size={10} />
                   </button>
                 </div>
-                <p className="text-[10px] text-muted-foreground truncate mt-0.5">{s.queryText || "No query"}</p>
+                <p className="text-[10px] text-muted-foreground truncate mt-0.5">{s.query || "No query"}</p>
               </div>
             ))
           )}
@@ -143,10 +139,10 @@ export function SearchBuilder() {
           </div>
 
           {/* Results */}
-          {results.length > 0 && (
+          {searchResults.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs text-muted-foreground">{results.length} results</p>
-              {results.map((entry: any) => (
+              <p className="text-xs text-muted-foreground">{searchResults.length} results</p>
+              {searchResults.map((entry: any) => (
                 <div key={entry.id} className="bg-card border border-border rounded-lg p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
@@ -187,7 +183,7 @@ export function RazorAI() {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const chatMut = trpc.razor.sentinelChat.useMutation();
+  const chatMut = trpc.razor.askSentinel.useMutation();
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -201,9 +197,10 @@ export function RazorAI() {
     setIsStreaming(true);
     try {
       const result = await chatMut.mutateAsync({
-        messages: [...messages.filter(m => m.role !== "assistant" || messages.indexOf(m) > 0), { role: "user", content: userMsg }],
+        question: userMsg,
+        context: messages.filter(m => m.role === "user").map(m => m.content).join("\n"),
       });
-      setMessages(prev => [...prev, { role: "assistant", content: result.content }]);
+      setMessages(prev => [...prev, { role: "assistant", content: result.answer }]);
     } catch {
       setMessages(prev => [...prev, { role: "assistant", content: "Sorry, I encountered an error. Please try again." }]);
     }
@@ -251,13 +248,14 @@ export function RazorAI() {
 export function ShiftBriefView() {
   const [brief, setBrief] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [shiftType, setShiftType] = useState("day");
   const generateBrief = trpc.razor.generateShiftBrief.useMutation();
 
   const handleGenerate = async () => {
     setIsGenerating(true);
     try {
-      const result = await generateBrief.mutateAsync();
-      setBrief(result.content);
+      const result = await generateBrief.mutateAsync({ shiftType });
+      setBrief(typeof result.content === "string" ? result.content : JSON.stringify(result.content));
     } catch {
       toast.error("Failed to generate shift brief");
     }
@@ -271,10 +269,20 @@ export function ShiftBriefView() {
           <h2 className="text-base font-semibold text-foreground">Shift Brief Generator</h2>
           <p className="text-xs text-muted-foreground mt-0.5">AI-generated intelligence summary for shift handover</p>
         </div>
-        <Button onClick={handleGenerate} disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700 text-foreground">
-          {isGenerating ? <RefreshCw size={14} className="animate-spin mr-2" /> : <FileText size={14} className="mr-2" />}
-          {isGenerating ? "Generating..." : "Generate Brief"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Select value={shiftType} onValueChange={setShiftType}>
+            <SelectTrigger className="bg-background border-border text-foreground text-xs h-8 w-[100px]"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              <SelectItem value="day">Day Shift</SelectItem>
+              <SelectItem value="night">Night Shift</SelectItem>
+              <SelectItem value="swing">Swing Shift</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button onClick={handleGenerate} disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700 text-foreground">
+            {isGenerating ? <RefreshCw size={14} className="animate-spin mr-2" /> : <FileText size={14} className="mr-2" />}
+            {isGenerating ? "Generating..." : "Generate Brief"}
+          </Button>
+        </div>
       </div>
 
       {brief ? (
@@ -296,14 +304,14 @@ export function ShiftBriefView() {
 export function WatchlistView() {
   const { regions: REGIONS } = useRegions();
   const utils = trpc.useUtils();
-  const { data: watchlist = [], isLoading } = trpc.razor.getWatchlist.useQuery();
+  const { data: watchlist = [], isLoading } = trpc.razor.getWatchlist.useQuery({});
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ term: "", type: "keyword" as any, region: "GLOBAL", notes: "" });
+  const [form, setForm] = useState({ subject: "", category: "keyword" as const, region: "GLOBAL", description: "" });
 
-  const addMut = trpc.razor.addWatchlistItem.useMutation({
-    onSuccess: () => { utils.razor.getWatchlist.invalidate(); setShowAdd(false); setForm({ term: "", type: "keyword", region: "GLOBAL", notes: "" }); toast.success("Added to watchlist"); },
+  const addMut = trpc.razor.createWatchlistEntry.useMutation({
+    onSuccess: () => { utils.razor.getWatchlist.invalidate(); setShowAdd(false); setForm({ subject: "", category: "keyword", region: "GLOBAL", description: "" }); toast.success("Added to watchlist"); },
   });
-  const removeMut = trpc.razor.removeWatchlistItem.useMutation({
+  const removeMut = trpc.razor.deleteWatchlistEntry.useMutation({
     onSuccess: () => { utils.razor.getWatchlist.invalidate(); toast.success("Removed from watchlist"); },
   });
 
@@ -323,16 +331,16 @@ export function WatchlistView() {
         <div className="bg-card border border-border rounded-lg p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Term / Value</Label>
-              <Input value={form.term} onChange={e => setForm(f => ({ ...f, term: e.target.value }))}
+              <Label className="text-xs text-muted-foreground mb-1 block">Subject / Value</Label>
+              <Input value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))}
                 className="bg-background border-border text-foreground text-sm h-8" placeholder="e.g. APT29, 192.168.1.1, keyword" />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Type</Label>
-              <Select value={form.type} onValueChange={(v: any) => setForm(f => ({ ...f, type: v }))}>
+              <Label className="text-xs text-muted-foreground mb-1 block">Category</Label>
+              <Select value={form.category} onValueChange={(v: any) => setForm(f => ({ ...f, category: v }))}>
                 <SelectTrigger className="bg-background border-border text-foreground text-xs h-8"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-card border-border">
-                  {["keyword", "entity", "ioc", "domain", "ip", "hash", "email"].map(t => <SelectItem key={t} value={t}>{t.toUpperCase()}</SelectItem>)}
+                  {(["keyword", "person", "location", "organisation", "vessel", "vehicle"] as const).map(t => <SelectItem key={t} value={t}>{t.toUpperCase()}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -346,14 +354,15 @@ export function WatchlistView() {
               </Select>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Notes</Label>
-              <Input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+              <Label className="text-xs text-muted-foreground mb-1 block">Description</Label>
+              <Input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                 className="bg-background border-border text-foreground text-sm h-8" placeholder="Optional context" />
             </div>
           </div>
           <div className="flex gap-2 justify-end">
             <Button size="sm" variant="ghost" onClick={() => setShowAdd(false)} className="text-xs">Cancel</Button>
-            <Button size="sm" disabled={!form.term.trim() || addMut.isPending} onClick={() => addMut.mutate(form)}
+            <Button size="sm" disabled={!form.subject.trim() || addMut.isPending}
+              onClick={() => addMut.mutate({ subject: form.subject, category: form.category, region: form.region, description: form.description })}
               className="bg-blue-600 hover:bg-blue-700 text-foreground text-xs">
               {addMut.isPending ? "Adding..." : "Add to Watchlist"}
             </Button>
@@ -373,7 +382,7 @@ export function WatchlistView() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border">
-                {["Type", "Term", "Region", "Notes", "Added", "Hits", "Actions"].map(h => (
+                {["Category", "Subject", "Region", "Description", "Added", "Priority", "Actions"].map(h => (
                   <th key={h} className="px-4 py-2.5 text-left text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">{h}</th>
                 ))}
               </tr>
@@ -381,14 +390,14 @@ export function WatchlistView() {
             <tbody className="divide-y divide-border">
               {watchlist.map((item: any) => (
                 <tr key={item.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5"><Badge className="bg-muted text-foreground text-[10px]">{item.type?.toUpperCase()}</Badge></td>
-                  <td className="px-4 py-2.5 text-xs font-medium text-foreground">{item.term}</td>
+                  <td className="px-4 py-2.5"><Badge className="bg-muted text-foreground text-[10px]">{(item.category ?? item.type ?? "").toUpperCase()}</Badge></td>
+                  <td className="px-4 py-2.5 text-xs font-medium text-foreground">{item.subject ?? item.term}</td>
                   <td className="px-4 py-2.5"><span className={`text-[10px] font-medium ${REGION_COLORS[item.region] ?? 'text-muted-foreground'}`}>{item.region}</span></td>
-                  <td className="px-4 py-2.5 text-xs text-muted-foreground max-w-[200px] truncate">{item.notes || "—"}</td>
-                  <td className="px-4 py-2.5 text-[11px] text-muted-foreground">{item.created_at ? timeAgo(item.created_at) : "—"}</td>
-                  <td className="px-4 py-2.5 text-xs text-foreground">{item.hit_count ?? 0}</td>
+                  <td className="px-4 py-2.5 text-xs text-muted-foreground max-w-[200px] truncate">{item.description || item.notes || "—"}</td>
+                  <td className="px-4 py-2.5 text-[11px] text-muted-foreground">{item.created_at ? timeAgo(item.created_at) : item.createdAt ? timeAgo(item.createdAt) : "—"}</td>
+                  <td className="px-4 py-2.5 text-xs text-foreground">{item.priority ?? "medium"}</td>
                   <td className="px-4 py-2.5">
-                    <button onClick={() => { if (confirm(`Remove "${item.term}"?`)) removeMut.mutate({ id: item.id }); }}
+                    <button onClick={() => { if (confirm(`Remove "${item.subject ?? item.term}"?`)) removeMut.mutate({ id: item.id }); }}
                       className="text-muted-foreground hover:text-red-400">
                       <Trash2 size={13} />
                     </button>
@@ -406,7 +415,7 @@ export function WatchlistView() {
 // ── Escalations View ────────────────────────────────────────────────────────
 export function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: () => void }) {
   const escalated = useMemo(() => feed.filter((e: any) => e.escalated), [feed]);
-  const dismissMut = trpc.razor.dismissEntry.useMutation({ onSuccess: () => onRefresh() });
+  const dismissMut = trpc.razor.updateOsintEntry.useMutation({ onSuccess: () => onRefresh() });
 
   return (
     <div className="space-y-4">
@@ -455,7 +464,7 @@ export function EscalationsView({ feed, onRefresh }: { feed: any[]; onRefresh: (
                   <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground hover:text-foreground"
                     onClick={() => {
                       const reason = prompt("Dismiss reason:");
-                      if (reason) dismissMut.mutate({ entryId: entry.id, reason });
+                      if (reason) dismissMut.mutate({ id: entry.id, dismissed: true, dismissReason: reason });
                     }}>
                     <X size={12} className="mr-1" /> Dismiss
                   </Button>

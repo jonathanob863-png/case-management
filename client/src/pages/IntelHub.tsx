@@ -159,8 +159,10 @@ export default function IntelHub() {
   }, []);
 
   // ── Data queries ─────────────────────────────────────────────────────────
-  const { data: razorEntries = [], isLoading: razorLoading, refetch: refetchRazor } =
-    trpc.razor.getOsintFeed.useQuery({ limit: 300 }, { staleTime: 60_000 });
+  const osintQuery = trpc.razor.getOsintFeed.useQuery({ limit: 300 }, { staleTime: 60_000 });
+  const razorEntries = osintQuery.data?.items ?? (Array.isArray(osintQuery.data) ? osintQuery.data as any[] : []);
+  const razorLoading = osintQuery.isLoading;
+  const refetchRazor = osintQuery.refetch;
 
   const { data: countryRisks = [] } =
     trpc.countryRisk.list.useQuery({}, { staleTime: 300_000 });

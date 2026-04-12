@@ -11,32 +11,107 @@ import { CurrencyProvider } from "./contexts/CurrencyContext";
 import "./i18n";
 import "./index.css";
 
-const queryClient = new QueryClient();
+// ─── Global Error Classification ────────────────────────────────────────────
+function classifyError(error: unknown): "auth" | "network" | "rate_limit" | "server" | "unknown" {
+  if (!(error instanceof TRPCClientError)) {
+    // Check for network-level errors (fetch failures)
+    if (error instanceof TypeError && (error.message.includes("Failed to fetch") || error.message.includes("NetworkError"))) {
+      return "network";
+    }
+    return "unknown";
+  }
 
-const redirectToLoginIfUnauthorized = (error: unknown) => {
-  if (!(error instanceof TRPCClientError)) return;
-  if (typeof window === "undefined") return;
+  const msg = error.message ?? "";
 
-  const isUnauthorized = error.message === UNAUTHED_ERR_MSG;
+  // Auth errors
+  if (msg === UNAUTHED_ERR_MSG) return "auth";
 
-  if (!isUnauthorized) return;
+  // Rate limiting
+  if (msg.includes("rate limit") || msg.includes("Too many") || error.data?.httpStatus === 429) return "rate_limit";
 
-  window.location.href = "/login";
-};
+  // Network / connectivity
+  if (msg.includes("Failed to fetch") || msg.includes("NetworkError") || msg.includes("ECONNREFUSED")) return "network";
+
+  // Server errors (5xx)
+  if (error.data?.httpStatus && error.data.httpStatus >= 500) return "server";
+
+  return "unknown";
+}
+
+// Debounce network error toasts to avoid flooding
+let lastNetworkToastTime = 0;
+const NETWORK_TOAST_COOLDOWN = 10_000; // 10 seconds
+
+function showGlobalErrorToast(type: ReturnType<typeof classifyError>, error: unknown) {
+  const now = Date.now();
+
+  switch (type) {
+    case "network":
+      if (now - lastNetworkToastTime > NETWORK_TOAST_COOLDOWN) {
+        lastNetworkToastTime = now;
+        // Dispatch a custom event that the Toaster can pick up
+        window.dispatchEvent(new CustomEvent("triveracore:toast", {
+          detail: { type: "error", message: "Connection lost. Please check your network and try again." },
+        }));
+      }
+      break;
+    case "rate_limit":
+      window.dispatchEvent(new CustomEvent("triveracore:toast", {
+        detail: { type: "warning", message: "You're sending requests too quickly. Please wait a moment." },
+      }));
+      break;
+    case "server":
+      window.dispatchEvent(new CustomEvent("triveracore:toast", {
+        detail: { type: "error", message: "Server error. The team has been notified. Please try again shortly." },
+      }));
+      break;
+    // "auth" is handled by redirect, "unknown" left to component-level handling
+  }
+}
+
+function handleGlobalError(error: unknown) {
+  const type = classifyError(error);
+
+  if (type === "auth") {
+    if (typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
+    return;
+  }
+
+  showGlobalErrorToast(type, error);
+  console.error(`[API Error] (${type})`, error);
+}
+
+// ─── Query Client with retry and error handling ─────────────────────────────
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) => {
+        const type = classifyError(error);
+        // Don't retry auth or rate limit errors
+        if (type === "auth" || type === "rate_limit") return false;
+        // Retry network/server errors up to 2 times
+        if (type === "network" || type === "server") return failureCount < 2;
+        return failureCount < 1;
+      },
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
+    },
+    mutations: {
+      retry: false, // Never auto-retry mutations
+    },
+  },
+});
 
 queryClient.getQueryCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") {
-    const error = event.query.state.error;
-    redirectToLoginIfUnauthorized(error);
-    console.error("[API Query Error]", error);
+    handleGlobalError(event.query.state.error);
   }
 });
 
 queryClient.getMutationCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") {
-    const error = event.mutation.state.error;
-    redirectToLoginIfUnauthorized(error);
-    console.error("[API Mutation Error]", error);
+    handleGlobalError(event.mutation.state.error);
   }
 });
 
