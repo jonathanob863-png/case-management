@@ -3641,3 +3641,8 @@ Analysts and managers can register office locations and individual people (trave
 ## README & GitHub Sync (Apr 12)
 - [x] Rewrite README.md with comprehensive platform documentation
 - [x] Sync updated README to GitHub via checkpoint
+
+## Project Infrastructure (Apr 12)
+- [x] Create docs/env-template.md reference with all environment variables
+- [x] Create CHANGELOG.md with versioned release history from completed roadmap
+- [x] Create GitHub Actions CI workflow (.github/workflows/ci.yml) — already existed with audit + type-check + test + build + health smoke
