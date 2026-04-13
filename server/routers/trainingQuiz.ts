@@ -667,4 +667,68 @@ export const trainingQuizRouter = router({
         avgScore: Number(r.avgScore || 0),
       }));
     }),
+
+  /** Leaderboard — ranked trainees by avg score and completion rate */
+  leaderboard: protectedProcedure
+    .input(z.object({
+      limit: z.number().min(1).max(100).default(25),
+      period: z.enum(["all", "month", "quarter", "year"]).default("all"),
+    }).optional())
+    .query(async ({ input }) => {
+      const limit = input?.limit ?? 25;
+      const period = input?.period ?? "all";
+
+      let dateFilter = "";
+      if (period === "month") dateFilter = "AND a.completedAt >= DATE_SUB(NOW(), INTERVAL 1 MONTH)";
+      else if (period === "quarter") dateFilter = "AND a.completedAt >= DATE_SUB(NOW(), INTERVAL 3 MONTH)";
+      else if (period === "year") dateFilter = "AND a.completedAt >= DATE_SUB(NOW(), INTERVAL 1 YEAR)";
+
+      const rows = await rawQuery(
+        `SELECT
+           a.userId,
+           u.name as userName,
+           u.avatarUrl,
+           COUNT(DISTINCT a.quizId) as quizzesAttempted,
+           COUNT(*) as totalAttempts,
+           ROUND(AVG(a.percentage), 1) as avgScore,
+           ROUND(SUM(CASE WHEN a.passed = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) as passRate,
+           MAX(a.percentage) as bestScore,
+           SUM(CASE WHEN a.passed = 1 THEN 1 ELSE 0 END) as totalPassed,
+           MAX(a.completedAt) as lastAttempt
+         FROM training_quiz_attempts a
+         JOIN users u ON u.id = a.userId
+         WHERE 1=1 ${dateFilter}
+         GROUP BY a.userId, u.name, u.avatarUrl
+         HAVING COUNT(*) >= 1
+         ORDER BY avgScore DESC, passRate DESC, totalPassed DESC
+         LIMIT ?`,
+        [limit]
+      );
+
+      // Get total active quizzes for completion rate
+      const [{ total: totalQuizzes }] = await rawQuery(
+        `SELECT COUNT(*) as total FROM training_quizzes WHERE status = 'active'`
+      ) as any[];
+
+      return {
+        leaderboard: rows.map((r: any, idx: number) => ({
+          rank: idx + 1,
+          userId: r.userId,
+          userName: r.userName || "Unknown",
+          avatarUrl: r.avatarUrl || null,
+          quizzesAttempted: Number(r.quizzesAttempted || 0),
+          totalQuizzes: Number(totalQuizzes || 0),
+          completionRate: totalQuizzes > 0
+            ? Math.round((Number(r.quizzesAttempted) / Number(totalQuizzes)) * 100)
+            : 0,
+          totalAttempts: Number(r.totalAttempts || 0),
+          avgScore: Number(r.avgScore || 0),
+          passRate: Number(r.passRate || 0),
+          bestScore: Number(r.bestScore || 0),
+          totalPassed: Number(r.totalPassed || 0),
+          lastAttempt: r.lastAttempt,
+        })),
+        totalQuizzes: Number(totalQuizzes || 0),
+      };
+    }),
 });

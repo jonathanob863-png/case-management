@@ -3856,3 +3856,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Develop polished HTML email templates for all 10 notification types — color-coded headers, data tables, CTA buttons, consistent branding
 - [x] Enhance question bank UI — tag pills with remove, Enter-to-add input, autocomplete suggestions from other questions, bulk actions (set all difficulty, add/clear tags), color-coded difficulty toggle buttons
 - [x] Run full test suite — 947/947 passing across 43 test files
+
+## Enhanced Onboarding, Multi-Language, Real-Time Notifications, Quiz Leaderboard & External Config Guide (Apr 13 2026)
+- [x] Enhance user onboarding — already built; added keyboard navigation (← → Esc) with hints to the welcome wizard
+- [x] Add multi-language support — already built; 7 languages (EN/ES/FR/DE/PT/ZH/AR) with RTL support and AI auto-translate
+- [x] Implement real-time notifications — enhanced polling to 10s, added toast alerts for new notifications
+- [x] Add quiz leaderboard — podium for top 3, full ranked table with avg score/pass rate/completion, time period filter
+- [x] Create comprehensive external API/email/service configuration guide — EXTERNAL_SERVICES_GUIDE.md with 10 sections covering all env vars
+- [x] Run full test suite — 947/947 passing across 43 test files

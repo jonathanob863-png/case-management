@@ -37,12 +37,14 @@ export default function NotificationBell() {
   const panelRef = useRef<HTMLDivElement>(null);
   const utils = trpc.useUtils();
 
-  // Use both notification systems for backward compatibility
+  const [prevUnread, setPrevUnread] = useState<number | null>(null);
+
+  // Use both notification systems for backward compatibility — poll every 10s for near-real-time
   const { data: legacyCount } = trpc.notifications.unreadCount.useQuery(undefined, {
-    refetchInterval: 30_000,
+    refetchInterval: 10_000,
   });
   const { data: ncCount } = trpc.notificationCenter.getUnreadCount.useQuery(undefined, {
-    refetchInterval: 30_000,
+    refetchInterval: 10_000,
   });
 
   const { data: legacyNotifications = [] } = trpc.notifications.list.useQuery(undefined, {
@@ -90,6 +92,21 @@ export default function NotificationBell() {
   })();
 
   const totalUnread = (legacyCount?.count ?? 0) + (ncCount?.count ?? 0);
+
+  // Toast on new notifications
+  useEffect(() => {
+    if (prevUnread !== null && totalUnread > prevUnread) {
+      const newCount = totalUnread - prevUnread;
+      // Dynamic import to avoid circular deps
+      import("sonner").then(({ toast }) => {
+        toast.info(`${newCount} new notification${newCount > 1 ? "s" : ""}`, {
+          description: "Click the bell to view",
+          duration: 4000,
+        });
+      });
+    }
+    setPrevUnread(totalUnread);
+  }, [totalUnread]);
 
   // Unique types for filter
   const availableTypes = [...new Set(allNotifications.map(n => n.type))];

@@ -63,6 +63,23 @@ export default function OnboardingWizard() {
     }
   }, [data]);
 
+  // Keyboard navigation for the tour
+  useEffect(() => {
+    if (!showWelcome || !data) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" || e.key === "Enter") {
+        if (currentStep < data.steps.length - 1) setCurrentStep(s => s + 1);
+      } else if (e.key === "ArrowLeft") {
+        if (currentStep > 0) setCurrentStep(s => s - 1);
+      } else if (e.key === "Escape") {
+        dismissMut.mutate();
+        setShowWelcome(false);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [showWelcome, currentStep, data]);
+
   if (isLoading || !data) return null;
   if (data.dismissed && !showChecklist) {
     return (
@@ -177,8 +194,8 @@ export default function OnboardingWizard() {
             </div>
           </div>
 
-          {/* Skip link */}
-          <div className="text-center mt-4">
+          {/* Skip link + keyboard hint */}
+          <div className="text-center mt-4 space-y-2">
             <button
               onClick={() => {
                 dismissMut.mutate();
@@ -188,6 +205,9 @@ export default function OnboardingWizard() {
             >
               Skip tour — I'll explore on my own
             </button>
+            <p className="text-xs text-slate-600">
+              Use <kbd className="px-1.5 py-0.5 bg-slate-800 rounded text-slate-400 text-[10px] font-mono">←</kbd> <kbd className="px-1.5 py-0.5 bg-slate-800 rounded text-slate-400 text-[10px] font-mono">→</kbd> to navigate · <kbd className="px-1.5 py-0.5 bg-slate-800 rounded text-slate-400 text-[10px] font-mono">Esc</kbd> to skip
+            </p>
           </div>
         </div>
       </div>

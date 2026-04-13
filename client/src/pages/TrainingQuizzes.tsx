@@ -13,7 +13,7 @@ import {
   CheckCircle2, XCircle, Clock, Award, BookOpen, Wrench,
   Shield, Target, RotateCcw, Search, Users, TrendingUp,
   Archive, ArchiveRestore, Download, Upload, ArrowLeft,
-  ChevronRight, FileText, Tag
+  ChevronRight, FileText, Tag, Trophy, Medal
 } from "lucide-react";
 
 const CATEGORIES = [
@@ -36,7 +36,7 @@ type Question = {
 };
 
 type View = "list" | "create" | "edit" | "take" | "results" | "traineeDetail";
-type Tab = "quizzes" | "trainees" | "analytics";
+type Tab = "quizzes" | "trainees" | "analytics" | "leaderboard";
 
 // ─── CSV helpers ─────────────────────────────────────────────────────────────
 function escapeCsv(val: any): string {
@@ -231,10 +231,18 @@ export default function TrainingQuizzes() {
             <TrendingUp className="w-4 h-4 inline mr-1.5" />Analytics
           </button>
         )}
+        <button
+          onClick={() => setTab("leaderboard")}
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === "leaderboard" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+        >
+          <Trophy className="w-4 h-4 inline mr-1.5" />Leaderboard
+        </button>
       </div>
 
       {tab === "analytics" && isAdmin ? (
         <TrendChart />
+      ) : tab === "leaderboard" ? (
+        <LeaderboardPanel />
       ) : tab === "trainees" && isAdmin ? (
         <TraineeProgressPanel onDrillDown={(userId) => { setSelectedTraineeId(userId); setView("traineeDetail"); }} />
       ) : (
@@ -296,6 +304,152 @@ export default function TrainingQuizzes() {
 
       {/* Import Dialog */}
       {showImport && <CsvImportDialog open={showImport} onClose={() => setShowImport(false)} onSuccess={() => { setShowImport(false); refetch(); }} />}
+    </div>
+  );
+}
+
+// ─── Leaderboard Panel ─────────────────────────────────────────────────────
+function LeaderboardPanel() {
+  const [period, setPeriod] = useState<"all" | "month" | "quarter" | "year">("all");
+  const { data, isLoading } = trpc.trainingQuiz.leaderboard.useQuery({ limit: 25, period });
+
+  const MEDAL_COLORS = ["#FFD700", "#C0C0C0", "#CD7F32"];
+
+  if (isLoading) return <div className="py-12 text-center text-muted-foreground">Loading leaderboard...</div>;
+  if (!data?.leaderboard?.length) return (
+    <div className="py-12 text-center text-muted-foreground">
+      <Trophy className="w-10 h-10 mx-auto mb-3 opacity-30" />
+      <p className="text-sm">No quiz attempts yet. Complete quizzes to appear on the leaderboard!</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Trophy className="w-5 h-5 text-yellow-500" />
+          <h3 className="text-lg font-semibold">Quiz Leaderboard</h3>
+          <Badge variant="outline" className="text-xs">{data.leaderboard.length} trainees</Badge>
+        </div>
+        <Select value={period} onValueChange={(v) => setPeriod(v as any)}>
+          <SelectTrigger className="w-[140px] h-8 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Time</SelectItem>
+            <SelectItem value="month">This Month</SelectItem>
+            <SelectItem value="quarter">This Quarter</SelectItem>
+            <SelectItem value="year">This Year</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Top 3 podium */}
+      {data.leaderboard.length >= 3 && (
+        <div className="grid grid-cols-3 gap-3">
+          {[1, 0, 2].map((idx) => {
+            const t = data.leaderboard[idx];
+            if (!t) return null;
+            const isFirst = idx === 0;
+            return (
+              <div
+                key={t.userId}
+                className={`flex flex-col items-center p-4 rounded-lg border ${
+                  isFirst ? "border-yellow-500/30 bg-yellow-500/5 -mt-2" : "border-border bg-card"
+                }`}
+              >
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center mb-2"
+                  style={{ background: MEDAL_COLORS[idx] + "22", color: MEDAL_COLORS[idx] }}
+                >
+                  <Medal className="w-5 h-5" />
+                </div>
+                {t.avatarUrl ? (
+                  <img src={t.avatarUrl} alt="" className="w-10 h-10 rounded-full mb-1.5 object-cover" />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mb-1.5 text-sm font-bold text-primary">
+                    {t.userName.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <p className="text-sm font-semibold text-center truncate w-full">{t.userName}</p>
+                <p className="text-2xl font-bold mt-1" style={{ color: MEDAL_COLORS[idx] }}>{t.avgScore}%</p>
+                <p className="text-[10px] text-muted-foreground">avg score</p>
+                <div className="flex gap-3 mt-2 text-[10px] text-muted-foreground">
+                  <span>{t.passRate}% pass</span>
+                  <span>{t.completionRate}% done</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Full table */}
+      <div className="border border-border rounded-lg overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="bg-muted/50 text-muted-foreground text-xs">
+              <th className="px-3 py-2 text-left w-12">#</th>
+              <th className="px-3 py-2 text-left">Trainee</th>
+              <th className="px-3 py-2 text-center">Avg Score</th>
+              <th className="px-3 py-2 text-center">Pass Rate</th>
+              <th className="px-3 py-2 text-center">Completion</th>
+              <th className="px-3 py-2 text-center">Attempts</th>
+              <th className="px-3 py-2 text-center">Best</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.leaderboard.map((t) => (
+              <tr key={t.userId} className="border-t border-border hover:bg-muted/30 transition-colors">
+                <td className="px-3 py-2.5">
+                  {t.rank <= 3 ? (
+                    <span className="inline-flex w-6 h-6 rounded-full items-center justify-center text-xs font-bold"
+                      style={{ background: MEDAL_COLORS[t.rank - 1] + "22", color: MEDAL_COLORS[t.rank - 1] }}>
+                      {t.rank}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground text-xs pl-1.5">{t.rank}</span>
+                  )}
+                </td>
+                <td className="px-3 py-2.5">
+                  <div className="flex items-center gap-2">
+                    {t.avatarUrl ? (
+                      <img src={t.avatarUrl} alt="" className="w-6 h-6 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
+                        {t.userName.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <span className="font-medium">{t.userName}</span>
+                  </div>
+                </td>
+                <td className="px-3 py-2.5 text-center">
+                  <span className={`font-semibold ${t.avgScore >= 80 ? "text-green-400" : t.avgScore >= 60 ? "text-yellow-400" : "text-red-400"}`}>
+                    {t.avgScore}%
+                  </span>
+                </td>
+                <td className="px-3 py-2.5 text-center">
+                  <div className="flex items-center justify-center gap-1.5">
+                    <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
+                      <div className="h-full bg-green-500 rounded-full" style={{ width: `${t.passRate}%` }} />
+                    </div>
+                    <span className="text-xs text-muted-foreground">{t.passRate}%</span>
+                  </div>
+                </td>
+                <td className="px-3 py-2.5 text-center">
+                  <span className="text-xs">{t.quizzesAttempted}/{t.totalQuizzes}</span>
+                  <span className="text-[10px] text-muted-foreground ml-1">({t.completionRate}%)</span>
+                </td>
+                <td className="px-3 py-2.5 text-center text-muted-foreground">{t.totalAttempts}</td>
+                <td className="px-3 py-2.5 text-center">
+                  <span className="text-xs font-medium text-green-400">{t.bestScore}%</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
