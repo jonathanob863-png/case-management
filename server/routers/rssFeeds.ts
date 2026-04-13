@@ -5,6 +5,7 @@ import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { getFeedCircuitStatus, resetAllCircuits } from "../rssCircuitBreaker";
+import { searchGNews, searchNewsData, searchGuardian } from "../services/publicApis";
 
 export const rssFeedsRouter = router({
   // List all feed sources
@@ -839,6 +840,23 @@ For each feed, determine the best monitor and region based on the feed name, URL
 
     return { scanned: feeds.length, alerts: alerts.length, details: alerts };
   }),
+
+  // ─── On-Demand News API Search ───────────────────────────────────────────
+
+  /** GNews — search 30K+ news sources */
+  searchGNews: protectedProcedure
+    .input(z.object({ query: z.string().min(1).max(200), lang: z.string().optional(), country: z.string().optional() }))
+    .mutation(async ({ input }) => searchGNews(input.query, input.lang, input.country)),
+
+  /** NewsData — live breaking news with sentiment */
+  searchNewsData: protectedProcedure
+    .input(z.object({ query: z.string().min(1).max(200), lang: z.string().optional() }))
+    .mutation(async ({ input }) => searchNewsData(input.query, input.lang)),
+
+  /** The Guardian — adverse media search */
+  searchGuardian: protectedProcedure
+    .input(z.object({ query: z.string().min(1).max(200), section: z.string().optional() }))
+    .mutation(async ({ input }) => searchGuardian(input.query, input.section)),
 });
 
 // ── OPML Parser Helper ──────────────────────────────────────────────────────

@@ -9,6 +9,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { TRPCError } from "@trpc/server";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
+import { checkHibpBreaches, getSecurityTrailsDns, searchIntelligenceX, searchCensys } from "../services/publicApis";
 
 // Platform categories for structured scanning
 const PLATFORM_CATEGORIES = {
@@ -220,4 +221,26 @@ Return a JSON object with this structure:
       count: platforms.length,
     }));
   }),
+
+  // ─── Public API Enrichment ───────────────────────────────────────────────────
+
+  /** HaveIBeenPwned — check email breaches */
+  checkBreaches: protectedProcedure
+    .input(z.object({ email: z.string().email().max(200) }))
+    .mutation(async ({ input }) => checkHibpBreaches(input.email)),
+
+  /** SecurityTrails — historical DNS records */
+  getDnsHistory: protectedProcedure
+    .input(z.object({ domain: z.string().min(1).max(200) }))
+    .mutation(async ({ input }) => getSecurityTrailsDns(input.domain)),
+
+  /** Intelligence X — darknet/leak search */
+  searchDarknet: protectedProcedure
+    .input(z.object({ query: z.string().min(1).max(500) }))
+    .mutation(async ({ input }) => searchIntelligenceX(input.query)),
+
+  /** Censys — certificate and device search */
+  searchCensys: protectedProcedure
+    .input(z.object({ query: z.string().min(1).max(500) }))
+    .mutation(async ({ input }) => searchCensys(input.query)),
 });

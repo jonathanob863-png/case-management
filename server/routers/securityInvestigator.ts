@@ -13,6 +13,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
+import { lookupPhishStats, lookupPulsedive, lookupIp2Proxy, lookupIpGeo, lookupEmailRep, checkDisposableEmail } from "../services/publicApis";
 
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureSecurityInvestigatorTables() {
@@ -1705,6 +1706,38 @@ Report title: ${input.title}`,
       maliciousIocs: Number(malicious?.c ?? 0),
     };
   }),
+
+  // ─── Public API Enrichment Sources ────────────────────────────────────────
+
+  /** PhishStats — free phishing URL database lookup */
+  lookupPhishStats: protectedProcedure
+    .input(z.object({ indicator: z.string().min(1).max(500) }))
+    .mutation(async ({ input }) => lookupPhishStats(input.indicator)),
+
+  /** Pulsedive — threat intelligence enrichment */
+  lookupPulsedive: protectedProcedure
+    .input(z.object({ indicator: z.string().min(1).max(500) }))
+    .mutation(async ({ input }) => lookupPulsedive(input.indicator)),
+
+  /** IP2Proxy — VPN/proxy/Tor detection */
+  lookupIp2Proxy: protectedProcedure
+    .input(z.object({ ip: z.string().min(1).max(50) }))
+    .mutation(async ({ input }) => lookupIp2Proxy(input.ip)),
+
+  /** ipapi.co — IP geolocation enrichment */
+  lookupIpGeo: protectedProcedure
+    .input(z.object({ ip: z.string().min(1).max(50) }))
+    .mutation(async ({ input }) => lookupIpGeo(input.ip)),
+
+  /** EmailRep — email reputation scoring */
+  lookupEmailRep: protectedProcedure
+    .input(z.object({ email: z.string().email().max(200) }))
+    .mutation(async ({ input }) => lookupEmailRep(input.email)),
+
+  /** Disify — disposable email detection */
+  checkDisposableEmail: protectedProcedure
+    .input(z.object({ email: z.string().max(200) }))
+    .mutation(async ({ input }) => checkDisposableEmail(input.email)),
 });
 
 // ─── STIX Tables ──────────────────────────────────────────────────────────────

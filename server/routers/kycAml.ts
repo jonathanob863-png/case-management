@@ -6,6 +6,7 @@ import { z } from "zod";
 import { router, protectedProcedure, tenantProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
+import { validatePhone, validatePhoneNumverify, lookupBin, checkDisposableEmail } from "../services/publicApis";
 
 const PROFILE_TYPES = ["Individual", "Entity", "Trust", "Fund", "PEP", "Unknown"] as const;
 const RISK_LEVELS = ["Low", "Medium", "High", "Critical"] as const;
@@ -197,4 +198,26 @@ Respond in JSON format with these exact fields:
       recentSearches: searches?.cnt ?? 0,
     };
   }),
+
+  // ─── Public API Validation Tools ─────────────────────────────────────────
+
+  /** Veriphone — phone number validation */
+  validatePhone: protectedProcedure
+    .input(z.object({ phone: z.string().min(5).max(20) }))
+    .mutation(async ({ input }) => validatePhone(input.phone)),
+
+  /** Numverify — alternative phone validation */
+  validatePhoneAlt: protectedProcedure
+    .input(z.object({ phone: z.string().min(5).max(20) }))
+    .mutation(async ({ input }) => validatePhoneNumverify(input.phone)),
+
+  /** Binlist — card BIN/IIN lookup */
+  lookupBin: protectedProcedure
+    .input(z.object({ bin: z.string().min(6).max(8) }))
+    .mutation(async ({ input }) => lookupBin(input.bin)),
+
+  /** Disify — disposable email detection */
+  checkDisposableEmail: protectedProcedure
+    .input(z.object({ email: z.string().max(200) }))
+    .mutation(async ({ input }) => checkDisposableEmail(input.email)),
 });

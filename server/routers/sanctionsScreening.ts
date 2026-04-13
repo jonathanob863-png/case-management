@@ -10,6 +10,7 @@ import { protectedProcedure, tenantProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "../_core/llm";
+import { searchInterpolRedNotices, searchFbiWanted } from "../services/publicApis";
 
 // ─── OpenSanctions / Screening Logic ────────────────────────────────────────
 
@@ -280,6 +281,20 @@ export const sanctionsScreeningRouter = router({
   /**
    * Get screening stats for dashboard
    */
+  /**
+   * Search Interpol Red Notices — live API
+   */
+  searchInterpol: protectedProcedure
+    .input(z.object({ name: z.string().min(2).max(200) }))
+    .mutation(async ({ input }) => searchInterpolRedNotices(input.name)),
+
+  /**
+   * Search FBI Most Wanted — live API
+   */
+  searchFbi: protectedProcedure
+    .input(z.object({ query: z.string().min(2).max(200) }))
+    .mutation(async ({ input }) => searchFbiWanted(input.query)),
+
   stats: protectedProcedure.query(async () => {
     const rows = (await rawQuery(
       `SELECT result, COUNT(*) as count FROM sanctions_screenings GROUP BY result`,

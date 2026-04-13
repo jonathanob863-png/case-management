@@ -5,8 +5,10 @@
  * distinct region values from team_members and cases tables.
  * This replaces all hardcoded region arrays throughout the codebase.
  */
-import { publicProcedure, router } from "../_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
+import { z } from "zod";
 import { rawQuery } from "../rawDb";
+import { getUkCrimes, getPublicHolidays } from "../services/publicApis";
 
 // Dynamic color palette — assigns consistent colors to any region
 const REGION_COLOR_PALETTE = [
@@ -52,4 +54,14 @@ export const regionsRouter = router({
 
     return { regions, colorMap };
   }),
+
+  /** UK Police — street-level crime data for UK investigations */
+  getUkCrimes: protectedProcedure
+    .input(z.object({ lat: z.number(), lng: z.number(), date: z.string().optional() }))
+    .mutation(async ({ input }) => getUkCrimes(input.lat, input.lng, input.date)),
+
+  /** Calendarific — public holidays by country and year */
+  getPublicHolidays: protectedProcedure
+    .input(z.object({ country: z.string().min(2).max(3), year: z.number() }))
+    .query(async ({ input }) => getPublicHolidays(input.country, input.year)),
 });

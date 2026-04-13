@@ -98,6 +98,7 @@ import { monitoringGroupsRouter } from "./routers/monitoringGroups";
 import { notificationCenterRouter } from "./routers/notificationCenter";
 import { userPreferencesRouter } from "./routers/userPreferences";
 import { xyopsRouter } from "./routers/xyopsRouter";
+import { publicApisRouter } from "./routers/publicApis";
 import { stripeRouter } from "./stripeIntegration";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
@@ -3884,6 +3885,7 @@ export const appRouter = router({
   notificationCenter: notificationCenterRouter,
   userPreferences: userPreferencesRouter,
   xyops: xyopsRouter,
+  publicApis: publicApisRouter,
 });
 export type AppRouter = typeof appRouter;
 

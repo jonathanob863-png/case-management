@@ -5,6 +5,7 @@ import { getDb } from "../db";
 import { cryptoReports } from "../../drizzle/schema";
 import { eq, desc, like, or, and } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
+import { lookupBitcoinAddress, getEthBalance, getEthTransactions, lookupBin } from "../services/publicApis";
 
 // On-chain investigation tool categories
 const ONCHAIN_TOOLS = {
@@ -394,4 +395,26 @@ export const cryptoRouter = router({
         return { walletStats: {}, riskIndicators: [], knownEntities: [], clusterInfo: {}, searchSummary: "Search results unavailable." };
       }
     }),
+
+  // ─── Live Blockchain API Lookups ─────────────────────────────────────────
+
+  /** Blockchain.com — live Bitcoin address lookup */
+  lookupBitcoinAddress: protectedProcedure
+    .input(z.object({ address: z.string().min(1).max(100) }))
+    .mutation(async ({ input }) => lookupBitcoinAddress(input.address)),
+
+  /** Etherscan — live Ethereum balance lookup */
+  getEthBalance: protectedProcedure
+    .input(z.object({ address: z.string().min(1).max(100) }))
+    .mutation(async ({ input }) => getEthBalance(input.address)),
+
+  /** Etherscan — live Ethereum transaction history */
+  getEthTransactions: protectedProcedure
+    .input(z.object({ address: z.string().min(1).max(100), page: z.number().optional() }))
+    .mutation(async ({ input }) => getEthTransactions(input.address, input.page)),
+
+  /** Binlist — card BIN/IIN lookup for KYC */
+  lookupBin: protectedProcedure
+    .input(z.object({ bin: z.string().min(6).max(8) }))
+    .mutation(async ({ input }) => lookupBin(input.bin)),
 });

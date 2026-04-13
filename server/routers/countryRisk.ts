@@ -7,6 +7,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
 import { rawQuery, rawExecute } from "../rawDb";
+import { getCountryByCode, searchCountries, getRecentEarthquakes, getWeather, getAirQuality, getFedTreasuryDebt } from "../services/publicApis";
 
 const SEED_COUNTRIES = [
   { countryName: "United Kingdom", countryCode: "GB", region: "EMEA", riskRating: "Low", trend: "Stable", terrorismScore: 35, crimeScore: 30, civilUnrestScore: 25, healthScore: 15, naturalDisasterScore: 10, transportScore: 10, summary: "Generally stable with low-medium threat environment. Terrorism risk remains present but managed. High-quality infrastructure and healthcare." },
@@ -352,4 +353,35 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
         generatedAt: new Date().toISOString(),
       };
     }),
+
+  // ─── Public API Enrichment ───────────────────────────────────────────────────
+
+  /** REST Countries — enrich country data with population, GDP, borders, etc. */
+  getCountryInfo: protectedProcedure
+    .input(z.object({ code: z.string().min(2).max(3) }))
+    .query(async ({ input }) => getCountryByCode(input.code)),
+
+  /** REST Countries — search countries by name */
+  searchCountries: protectedProcedure
+    .input(z.object({ name: z.string().min(1).max(100) }))
+    .mutation(async ({ input }) => searchCountries(input.name)),
+
+  /** USGS Earthquake — recent seismic events for geo risk */
+  getRecentEarthquakes: protectedProcedure
+    .input(z.object({ minMagnitude: z.number().optional(), maxResults: z.number().optional(), days: z.number().optional() }).optional())
+    .query(async ({ input }) => getRecentEarthquakes(input ?? undefined)),
+
+  /** OpenWeatherMap — current weather for travel risk */
+  getWeather: protectedProcedure
+    .input(z.object({ lat: z.number(), lon: z.number() }))
+    .mutation(async ({ input }) => getWeather(input.lat, input.lon)),
+
+  /** IQAir — air quality for travel risk */
+  getAirQuality: protectedProcedure
+    .input(z.object({ lat: z.number(), lon: z.number() }))
+    .mutation(async ({ input }) => getAirQuality(input.lat, input.lon)),
+
+  /** US Fed Treasury — macroeconomic debt data */
+  getFedTreasuryDebt: protectedProcedure
+    .query(async () => getFedTreasuryDebt()),
 });

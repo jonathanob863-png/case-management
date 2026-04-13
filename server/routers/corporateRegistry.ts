@@ -9,6 +9,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
+import { searchOpenCorporates, getEdgarFilings, getClearbitLogoUrl } from "../services/publicApis";
 
 /**
  * Standalone corporate lookup function for use by auto-triggers.
@@ -261,4 +262,21 @@ export const corporateRegistryRouter = router({
         profile: row.profile_json ? JSON.parse(row.profile_json) : null,
       };
     }),
+
+  // ─── Public API Integrations ─────────────────────────────────────────────────
+
+  /** Search OpenCorporates — 140+ jurisdictions */
+  searchOpenCorporates: protectedProcedure
+    .input(z.object({ query: z.string().min(1).max(200), jurisdictionCode: z.string().optional() }))
+    .mutation(async ({ input }) => searchOpenCorporates(input.query, input.jurisdictionCode)),
+
+  /** SEC EDGAR filings by CIK */
+  getEdgarFilings: protectedProcedure
+    .input(z.object({ cik: z.string().min(1).max(20), formType: z.string().optional() }))
+    .mutation(async ({ input }) => getEdgarFilings(input.cik, input.formType)),
+
+  /** Clearbit company logo URL */
+  getClearbitLogo: protectedProcedure
+    .input(z.object({ domain: z.string().min(1).max(200), size: z.number().optional() }))
+    .query(({ input }) => ({ url: getClearbitLogoUrl(input.domain, input.size) })),
 });

@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
+import { translateText as libreTranslate } from "../services/publicApis";
 
 const SUPPORTED_LANGS: Record<string, string> = {
   en: "English",
@@ -76,4 +77,9 @@ Output format (one per line):
 
       return { translations, targetLang: input.targetLang };
     }),
+
+  /** LibreTranslate — free fallback translation for single texts */
+  translateSingle: protectedProcedure
+    .input(z.object({ text: z.string().min(1).max(5000), sourceLang: z.string(), targetLang: z.string() }))
+    .mutation(async ({ input }) => libreTranslate(input.text, input.sourceLang, input.targetLang)),
 });

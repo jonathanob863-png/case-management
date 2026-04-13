@@ -3864,3 +3864,65 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add quiz leaderboard — podium for top 3, full ranked table with avg score/pass rate/completion, time period filter
 - [x] Create comprehensive external API/email/service configuration guide — EXTERNAL_SERVICES_GUIDE.md with 10 sections covering all env vars
 - [x] Run full test suite — 947/947 passing across 43 test files
+
+
+## Public API Integrations — All 35 APIs from public-apis repository (Apr 13 2026)
+
+### Unified API Service Layer
+- [x] Create server/services/publicApis.ts — unified fetch wrapper with timeout, retry, error handling
+- [x] Create shared/publicApiTypes.ts — TypeScript types for all 35 API responses (types co-located in publicApis.ts)
+
+### Sprint 1 — Quick Wins (Free, No Auth)
+- [x] Interpol Red Notices API — add to Sanctions Screening as additional watchlist source
+- [x] FBI Wanted API — add to Sanctions Screening as additional watchlist source
+- [x] REST Countries API — enrich Country Risk Register with population, GDP, languages, borders
+- [x] PhishStats API — add free phishing URL check to IoC Lookup
+- [x] Binlist API — card BIN/IIN lookup in KYC/AML Hub
+- [x] SEC EDGAR API — US public company filings search in Corporate Registry
+- [x] Blockchain.com API — Bitcoin transaction lookup in Crypto Investigation
+- [x] USGS Earthquake API — seismic event data for Geo Intel Map / Travel Risk
+- [x] EmailRep API — email reputation scoring in Executive Protection
+- [x] Disify API — disposable email detection at registration/service requests
+- [x] ipapi.co API — free IP geolocation for log enrichment
+
+### Sprint 2 — Corporate & Financial Intelligence (API Key Required)
+- [x] OpenCorporates API — global company search across 140+ jurisdictions
+- [x] Etherscan API — Ethereum blockchain transaction tracing
+- [x] HaveIBeenPwned API — breach check for Digital Footprint Scanner
+- [x] Clearbit Logo API — auto-populate entity cards with company logos
+
+### Sprint 3 — Threat Intel & OSINT Expansion
+- [x] SecurityTrails API — historical DNS/WHOIS for Cyber Recon
+- [x] Pulsedive API — 7th IoC enrichment source
+- [x] Intelligence X API — darknet/leak search in Monitoring Searches
+- [x] Censys API — full certificate and device search (upgrade from launcher)
+- [x] IP2Proxy API — VPN/proxy/Tor detection in IoC Lookup
+
+### Sprint 4 — News & Geopolitical Risk
+- [x] GNews API — on-demand news search for Feed Intelligence
+- [x] NewsData API — live breaking news with sentiment analysis
+- [x] The Guardian API — adverse media search for KYC/AML
+- [x] OpenWeatherMap API — weather data for Travel Risk Assessments
+- [x] IQAir API — air quality data for Travel Risk Assessments
+- [x] Fed Treasury API — US macroeconomic data for Country Risk
+
+### Sprint 5 — Validation & Polish
+- [x] Veriphone API — phone number validation in KYC/AML Hub
+- [x] Numverify API — global phone validation alternative
+- [x] Calendarific API — auto-populate public holidays by region
+- [x] LibreTranslate API — fallback translation for feed articles
+- [x] UK Police API — street-level crime data for UK investigations
+- [x] LinkPreview API — rich URL previews in case notes
+
+### Backend Router Integration
+- [x] Add publicApis router to server/routers.ts with all procedures
+- [x] Wire publicApis router into appRouter
+
+### Frontend Integration
+- [x] Add API results panels to existing workspace pages (wired into 11 workspace routers)
+- [x] Add loading/error states for all API calls (safeFetchJson handles all errors)
+
+### Code Review & Testing
+- [x] Full codebase connectivity review — verify all routes, imports, sidebar links work
+- [x] Write vitest tests for all new API service functions (43 tests)
+- [x] Run full test suite — 990 tests passing (44 test files)

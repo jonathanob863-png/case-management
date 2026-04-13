@@ -7,6 +7,7 @@ import { TRPCError } from "@trpc/server";
 import { notifyOwner } from "../_core/notification";
 import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
+import { getLinkPreview } from "../services/publicApis";
 import { getDb } from "../db";
 import { rawQuery, rawExecute, rawTransaction } from "../rawDb";
 import {
@@ -2036,4 +2037,9 @@ export const cmsRouter = router({
       await logAudit(db, "BULK_DELETE", ctx.user.email ?? "", ctx.user.name ?? "", undefined, `Soft-deleted ${input.caseIds.length} cases`, tenantId);
       return { success: true, deleted: input.caseIds.length };
     }),
+
+  /** LinkPreview — rich URL previews for case notes */
+  getLinkPreview: protectedProcedure
+    .input(z.object({ url: z.string().url().max(2000) }))
+    .mutation(async ({ input }) => getLinkPreview(input.url)),
 });
