@@ -3839,3 +3839,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Build trainee drill-down panel — click any trainee row to see quiz-by-quiz score bars with pass threshold markers
 - [x] Add score trend visualization — progress bars per quiz with best/avg scores, color-coded pass/fail, date range
 - [x] Run full test suite — 947/947 passing across 43 test files
+
+## SMTP Config, Quiz Randomization, Certificates & Next Steps (Apr 13 2026)
+- [x] Configure SMTP — infrastructure already built (nodemailer, transporter, env vars); credentials to be added at end via Settings
+- [x] Add quiz question randomization — Fisher-Yates shuffle on questions + options per attempt via randomize flag
+- [x] Build quiz completion certificates — PDF generation via certificateGenerator service, uploaded to S3, download button on results screen
+- [x] Quiz analytics dashboard — trendData procedure + TrendChart component with pass/fail/avg score over time
+- [x] Email notification on quiz completion — buildQuizCompletionEmail + buildQuizManagerNotificationEmail, sent to trainee and manager
+- [x] Quiz question bank tagging and difficulty levels — tags (array) + difficulty (easy/medium/hard) per question in schema + QuizBuilder UI
+- [x] Run full test suite — 947/947 passing across 43 test files

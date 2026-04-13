@@ -1011,6 +1011,8 @@ managedInterval(async () => {
     await addArchiveFields();
     const { renameIrColumns } = await import('../migrations/renameIrColumns.js');
     await renameIrColumns();
+    const { createQuizCertificatesTable } = await import('../migrations/createQuizCertificates.js');
+    await createQuizCertificatesTable();
   } catch (e: any) {
     console.error('[CMS Templates] Migration/seed error:', e?.message);
   }

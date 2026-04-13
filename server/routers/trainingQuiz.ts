@@ -7,6 +7,16 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
 
+/** Fisher-Yates shuffle — returns a new shuffled copy */
+function shuffleArray<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 const questionSchema = z.object({
   id: z.number(),
   question: z.string(),
@@ -15,6 +25,8 @@ const questionSchema = z.object({
   correctAnswer: z.string(),
   explanation: z.string().optional(),
   points: z.number().default(1),
+  tags: z.array(z.string()).optional(),
+  difficulty: z.enum(["easy", "medium", "hard"]).optional(),
 });
 
 export const trainingQuizRouter = router({
@@ -43,15 +55,22 @@ export const trainingQuizRouter = router({
 
   // ─── Get single quiz ───────────────────────────────────────────────────────
   get: protectedProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: z.number(), randomize: z.boolean().optional() }))
     .query(async ({ input }) => {
       const rows = await rawQuery<any>("SELECT * FROM training_quizzes WHERE id = ?", [input.id]);
       if (!rows.length) return null;
       const r = rows[0];
-      return {
-        ...r,
-        questions: typeof r.questions === "string" ? JSON.parse(r.questions) : r.questions,
-      };
+      let questions = typeof r.questions === "string" ? JSON.parse(r.questions) : r.questions;
+      // Shuffle questions and options when randomize flag is set
+      if (input.randomize && Array.isArray(questions)) {
+        questions = shuffleArray([...questions]).map((q: any) => {
+          if (q.options && Array.isArray(q.options) && q.type === "multiple_choice") {
+            return { ...q, options: shuffleArray([...q.options]) };
+          }
+          return q;
+        });
+      }
+      return { ...r, questions };
     }),
 
   // ─── Get quiz by title (for onboarding integration) ─────────────────────────
@@ -225,6 +244,70 @@ export const trainingQuizRouter = router({
         ]
       );
 
+      // Generate certificate if passed
+      let certificateUrl: string | null = null;
+      if (passed) {
+        try {
+          const { generateCertificate } = await import("../services/certificateGenerator");
+          const certResult = await generateCertificate({
+            userName: ctx.user.name || ctx.user.email || `User ${ctx.user.id}`,
+            userId: ctx.user.id,
+            quizTitle: quiz.title,
+            score: percentage,
+            passingScore: quiz.passingScore,
+            completedAt: new Date(),
+            certificateId: "",
+          });
+          certificateUrl = certResult.url;
+          // Store in DB
+          try {
+            await rawExecute(
+              `INSERT INTO quiz_certificates (userId, userName, certificateType, certificateId, quizId, score, url, createdAt)
+               VALUES (?, ?, 'quiz', ?, ?, ?, ?, NOW())`,
+              [ctx.user.id, ctx.user.name || ctx.user.email, certResult.certId, input.quizId, percentage, certResult.url]
+            );
+          } catch { /* table may not exist yet */ }
+        } catch (e) {
+          console.error("[Certificate] Generation failed:", e);
+        }
+      }
+
+      // Send email notification to trainee
+      try {
+        const { buildQuizCompletionEmail, buildQuizManagerNotificationEmail, sendEmailNotification } = await import("../emailNotifications");
+        const traineeEmail = ctx.user.email;
+        if (traineeEmail) {
+          const emailData = {
+            traineeName: ctx.user.name || traineeEmail,
+            quizTitle: quiz.title,
+            score: percentage,
+            passingScore: quiz.passingScore,
+            passed,
+            attemptNumber: attemptCount + 1,
+            certificateUrl,
+          };
+          // Email to trainee
+          const traineePayload = buildQuizCompletionEmail(emailData);
+          traineePayload.to = traineeEmail;
+          traineePayload.toName = ctx.user.name || undefined;
+          traineePayload.referenceId = Number(result.insertId);
+          sendEmailNotification(traineePayload).catch(() => {});
+
+          // Email to manager/admin (owner)
+          try {
+            const { ENV } = await import("../_core/env");
+            if (ENV.notifyEmail || ENV.ownerName) {
+              const managerPayload = buildQuizManagerNotificationEmail({ ...emailData, managerName: ENV.ownerName || undefined });
+              managerPayload.to = ENV.notifyEmail || "";
+              managerPayload.referenceId = Number(result.insertId);
+              if (managerPayload.to) sendEmailNotification(managerPayload).catch(() => {});
+            }
+          } catch { /* no manager email configured */ }
+        }
+      } catch (e) {
+        console.error("[QuizEmail] Notification failed:", e);
+      }
+
       return {
         id: result.insertId,
         score: totalScore,
@@ -233,6 +316,7 @@ export const trainingQuizRouter = router({
         passed,
         attemptNumber: attemptCount + 1,
         answers: scoredAnswers,
+        certificateUrl,
       };
     }),
 
@@ -487,5 +571,47 @@ export const trainingQuizRouter = router({
           timeTakenSeconds: r.timeTakenSeconds,
         })),
       };
+    }),
+
+  // ─── My certificates ──────────────────────────────────────────────────────
+  myCertificates: protectedProcedure.query(async ({ ctx }) => {
+    try {
+      const rows = await rawQuery<any>(
+        "SELECT * FROM quiz_certificates WHERE userId = ? ORDER BY createdAt DESC",
+        [ctx.user.id]
+      );
+      return rows;
+    } catch {
+      return []; // Table may not exist yet
+    }
+  }),
+
+  // ─── Trend data — pass/fail counts over time (weekly buckets) ─────────────
+  trendData: protectedProcedure
+    .input(z.object({ weeks: z.number().min(1).max(52).default(12) }).optional())
+    .query(async ({ input }) => {
+      const weeks = input?.weeks || 12;
+      const rows = await rawQuery<any>(
+        `SELECT
+           DATE_FORMAT(completedAt, '%Y-%u') as weekKey,
+           MIN(completedAt) as weekStart,
+           SUM(CASE WHEN passed = 1 THEN 1 ELSE 0 END) as passCount,
+           SUM(CASE WHEN passed = 0 THEN 1 ELSE 0 END) as failCount,
+           COUNT(*) as totalAttempts,
+           ROUND(AVG(percentage)) as avgScore
+         FROM training_quiz_attempts
+         WHERE completedAt >= DATE_SUB(NOW(), INTERVAL ? WEEK)
+         GROUP BY weekKey
+         ORDER BY weekKey ASC`,
+        [weeks]
+      );
+      return rows.map((r: any) => ({
+        weekKey: r.weekKey,
+        weekStart: r.weekStart,
+        passCount: Number(r.passCount || 0),
+        failCount: Number(r.failCount || 0),
+        totalAttempts: Number(r.totalAttempts || 0),
+        avgScore: Number(r.avgScore || 0),
+      }));
     }),
 });

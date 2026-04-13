@@ -31,10 +31,12 @@ type Question = {
   correctAnswer: string;
   explanation?: string;
   points: number;
+  tags?: string[];
+  difficulty?: "easy" | "medium" | "hard";
 };
 
 type View = "list" | "create" | "edit" | "take" | "results" | "traineeDetail";
-type Tab = "quizzes" | "trainees";
+type Tab = "quizzes" | "trainees" | "analytics";
 
 // ─── CSV helpers ─────────────────────────────────────────────────────────────
 function escapeCsv(val: any): string {
@@ -221,9 +223,19 @@ export default function TrainingQuizzes() {
             <Users className="w-4 h-4 inline mr-1.5" />Trainee Progress
           </button>
         )}
+        {isAdmin && (
+          <button
+            onClick={() => setTab("analytics")}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === "analytics" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+          >
+            <TrendingUp className="w-4 h-4 inline mr-1.5" />Analytics
+          </button>
+        )}
       </div>
 
-      {tab === "trainees" && isAdmin ? (
+      {tab === "analytics" && isAdmin ? (
+        <TrendChart />
+      ) : tab === "trainees" && isAdmin ? (
         <TraineeProgressPanel onDrillDown={(userId) => { setSelectedTraineeId(userId); setView("traineeDetail"); }} />
       ) : (
         <>
@@ -284,6 +296,117 @@ export default function TrainingQuizzes() {
 
       {/* Import Dialog */}
       {showImport && <CsvImportDialog open={showImport} onClose={() => setShowImport(false)} onSuccess={() => { setShowImport(false); refetch(); }} />}
+    </div>
+  );
+}
+
+// ─── Trend Chart (Analytics Tab) ────────────────────────────────────────────
+function TrendChart() {
+  const [weeks, setWeeks] = useState(12);
+  const { data: trendData = [], isLoading } = trpc.trainingQuiz.trendData.useQuery({ weeks });
+  const { data: myCerts = [] } = trpc.trainingQuiz.myCertificates.useQuery(undefined);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  const maxAttempts = Math.max(...trendData.map((d: any) => d.totalAttempts), 1);
+
+  return (
+    <div className="space-y-6">
+      {/* Time range selector */}
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-semibold flex items-center gap-2">
+          <TrendingUp className="w-5 h-5 text-blue-400" />
+          Pass/Fail Trends Over Time
+        </h3>
+        <Select value={String(weeks)} onValueChange={v => setWeeks(Number(v))}>
+          <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="4">Last 4 weeks</SelectItem>
+            <SelectItem value="8">Last 8 weeks</SelectItem>
+            <SelectItem value="12">Last 12 weeks</SelectItem>
+            <SelectItem value="26">Last 6 months</SelectItem>
+            <SelectItem value="52">Last year</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {trendData.length === 0 ? (
+        <div className="text-center py-16 text-muted-foreground">
+          <BarChart3 className="w-12 h-12 mx-auto mb-3 opacity-40" />
+          <p className="text-lg font-medium">No attempt data yet</p>
+          <p className="text-sm mt-1">Quiz attempt trends will appear here once trainees start taking quizzes.</p>
+        </div>
+      ) : (
+        <>
+          {/* Bar chart */}
+          <div className="border border-border rounded-lg p-4 bg-card">
+            <div className="flex items-end gap-1 h-48">
+              {trendData.map((d: any, i: number) => {
+                const passH = (d.passCount / maxAttempts) * 100;
+                const failH = (d.failCount / maxAttempts) * 100;
+                return (
+                  <div key={i} className="flex-1 flex flex-col items-center gap-0.5" title={`Week ${d.weekKey}: ${d.passCount} pass, ${d.failCount} fail, avg ${d.avgScore}%`}>
+                    <div className="w-full flex flex-col items-center justify-end h-40">
+                      <div className="w-full max-w-[24px] bg-red-400/80 rounded-t" style={{ height: `${failH}%`, minHeight: d.failCount > 0 ? '4px' : '0' }} />
+                      <div className="w-full max-w-[24px] bg-emerald-400/80 rounded-t" style={{ height: `${passH}%`, minHeight: d.passCount > 0 ? '4px' : '0' }} />
+                    </div>
+                    <span className="text-[10px] text-muted-foreground truncate w-full text-center">
+                      {d.weekStart ? new Date(d.weekStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : d.weekKey}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex justify-center gap-6 mt-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-400/80" /> Passed</span>
+              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-red-400/80" /> Failed</span>
+            </div>
+          </div>
+
+          {/* Summary stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              { label: "Total Attempts", value: trendData.reduce((s: number, d: any) => s + d.totalAttempts, 0) },
+              { label: "Total Passes", value: trendData.reduce((s: number, d: any) => s + d.passCount, 0) },
+              { label: "Total Fails", value: trendData.reduce((s: number, d: any) => s + d.failCount, 0) },
+              { label: "Avg Score", value: `${Math.round(trendData.reduce((s: number, d: any) => s + d.avgScore, 0) / trendData.length)}%` },
+            ].map(s => (
+              <div key={s.label} className="border border-border rounded-lg p-3 text-center bg-card">
+                <p className="text-xl font-bold">{s.value}</p>
+                <p className="text-xs text-muted-foreground">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Certificates issued */}
+      {myCerts.length > 0 && (
+        <div className="border border-border rounded-lg p-4 bg-card">
+          <h4 className="font-semibold mb-3 flex items-center gap-2">
+            <Award className="w-4 h-4 text-yellow-500" /> My Certificates ({myCerts.length})
+          </h4>
+          <div className="space-y-2">
+            {myCerts.map((c: any) => (
+              <div key={c.id || c.certificateId} className="flex items-center justify-between p-2 rounded border border-border">
+                <div>
+                  <p className="text-sm font-medium">{c.certificateType === 'program' ? 'Program Completion' : `Quiz #${c.quizId}`}</p>
+                  <p className="text-xs text-muted-foreground">Score: {c.score}% • {c.certificateId}</p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => window.open(c.url, '_blank')}>
+                  <Download className="w-3.5 h-3.5 mr-1" /> Download
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -971,6 +1094,25 @@ function QuizBuilder({ quizId, onBack }: { quizId: number | null; onBack: () => 
               <Input placeholder="Correct answer" value={q.correctAnswer} onChange={e => updateQuestion(idx, { correctAnswer: e.target.value })} className="h-8 text-sm" />
             )}
             <Input placeholder="Explanation (shown after answering)" value={q.explanation || ""} onChange={e => updateQuestion(idx, { explanation: e.target.value })} className="h-8 text-xs" />
+            {/* Tags & Difficulty */}
+            <div className="flex gap-3 items-center">
+              <div className="flex-1">
+                <Input
+                  placeholder="Tags (comma-separated, e.g. policy, compliance)"
+                  value={(q.tags || []).join(", ")}
+                  onChange={e => updateQuestion(idx, { tags: e.target.value.split(",").map(t => t.trim()).filter(Boolean) })}
+                  className="h-7 text-xs"
+                />
+              </div>
+              <Select value={q.difficulty || "medium"} onValueChange={v => updateQuestion(idx, { difficulty: v as any })}>
+                <SelectTrigger className="w-[110px] h-7 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="easy">Easy</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="hard">Hard</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         ))}
       </div>

@@ -40,7 +40,7 @@ export interface EmailNotificationPayload {
   subject: string;
   bodyText: string;
   bodyHtml?: string;
-  eventType?: "sr_approved" | "sr_rejected" | "sr_comment" | "sr_status_change" | "sop_submitted_for_review" | "sop_approved" | "sop_rejected" | "sop_delegated" | "sop_bulk_delegated";
+  eventType?: "sr_approved" | "sr_rejected" | "sr_comment" | "sr_status_change" | "sop_submitted_for_review" | "sop_approved" | "sop_rejected" | "sop_delegated" | "sop_bulk_delegated" | "quiz_passed" | "quiz_failed";
   referenceId?: number;
   referenceRef?: string;
   attachments?: EmailAttachment[];
@@ -498,5 +498,91 @@ export function buildBulkDelegationEmail(params: {
     bodyHtml: html,
     eventType: 'sop_bulk_delegated',
     referenceRef: `BULK-${params.category}`,
+  };
+}
+
+
+// ─── Quiz Completion Email Templates ─────────────────────────────────────────
+
+interface QuizCompletionEmailData {
+  traineeName: string;
+  quizTitle: string;
+  score: number;
+  passingScore: number;
+  passed: boolean;
+  attemptNumber: number;
+  certificateUrl?: string | null;
+  reviewScheduleUrl?: string;
+}
+
+/**
+ * Build an email notification for quiz completion (sent to trainee).
+ */
+export function buildQuizCompletionEmail(data: QuizCompletionEmailData): EmailNotificationPayload & { to: string } {
+  const statusText = data.passed ? "Passed" : "Not Passed";
+  const statusColor = data.passed ? "#2ed573" : "#ff4757";
+  const subject = data.passed
+    ? `Congratulations! You passed "${data.quizTitle}"`
+    : `Quiz Result: "${data.quizTitle}" — ${data.score}%`;
+
+  const certSection = data.passed && data.certificateUrl
+    ? `<tr><td style="padding:16px 0;text-align:center"><a href="${data.certificateUrl}" style="display:inline-block;padding:10px 24px;background:#1a7a5c;color:#fff;text-decoration:none;border-radius:6px;font-weight:600">Download Certificate</a></td></tr>`
+    : "";
+
+  const bodyHtml = `
+<table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;font-family:system-ui,-apple-system,sans-serif">
+  <tr><td style="padding:24px 0;text-align:center">
+    <h2 style="margin:0;color:#1a1a2e">Quiz ${statusText}</h2>
+  </td></tr>
+  <tr><td style="padding:0 0 16px">
+    <table width="100%" cellpadding="12" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:8px">
+      <tr><td style="border-bottom:1px solid #e2e8f0"><strong>Quiz:</strong></td><td style="border-bottom:1px solid #e2e8f0">${data.quizTitle}</td></tr>
+      <tr><td style="border-bottom:1px solid #e2e8f0"><strong>Score:</strong></td><td style="border-bottom:1px solid #e2e8f0"><span style="font-size:20px;font-weight:700;color:${statusColor}">${data.score}%</span> (${data.passingScore}% required)</td></tr>
+      <tr><td style="border-bottom:1px solid #e2e8f0"><strong>Status:</strong></td><td style="border-bottom:1px solid #e2e8f0"><span style="padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;background:${data.passed ? '#d4edda' : '#f8d7da'};color:${statusColor}">${statusText}</span></td></tr>
+      <tr><td><strong>Attempt:</strong></td><td>#${data.attemptNumber}</td></tr>
+    </table>
+  </td></tr>
+  ${certSection}
+  <tr><td style="padding:16px 0;text-align:center;color:#888;font-size:12px">
+    This is an automated notification from TriveraCore Training Platform.
+  </td></tr>
+</table>`;
+
+  return {
+    to: "", // Caller must set this
+    subject,
+    bodyText: `Quiz ${statusText}: "${data.quizTitle}" — Score: ${data.score}% (${data.passingScore}% required). Attempt #${data.attemptNumber}.`,
+    bodyHtml,
+    eventType: data.passed ? "quiz_passed" : "quiz_failed",
+  };
+}
+
+/**
+ * Build a manager notification email for quiz completion.
+ */
+export function buildQuizManagerNotificationEmail(data: QuizCompletionEmailData & { managerName?: string }): EmailNotificationPayload & { to: string } {
+  const statusText = data.passed ? "passed" : "did not pass";
+  const subject = `${data.traineeName} ${statusText} "${data.quizTitle}" (${data.score}%)`;
+
+  const bodyHtml = `
+<table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;font-family:system-ui,-apple-system,sans-serif">
+  <tr><td style="padding:24px 0">
+    <h3 style="margin:0;color:#1a1a2e">Quiz Completion Notification</h3>
+    <p style="color:#555;margin:8px 0 0">${data.managerName ? `Hi ${data.managerName},` : "Hi,"}</p>
+  </td></tr>
+  <tr><td style="padding:0 0 16px">
+    <p style="color:#333"><strong>${data.traineeName}</strong> has ${statusText} the quiz <strong>"${data.quizTitle}"</strong> with a score of <strong>${data.score}%</strong> (passing: ${data.passingScore}%). This was attempt #${data.attemptNumber}.</p>
+  </td></tr>
+  <tr><td style="padding:16px 0;text-align:center;color:#888;font-size:12px">
+    This is an automated notification from TriveraCore Training Platform.
+  </td></tr>
+</table>`;
+
+  return {
+    to: "", // Caller must set this
+    subject,
+    bodyText: `${data.traineeName} ${statusText} "${data.quizTitle}" with a score of ${data.score}% (passing: ${data.passingScore}%). Attempt #${data.attemptNumber}.`,
+    bodyHtml,
+    eventType: data.passed ? "quiz_passed" : "quiz_failed",
   };
 }

@@ -33,6 +33,7 @@ import {
   Trophy,
   AlertTriangle,
   BookOpen,
+  Download,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
@@ -90,7 +91,7 @@ export function QuizModal({ quizId, open, onClose, onComplete }: QuizModalProps)
 
   // Fetch quiz data
   const { data: quiz, isLoading: quizLoading } = trpc.trainingQuiz.get.useQuery(
-    { id: quizId! },
+    { id: quizId!, randomize: true },
     { enabled: !!quizId && open }
   );
 
@@ -285,6 +286,24 @@ export function QuizModal({ quizId, open, onClose, onComplete }: QuizModalProps)
                 );
               })}
             </div>
+
+            {/* Certificate download */}
+            {result.passed && (result as any).certificateUrl && (
+              <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg p-4 text-center">
+                <Trophy className="h-8 w-8 text-yellow-500 mx-auto mb-2" />
+                <p className="text-sm font-medium text-green-700 dark:text-green-300 mb-2">
+                  Your completion certificate is ready!
+                </p>
+                <Button
+                  size="sm"
+                  onClick={() => window.open((result as any).certificateUrl, '_blank')}
+                  className="bg-green-600 hover:bg-green-700"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Download Certificate
+                </Button>
+              </div>
+            )}
 
             <div className="flex gap-3 pt-2">
               {canRetake && !result.passed && (
