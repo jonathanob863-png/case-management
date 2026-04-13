@@ -54,6 +54,29 @@ export const trainingQuizRouter = router({
       };
     }),
 
+  // ─── Get quiz by title (for onboarding integration) ─────────────────────────
+  getByTitle: protectedProcedure
+    .input(z.object({ title: z.string() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery<any>("SELECT id, title FROM training_quizzes WHERE title = ? AND status = 'active' LIMIT 1", [input.title]);
+      return rows[0] ?? null;
+    }),
+
+  // ─── Lookup multiple quizzes by titles (batch) ─────────────────────────────
+  getIdsByTitles: protectedProcedure
+    .input(z.object({ titles: z.array(z.string()) }))
+    .query(async ({ input }) => {
+      if (!input.titles.length) return {};
+      const placeholders = input.titles.map(() => "?").join(",");
+      const rows = await rawQuery<any>(
+        `SELECT id, title FROM training_quizzes WHERE title IN (${placeholders}) AND status = 'active'`,
+        input.titles
+      );
+      const map: Record<string, number> = {};
+      rows.forEach((r: any) => { map[r.title] = r.id; });
+      return map;
+    }),
+
   // ─── Create quiz ──────────────────────────────────────────────────────────
   create: protectedProcedure
     .input(z.object({

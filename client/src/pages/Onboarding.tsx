@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { QuizModal } from "@/components/QuizModal";
 
 // ─── DESIGN TOKENS (matches source CSS variables) ─────────────────────────────
 const C = {
@@ -484,6 +485,36 @@ export default function Onboarding() {
   const [weekFeedback, setWeekFeedback] = useState("");
   const [addForm, setAddForm] = useState({ name: "", startDate: new Date().toISOString().slice(0, 10), role: "analyst", region: "", coordinator: "", cohort: "", email: "" });
   const [showAdd, setShowAdd] = useState(false);
+  const [quizModalOpen, setQuizModalOpen] = useState(false);
+  const [activeQuizId, setActiveQuizId] = useState<number | null>(null);
+
+  // Collect all quiz task titles for batch lookup
+  const quizTaskTitles = useMemo(() => {
+    const titles: string[] = [];
+    WEEKS.forEach(wk => {
+      Object.values(wk.d).forEach(dayTasks => {
+        dayTasks.forEach(task => { if (task.q) titles.push(task.n); });
+      });
+    });
+    return titles;
+  }, []);
+
+  // Batch lookup: quiz title -> quiz ID from backend
+  const quizIdsQ = trpc.trainingQuiz.getIdsByTitles.useQuery(
+    { titles: quizTaskTitles },
+    { enabled: quizTaskTitles.length > 0, staleTime: 5 * 60 * 1000 }
+  );
+  const quizIdMap = quizIdsQ.data ?? {};
+
+  const openQuiz = (taskName: string) => {
+    const id = quizIdMap[taskName];
+    if (id) {
+      setActiveQuizId(id);
+      setQuizModalOpen(true);
+    } else {
+      toast.error("Quiz not yet available. Please contact your coordinator.");
+    }
+  };
 
   const hiresQ = trpc.onboarding.listTrainees.useQuery();
   const createMut = trpc.onboarding.createTrainee.useMutation({
@@ -795,7 +826,7 @@ export default function Onboarding() {
                                   <span style={{ fontSize: 12, color: C.g500 }}>{task.m}min</span>
                                 </div>
                                 <div style={{ fontSize: 12, color: C.g600 }}>{task.o}</div>
-                                {task.q && <a href={task.q} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: C.blue, display: "inline-block", marginTop: 4 }}>📝 Open Quiz →</a>}
+                                {task.q && <button onClick={() => openQuiz(task.n)} style={{ fontSize: 12, color: C.blue, background: "none", border: "none", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, marginTop: 4, padding: 0, fontFamily: "inherit" }}>{quizIdMap[task.n] ? "📝 Take Quiz →" : "📝 Quiz (coming soon)"}</button>}
                                 {task.p && task.p.length > 0 && (
                                   <div style={{ marginTop: 6, padding: "6px 10px", background: C.pur + "11", borderRadius: 6, borderLeft: `3px solid ${C.pur}` }}>
                                     <div style={{ fontSize: 11, fontWeight: 700, color: C.pur, marginBottom: 4 }}>REFLECTION PROMPTS</div>
@@ -1018,7 +1049,7 @@ export default function Onboarding() {
                         <div style={{ fontSize: 12, color: C.g500 }}>Week {week} • Day {day} • {task.m} min</div>
                       </div>
                       <div style={{ display: "flex", gap: 8 }}>
-                        {task.q && <a href={task.q} target="_blank" rel="noreferrer" style={s.btn(C.blue)}>📝 Review Quiz</a>}
+                        {task.q && <button onClick={() => openQuiz(task.n)} style={s.btn(C.blue)}>{quizIdMap[task.n] ? "📝 Take Quiz" : "📝 Quiz (coming soon)"}</button>}
                         <button style={s.btn(C.grn)} onClick={() => { toggleTask(week, day, idx); toast.success("Marked as reviewed and saved!"); }}>✓ Reviewed</button>
                       </div>
                     </div>
@@ -1177,6 +1208,16 @@ export default function Onboarding() {
           </div>
         </div>
       )}
+      {/* Quiz Modal */}
+      <QuizModal
+        quizId={activeQuizId}
+        open={quizModalOpen}
+        onClose={() => { setQuizModalOpen(false); setActiveQuizId(null); }}
+        onComplete={(passed, percentage) => {
+          if (passed) toast.success(`Quiz passed with ${percentage}%!`);
+          else toast.info(`Quiz scored ${percentage}%. Review the feedback and try again.`);
+        }}
+      />
     </div>
   );
 }

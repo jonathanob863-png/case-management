@@ -3809,3 +3809,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add email notification when SOP review is bulk-delegated by category — buildBulkDelegationEmail with SOP list
 - [x] Include direct link to Review Schedule page in delegation emails — both templates include CTA button
 - [x] Run full test suite — 947/947 passing across 43 test files
+
+## Backend Onboarding Quizzes — Replace Google Forms (Apr 13 2026)
+- [x] Analyze existing trainingQuiz router and schema to understand the backend quiz system
+- [x] Create seed migration with all 44 onboarding quiz questions across 13 weeks (seedOnboardingQuizzes.ts)
+- [x] Build in-app QuizModal component with question navigation, timer, scoring, per-question feedback, and retake support
+- [x] Wire Onboarding.tsx to open in-app quizzes instead of Google Forms links — batch title-to-ID lookup via getIdsByTitles
+- [x] Add tRPC procedures getByTitle and getIdsByTitles for onboarding quiz integration
+- [x] Seed runs on startup via startupMigrations — quizzes auto-created with status='active'
+- [x] Run full test suite — 947/947 passing across 43 test files

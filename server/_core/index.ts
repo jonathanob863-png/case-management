@@ -1001,6 +1001,8 @@ managedInterval(async () => {
     await fillLegacyTemplates3();
     const { migrateTrainingQuizzes } = await import('../migrations/addTrainingQuizzes.js');
     await migrateTrainingQuizzes();
+    const { seedOnboardingQuizzes } = await import('../migrations/seedOnboardingQuizzes.js');
+    await seedOnboardingQuizzes();
     const { migrateCustomDomains } = await import('../migrations/addCustomDomains.js');
     await migrateCustomDomains();
     const { migrateMcpSecurity } = await import('../routers/mcpSecurity.js');
