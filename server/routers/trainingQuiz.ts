@@ -346,4 +346,146 @@ export const trainingQuizRouter = router({
       await rawExecute("UPDATE training_quizzes SET status = 'active' WHERE id = ?", [input.id]);
       return { success: true };
     }),
+
+  // ─── Export quiz questions as CSV rows ──────────────────────────────────
+  exportQuiz: protectedProcedure
+    .input(z.object({ quizId: z.number().optional() }))
+    .query(async ({ input }) => {
+      let sql = "SELECT * FROM training_quizzes";
+      const params: any[] = [];
+      if (input.quizId) {
+        sql += " WHERE id = ?";
+        params.push(input.quizId);
+      }
+      sql += " ORDER BY title ASC";
+      const quizzes = await rawQuery<any>(sql, params);
+      const csvRows: any[] = [];
+      for (const q of quizzes) {
+        const questions = typeof q.questions === "string" ? JSON.parse(q.questions) : (q.questions || []);
+        for (const qn of questions) {
+          csvRows.push({
+            quizTitle: q.title,
+            quizCategory: q.category,
+            quizPassingScore: q.passingScore,
+            quizTimeLimitMinutes: q.timeLimitMinutes,
+            questionId: qn.id,
+            questionType: qn.type,
+            question: qn.question,
+            options: (qn.options || []).join(" | "),
+            correctAnswer: qn.correctAnswer,
+            explanation: qn.explanation || "",
+            points: qn.points || 1,
+          });
+        }
+      }
+      return csvRows;
+    }),
+
+  // ─── Import quiz from parsed CSV rows ──────────────────────────────────
+  importQuiz: protectedProcedure
+    .input(z.object({
+      title: z.string(),
+      description: z.string().optional(),
+      category: z.enum(["sop_knowledge", "tool_proficiency", "process_compliance", "scenario_based"]).default("sop_knowledge"),
+      passingScore: z.number().default(80),
+      timeLimitMinutes: z.number().default(0),
+      questions: z.array(z.object({
+        question: z.string(),
+        type: z.enum(["multiple_choice", "true_false", "short_answer"]),
+        options: z.array(z.string()).optional(),
+        correctAnswer: z.string(),
+        explanation: z.string().optional(),
+        points: z.number().default(1),
+      })),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const questions = input.questions.map((q, i) => ({
+        ...q,
+        id: Date.now() + i,
+      }));
+      await rawExecute(
+        `INSERT INTO training_quizzes (title, description, category, questions, passingScore, timeLimitMinutes, allowRetake, maxAttempts, status, createdBy, createdAt)
+         VALUES (?, ?, ?, ?, ?, ?, 1, 3, 'active', ?, NOW())`,
+        [
+          input.title,
+          input.description || "",
+          input.category,
+          JSON.stringify(questions),
+          input.passingScore,
+          input.timeLimitMinutes,
+          ctx.user.id,
+        ]
+      );
+      return { success: true, questionCount: questions.length };
+    }),
+
+  // ─── Trainee detail — per-quiz breakdown for a single user ─────────────
+  traineeDetail: protectedProcedure
+    .input(z.object({ userId: z.number() }))
+    .query(async ({ input }) => {
+      // Get user info from first attempt
+      const userRows = await rawQuery<any>(
+        "SELECT DISTINCT userName FROM training_quiz_attempts WHERE userId = ? LIMIT 1",
+        [input.userId]
+      );
+      const userName = userRows[0]?.userName || `User ${input.userId}`;
+
+      // Per-quiz breakdown
+      const quizBreakdown = await rawQuery<any>(
+        `SELECT
+           a.quizId,
+           q.title as quizTitle,
+           q.category as quizCategory,
+           q.passingScore,
+           COUNT(*) as attempts,
+           MAX(a.percentage) as bestScore,
+           ROUND(AVG(a.percentage)) as avgScore,
+           SUM(CASE WHEN a.passed = 1 THEN 1 ELSE 0 END) as passCount,
+           MIN(a.completedAt) as firstAttemptAt,
+           MAX(a.completedAt) as lastAttemptAt
+         FROM training_quiz_attempts a
+         LEFT JOIN training_quizzes q ON q.id = a.quizId
+         WHERE a.userId = ?
+         GROUP BY a.quizId, q.title, q.category, q.passingScore
+         ORDER BY a.quizId ASC`,
+        [input.userId]
+      );
+
+      // Recent attempts (last 20) for trend
+      const recentAttempts = await rawQuery<any>(
+        `SELECT a.quizId, q.title as quizTitle, a.percentage, a.passed, a.completedAt, a.attemptNumber, a.timeTakenSeconds
+         FROM training_quiz_attempts a
+         LEFT JOIN training_quizzes q ON q.id = a.quizId
+         WHERE a.userId = ?
+         ORDER BY a.completedAt DESC
+         LIMIT 20`,
+        [input.userId]
+      );
+
+      return {
+        userId: input.userId,
+        userName,
+        quizBreakdown: quizBreakdown.map((r: any) => ({
+          quizId: r.quizId,
+          quizTitle: r.quizTitle || `Quiz #${r.quizId}`,
+          quizCategory: r.quizCategory || "unknown",
+          passingScore: Number(r.passingScore || 80),
+          attempts: Number(r.attempts),
+          bestScore: Number(r.bestScore || 0),
+          avgScore: Number(r.avgScore || 0),
+          passed: Number(r.passCount) > 0,
+          firstAttemptAt: r.firstAttemptAt,
+          lastAttemptAt: r.lastAttemptAt,
+        })),
+        recentAttempts: recentAttempts.map((r: any) => ({
+          quizId: r.quizId,
+          quizTitle: r.quizTitle || `Quiz #${r.quizId}`,
+          percentage: Number(r.percentage),
+          passed: !!r.passed,
+          completedAt: r.completedAt,
+          attemptNumber: r.attemptNumber,
+          timeTakenSeconds: r.timeTakenSeconds,
+        })),
+      };
+    }),
 });

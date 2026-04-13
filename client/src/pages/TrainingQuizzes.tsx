@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
   ClipboardCheck, Plus, Pencil, Trash2, Play, BarChart3,
-  CheckCircle2, XCircle, Clock, Award, ChevronDown, ChevronRight,
-  BookOpen, Wrench, Shield, Target, RotateCcw, Search, Users,
-  TrendingUp, Archive, ArchiveRestore
+  CheckCircle2, XCircle, Clock, Award, BookOpen, Wrench,
+  Shield, Target, RotateCcw, Search, Users, TrendingUp,
+  Archive, ArchiveRestore, Download, Upload, ArrowLeft,
+  ChevronRight, FileText
 } from "lucide-react";
 
 const CATEGORIES = [
@@ -32,21 +33,86 @@ type Question = {
   points: number;
 };
 
-type View = "list" | "create" | "edit" | "take" | "results" | "traineeProgress";
+type View = "list" | "create" | "edit" | "take" | "results" | "traineeDetail";
 type Tab = "quizzes" | "trainees";
 
+// ─── CSV helpers ─────────────────────────────────────────────────────────────
+function escapeCsv(val: any): string {
+  const s = String(val ?? "");
+  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+function downloadCsv(rows: any[], filename: string) {
+  if (!rows.length) { toast.error("No data to export"); return; }
+  const headers = Object.keys(rows[0]);
+  const csv = [
+    headers.map(escapeCsv).join(","),
+    ...rows.map(r => headers.map(h => escapeCsv(r[h])).join(","))
+  ].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function parseCsv(text: string): Record<string, string>[] {
+  const lines = text.split("\n").filter(l => l.trim());
+  if (lines.length < 2) return [];
+  const headers = parseCsvLine(lines[0]);
+  return lines.slice(1).map(line => {
+    const vals = parseCsvLine(line);
+    const obj: Record<string, string> = {};
+    headers.forEach((h, i) => { obj[h.trim()] = (vals[i] || "").trim(); });
+    return obj;
+  });
+}
+
+function parseCsvLine(line: string): string[] {
+  const result: string[] = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') { current += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { current += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === ',') { result.push(current); current = ""; }
+      else { current += ch; }
+    }
+  }
+  result.push(current);
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MAIN COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════════
 export default function TrainingQuizzes() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const [view, setView] = useState<View>("list");
   const [tab, setTab] = useState<Tab>("quizzes");
   const [selectedQuizId, setSelectedQuizId] = useState<number | null>(null);
+  const [selectedTraineeId, setSelectedTraineeId] = useState<number | null>(null);
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showImport, setShowImport] = useState(false);
 
   const { data: quizzes = [], refetch } = trpc.trainingQuiz.list.useQuery(undefined);
   const { data: globalStats } = trpc.trainingQuiz.globalStats.useQuery(undefined);
+  const { data: exportData } = trpc.trainingQuiz.exportQuiz.useQuery({}, { enabled: false });
+
+  const utils = trpc.useUtils();
 
   const filtered = useMemo(() => {
     return quizzes.filter((q: any) => {
@@ -63,8 +129,25 @@ export default function TrainingQuizzes() {
   const handleBack = useCallback(() => {
     setView("list");
     setSelectedQuizId(null);
+    setSelectedTraineeId(null);
     refetch();
   }, [refetch]);
+
+  const handleExportAll = async () => {
+    try {
+      const data = await utils.trainingQuiz.exportQuiz.fetch({});
+      downloadCsv(data, `quiz-bank-export-${new Date().toISOString().slice(0, 10)}.csv`);
+      toast.success(`Exported ${data.length} question rows`);
+    } catch { toast.error("Export failed"); }
+  };
+
+  const handleExportSingle = async (quizId: number) => {
+    try {
+      const data = await utils.trainingQuiz.exportQuiz.fetch({ quizId });
+      downloadCsv(data, `quiz-${quizId}-export.csv`);
+      toast.success(`Exported ${data.length} question rows`);
+    } catch { toast.error("Export failed"); }
+  };
 
   if (view === "create" || view === "edit") {
     return <QuizBuilder quizId={view === "edit" ? selectedQuizId : null} onBack={handleBack} />;
@@ -74,6 +157,9 @@ export default function TrainingQuizzes() {
   }
   if (view === "results" && selectedQuizId) {
     return <QuizResults quizId={selectedQuizId} onBack={handleBack} />;
+  }
+  if (view === "traineeDetail" && selectedTraineeId) {
+    return <TraineeDetail userId={selectedTraineeId} onBack={handleBack} />;
   }
 
   return (
@@ -86,9 +172,17 @@ export default function TrainingQuizzes() {
           <Badge variant="outline" className="text-xs">{quizzes.length} quizzes</Badge>
         </div>
         {isAdmin && (
-          <Button onClick={() => setView("create")} className="gap-2">
-            <Plus className="w-4 h-4" /> Create Quiz
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={handleExportAll} className="gap-1.5">
+              <Download className="w-3.5 h-3.5" /> Export All
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="gap-1.5">
+              <Upload className="w-3.5 h-3.5" /> Import CSV
+            </Button>
+            <Button onClick={() => setView("create")} className="gap-2">
+              <Plus className="w-4 h-4" /> Create Quiz
+            </Button>
+          </div>
         )}
       </div>
 
@@ -130,7 +224,7 @@ export default function TrainingQuizzes() {
       </div>
 
       {tab === "trainees" && isAdmin ? (
-        <TraineeProgressPanel />
+        <TraineeProgressPanel onDrillDown={(userId) => { setSelectedTraineeId(userId); setView("traineeDetail"); }} />
       ) : (
         <>
           {/* Search + Filters */}
@@ -179,6 +273,7 @@ export default function TrainingQuizzes() {
                   onEdit={() => { setSelectedQuizId(quiz.id); setView("edit"); }}
                   onTake={() => { setSelectedQuizId(quiz.id); setView("take"); }}
                   onResults={() => { setSelectedQuizId(quiz.id); setView("results"); }}
+                  onExport={() => handleExportSingle(quiz.id)}
                   onRefetch={refetch}
                 />
               ))}
@@ -186,13 +281,16 @@ export default function TrainingQuizzes() {
           )}
         </>
       )}
+
+      {/* Import Dialog */}
+      {showImport && <CsvImportDialog open={showImport} onClose={() => setShowImport(false)} onSuccess={() => { setShowImport(false); refetch(); }} />}
     </div>
   );
 }
 
 // ─── Quiz Card ──────────────────────────────────────────────────────────────
-function QuizCard({ quiz, isAdmin, onEdit, onTake, onResults, onRefetch }: {
-  quiz: any; isAdmin: boolean; onEdit: () => void; onTake: () => void; onResults: () => void; onRefetch: () => void;
+function QuizCard({ quiz, isAdmin, onEdit, onTake, onResults, onExport, onRefetch }: {
+  quiz: any; isAdmin: boolean; onEdit: () => void; onTake: () => void; onResults: () => void; onExport: () => void; onRefetch: () => void;
 }) {
   const archiveMut = trpc.trainingQuiz.archive.useMutation();
   const restoreMut = trpc.trainingQuiz.restore.useMutation();
@@ -226,6 +324,9 @@ function QuizCard({ quiz, isAdmin, onEdit, onTake, onResults, onRefetch }: {
         </div>
         {isAdmin && (
           <div className="flex gap-1">
+            <button onClick={onExport} className="p-1 hover:text-blue-400 transition-colors" title="Export CSV">
+              <Download className="w-3.5 h-3.5" />
+            </button>
             <button onClick={onEdit} className="p-1 hover:text-primary transition-colors" title="Edit">
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -262,8 +363,177 @@ function QuizCard({ quiz, isAdmin, onEdit, onTake, onResults, onRefetch }: {
   );
 }
 
+// ─── CSV Import Dialog ──────────────────────────────────────────────────────
+function CsvImportDialog({ open, onClose, onSuccess }: { open: boolean; onClose: () => void; onSuccess: () => void }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const importMut = trpc.trainingQuiz.importQuiz.useMutation();
+  const [parsed, setParsed] = useState<Record<string, string>[]>([]);
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<string>("sop_knowledge");
+  const [passingScore, setPassingScore] = useState(80);
+  const [step, setStep] = useState<"upload" | "preview" | "done">("upload");
+  const [importResult, setImportResult] = useState<any>(null);
+
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target?.result as string;
+      const rows = parseCsv(text);
+      if (!rows.length) { toast.error("No data rows found in CSV"); return; }
+      setParsed(rows);
+      // Auto-detect title from first row
+      if (rows[0]?.quizTitle) setTitle(rows[0].quizTitle);
+      if (rows[0]?.quizCategory) setCategory(rows[0].quizCategory);
+      if (rows[0]?.quizPassingScore) setPassingScore(Number(rows[0].quizPassingScore) || 80);
+      setStep("preview");
+    };
+    reader.readAsText(file);
+  };
+
+  const handleImport = async () => {
+    if (!title.trim()) { toast.error("Quiz title is required"); return; }
+    const questions = parsed.map(row => ({
+      question: row.question || row.questionText || "",
+      type: (row.questionType || row.type || "multiple_choice") as any,
+      options: (row.options || "").split(" | ").filter(Boolean),
+      correctAnswer: row.correctAnswer || "",
+      explanation: row.explanation || "",
+      points: Number(row.points) || 1,
+    })).filter(q => q.question.trim());
+
+    if (!questions.length) { toast.error("No valid questions found"); return; }
+
+    try {
+      const res = await importMut.mutateAsync({
+        title,
+        category: category as any,
+        passingScore,
+        questions,
+      });
+      setImportResult(res);
+      setStep("done");
+      toast.success(`Imported ${res.questionCount} questions`);
+    } catch (e: any) {
+      toast.error(e.message || "Import failed");
+    }
+  };
+
+  const downloadTemplate = () => {
+    const template = [
+      { quizTitle: "Example Quiz", quizCategory: "sop_knowledge", quizPassingScore: 80, quizTimeLimitMinutes: 15, questionType: "multiple_choice", question: "What is the first step?", options: "Option A | Option B | Option C | Option D", correctAnswer: "Option A", explanation: "Because...", points: 1 },
+      { quizTitle: "Example Quiz", quizCategory: "sop_knowledge", quizPassingScore: 80, quizTimeLimitMinutes: 15, questionType: "true_false", question: "The sky is blue?", options: "", correctAnswer: "True", explanation: "It is indeed blue", points: 1 },
+      { quizTitle: "Example Quiz", quizCategory: "sop_knowledge", quizPassingScore: 80, quizTimeLimitMinutes: 15, questionType: "short_answer", question: "Name the capital of France", options: "", correctAnswer: "Paris", explanation: "", points: 2 },
+    ];
+    downloadCsv(template, "quiz-import-template.csv");
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Upload className="w-5 h-5" /> Import Quiz from CSV
+          </DialogTitle>
+        </DialogHeader>
+
+        {step === "upload" && (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Upload a CSV file with quiz questions. Each row represents one question.
+              Required columns: <code className="text-xs bg-muted px-1 rounded">question</code>, <code className="text-xs bg-muted px-1 rounded">questionType</code>, <code className="text-xs bg-muted px-1 rounded">correctAnswer</code>.
+              Optional: <code className="text-xs bg-muted px-1 rounded">options</code> (pipe-separated), <code className="text-xs bg-muted px-1 rounded">explanation</code>, <code className="text-xs bg-muted px-1 rounded">points</code>.
+            </p>
+            <div
+              className="border-2 border-dashed border-border rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
+              onClick={() => fileRef.current?.click()}
+            >
+              <FileText className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
+              <p className="font-medium">Click to select CSV file</p>
+              <p className="text-xs text-muted-foreground mt-1">or drag and drop</p>
+            </div>
+            <input ref={fileRef} type="file" accept=".csv" onChange={handleFile} className="hidden" />
+            <div className="flex justify-between">
+              <Button variant="ghost" size="sm" onClick={downloadTemplate} className="gap-1.5 text-xs">
+                <Download className="w-3.5 h-3.5" /> Download Template
+              </Button>
+              <Button variant="outline" onClick={onClose}>Cancel</Button>
+            </div>
+          </div>
+        )}
+
+        {step === "preview" && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Quiz Title</label>
+                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Quiz title" />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Category</label>
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="border border-border rounded-lg overflow-hidden max-h-64 overflow-y-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-muted/50 sticky top-0">
+                  <tr>
+                    <th className="text-left p-2 font-medium">#</th>
+                    <th className="text-left p-2 font-medium">Type</th>
+                    <th className="text-left p-2 font-medium">Question</th>
+                    <th className="text-left p-2 font-medium">Answer</th>
+                    <th className="text-center p-2 font-medium">Pts</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {parsed.map((row, i) => (
+                    <tr key={i} className="border-t border-border">
+                      <td className="p-2 text-muted-foreground">{i + 1}</td>
+                      <td className="p-2"><Badge variant="outline" className="text-[10px]">{row.questionType || row.type || "mc"}</Badge></td>
+                      <td className="p-2 max-w-[200px] truncate">{row.question || row.questionText}</td>
+                      <td className="p-2 max-w-[120px] truncate">{row.correctAnswer}</td>
+                      <td className="p-2 text-center">{row.points || 1}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <p className="text-sm text-muted-foreground">{parsed.length} questions found</p>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setStep("upload"); setParsed([]); }}>Back</Button>
+              <Button onClick={handleImport} disabled={importMut.isPending} className="gap-1.5">
+                {importMut.isPending ? "Importing..." : `Import ${parsed.length} Questions`}
+              </Button>
+            </DialogFooter>
+          </div>
+        )}
+
+        {step === "done" && (
+          <div className="text-center py-6 space-y-4">
+            <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
+            <h3 className="text-lg font-bold">Import Successful</h3>
+            <p className="text-sm text-muted-foreground">
+              Created quiz "<span className="font-medium text-foreground">{title}</span>" with {importResult?.questionCount} questions.
+            </p>
+            <Button onClick={() => { onSuccess(); }}>Done</Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── Trainee Progress Panel ─────────────────────────────────────────────────
-function TraineeProgressPanel() {
+function TraineeProgressPanel({ onDrillDown }: { onDrillDown: (userId: number) => void }) {
   const { data: trainees = [], isLoading } = trpc.trainingQuiz.traineeProgress.useQuery(undefined);
   const [search, setSearch] = useState("");
 
@@ -302,11 +572,16 @@ function TraineeProgressPanel() {
                 <th className="text-center p-3 font-medium">Avg Score</th>
                 <th className="text-center p-3 font-medium">Pass Rate</th>
                 <th className="text-right p-3 font-medium">Last Attempt</th>
+                <th className="w-8"></th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((t: any) => (
-                <tr key={t.userId} className="border-t border-border hover:bg-muted/20 transition-colors">
+                <tr
+                  key={t.userId}
+                  className="border-t border-border hover:bg-muted/20 transition-colors cursor-pointer"
+                  onClick={() => onDrillDown(t.userId)}
+                >
                   <td className="p-3 font-medium">{t.userName}</td>
                   <td className="p-3 text-center">{t.quizzesTaken}</td>
                   <td className="p-3 text-center">{t.totalAttempts}</td>
@@ -323,12 +598,166 @@ function TraineeProgressPanel() {
                   <td className="p-3 text-right text-muted-foreground text-xs">
                     {t.lastAttemptAt ? new Date(t.lastAttemptAt).toLocaleDateString() : "—"}
                   </td>
+                  <td className="p-2">
+                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+// ─── Trainee Detail (Drill-Down) ────────────────────────────────────────────
+function TraineeDetail({ userId, onBack }: { userId: number; onBack: () => void }) {
+  const { data, isLoading } = trpc.trainingQuiz.traineeDetail.useQuery({ userId });
+
+  if (isLoading || !data) {
+    return <div className="text-center py-16 text-muted-foreground">Loading trainee details...</div>;
+  }
+
+  const { userName, quizBreakdown, recentAttempts } = data;
+
+  // Summary stats
+  const totalQuizzes = quizBreakdown.length;
+  const passedQuizzes = quizBreakdown.filter((q: any) => q.passed).length;
+  const overallAvg = totalQuizzes > 0 ? Math.round(quizBreakdown.reduce((s: number, q: any) => s + q.bestScore, 0) / totalQuizzes) : 0;
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="sm" onClick={onBack} className="gap-1">
+          <ArrowLeft className="w-4 h-4" /> Back
+        </Button>
+        <div>
+          <h2 className="text-xl font-bold">{userName}</h2>
+          <p className="text-sm text-muted-foreground">Quiz performance breakdown</p>
+        </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[
+          { label: "Quizzes Taken", value: totalQuizzes, icon: ClipboardCheck, color: "text-blue-400" },
+          { label: "Quizzes Passed", value: `${passedQuizzes}/${totalQuizzes}`, icon: CheckCircle2, color: "text-emerald-400" },
+          { label: "Best Avg Score", value: `${overallAvg}%`, icon: Award, color: "text-amber-400" },
+          { label: "Total Attempts", value: recentAttempts.length, icon: TrendingUp, color: "text-purple-400" },
+        ].map(s => (
+          <div key={s.label} className="border border-border rounded-lg p-3 text-center bg-card">
+            <s.icon className={`w-5 h-5 mx-auto mb-1 ${s.color}`} />
+            <p className="text-xl font-bold">{s.value}</p>
+            <p className="text-xs text-muted-foreground">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Per-Quiz Breakdown */}
+      <div>
+        <h3 className="font-semibold mb-3">Quiz-by-Quiz Breakdown</h3>
+        {quizBreakdown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No quiz attempts yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {quizBreakdown.map((q: any) => {
+              const cat = CATEGORIES.find(c => c.value === q.quizCategory);
+              const CatIcon = cat?.icon || BookOpen;
+              const scoreWidth = Math.min(q.bestScore, 100);
+              return (
+                <div key={q.quizId} className="border border-border rounded-lg p-4 bg-card">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <CatIcon className={`w-4 h-4 ${cat?.color || "text-muted-foreground"}`} />
+                      <span className="font-medium text-sm">{q.quizTitle}</span>
+                      {q.passed ? (
+                        <Badge variant="default" className="text-[10px]">Passed</Badge>
+                      ) : (
+                        <Badge variant="destructive" className="text-[10px]">Not Passed</Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span>{q.attempts} attempt{q.attempts !== 1 ? "s" : ""}</span>
+                      <span>Avg: {q.avgScore}%</span>
+                    </div>
+                  </div>
+                  {/* Score bar */}
+                  <div className="relative h-6 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className={`absolute inset-y-0 left-0 rounded-full transition-all ${
+                        q.bestScore >= q.passingScore ? "bg-emerald-500/70" : q.bestScore >= q.passingScore * 0.7 ? "bg-amber-500/70" : "bg-red-500/70"
+                      }`}
+                      style={{ width: `${scoreWidth}%` }}
+                    />
+                    {/* Passing threshold marker */}
+                    <div
+                      className="absolute inset-y-0 w-0.5 bg-foreground/40"
+                      style={{ left: `${q.passingScore}%` }}
+                      title={`Pass: ${q.passingScore}%`}
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center text-xs font-bold">
+                      Best: {q.bestScore}%
+                    </span>
+                  </div>
+                  <div className="flex justify-between mt-1 text-[10px] text-muted-foreground">
+                    <span>First: {q.firstAttemptAt ? new Date(q.firstAttemptAt).toLocaleDateString() : "—"}</span>
+                    <span>Last: {q.lastAttemptAt ? new Date(q.lastAttemptAt).toLocaleDateString() : "—"}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Recent Attempts Timeline */}
+      <div>
+        <h3 className="font-semibold mb-3">Recent Attempts</h3>
+        {recentAttempts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No attempts recorded.</p>
+        ) : (
+          <div className="border border-border rounded-lg overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50">
+                <tr>
+                  <th className="text-left p-2 font-medium">Quiz</th>
+                  <th className="text-center p-2 font-medium">Attempt</th>
+                  <th className="text-center p-2 font-medium">Score</th>
+                  <th className="text-center p-2 font-medium">Result</th>
+                  <th className="text-center p-2 font-medium">Time</th>
+                  <th className="text-right p-2 font-medium">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentAttempts.map((a: any, i: number) => (
+                  <tr key={i} className="border-t border-border">
+                    <td className="p-2 text-sm max-w-[180px] truncate">{a.quizTitle}</td>
+                    <td className="p-2 text-center">#{a.attemptNumber}</td>
+                    <td className="p-2 text-center">
+                      <span className={`font-bold ${a.percentage >= 80 ? "text-emerald-400" : a.percentage >= 60 ? "text-amber-400" : "text-red-400"}`}>
+                        {a.percentage}%
+                      </span>
+                    </td>
+                    <td className="p-2 text-center">
+                      <Badge variant={a.passed ? "default" : "destructive"} className="text-xs">
+                        {a.passed ? "Pass" : "Fail"}
+                      </Badge>
+                    </td>
+                    <td className="p-2 text-center text-muted-foreground text-xs">
+                      {a.timeTakenSeconds ? `${Math.floor(a.timeTakenSeconds / 60)}m ${a.timeTakenSeconds % 60}s` : "—"}
+                    </td>
+                    <td className="p-2 text-right text-muted-foreground text-xs">
+                      {a.completedAt ? new Date(a.completedAt).toLocaleDateString() : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

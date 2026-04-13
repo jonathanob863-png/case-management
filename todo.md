@@ -3829,3 +3829,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add archive/restore quiz lifecycle management with one-click buttons
 - [x] Wire admin page into dashboard sidebar navigation (already at /training/quizzes)
 - [x] Run full test suite — 947/947 passing across 43 test files
+
+## Quiz Import/Export & Trainee Drill-Down (Apr 13 2026)
+- [x] Add backend procedure to export quiz questions as CSV (all quizzes or single quiz) — exportQuiz procedure
+- [x] Add backend procedure to import quiz questions from CSV (create new quiz) — importQuiz procedure with validation
+- [x] Add backend procedure for trainee drill-down — traineeDetail with per-quiz breakdown + recent attempts
+- [x] Build CSV export buttons — "Export All" in header + per-quiz download icon on each card
+- [x] Build CSV import dialog with file upload, preview table, template download, and category/score config
+- [x] Build trainee drill-down panel — click any trainee row to see quiz-by-quiz score bars with pass threshold markers
+- [x] Add score trend visualization — progress bars per quiz with best/avg scores, color-coded pass/fail, date range
+- [x] Run full test suite — 947/947 passing across 43 test files
