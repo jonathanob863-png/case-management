@@ -91,7 +91,7 @@ export function QuizModal({ quizId, open, onClose, onComplete }: QuizModalProps)
 
   // Fetch quiz data
   const { data: quiz, isLoading: quizLoading } = trpc.trainingQuiz.get.useQuery(
-    { id: quizId!, randomize: true },
+    { id: quizId!, randomize: true, adaptive: true },
     { enabled: !!quizId && open }
   );
 
@@ -326,6 +326,11 @@ export function QuizModal({ quizId, open, onClose, onComplete }: QuizModalProps)
                 <DialogTitle className="flex items-center gap-2 text-base">
                   <BookOpen className="h-5 w-5" />
                   {quiz.title}
+                  {(quiz as any).adaptiveLevel && (quiz as any).adaptiveLevel !== "standard" && (
+                    <Badge variant="outline" className="ml-2 text-xs font-medium border-amber-500 text-amber-500">
+                      {(quiz as any).adaptiveLevel === "hardest" ? "Advanced" : "Intermediate"} Difficulty
+                    </Badge>
+                  )}
                 </DialogTitle>
               </DialogHeader>
               <div className="flex items-center justify-between text-sm text-muted-foreground">

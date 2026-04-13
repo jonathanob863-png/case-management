@@ -55,12 +55,65 @@ export const trainingQuizRouter = router({
 
   // ─── Get single quiz ───────────────────────────────────────────────────────
   get: protectedProcedure
-    .input(z.object({ id: z.number(), randomize: z.boolean().optional() }))
-    .query(async ({ input }) => {
+    .input(z.object({ id: z.number(), randomize: z.boolean().optional(), adaptive: z.boolean().optional() }))
+    .query(async ({ input, ctx }) => {
       const rows = await rawQuery<any>("SELECT * FROM training_quizzes WHERE id = ?", [input.id]);
       if (!rows.length) return null;
       const r = rows[0];
-      let questions = typeof r.questions === "string" ? JSON.parse(r.questions) : r.questions;
+      let questions: any[] = typeof r.questions === "string" ? JSON.parse(r.questions) : r.questions;
+
+      // Adaptive difficulty: check user's last attempt score and bias question selection
+      let adaptiveLevel: "standard" | "harder" | "hardest" = "standard";
+      if (input.adaptive && Array.isArray(questions) && questions.some((q: any) => q.difficulty)) {
+        try {
+          const lastAttempt = await rawQuery<any>(
+            "SELECT percentage FROM training_quiz_attempts WHERE quizId = ? AND userId = ? ORDER BY completedAt DESC LIMIT 1",
+            [input.id, ctx.user.id]
+          );
+          if (lastAttempt.length > 0) {
+            const lastScore = Number(lastAttempt[0].percentage);
+            if (lastScore >= 95) {
+              adaptiveLevel = "hardest";
+            } else if (lastScore >= 90) {
+              adaptiveLevel = "harder";
+            }
+          }
+        } catch { /* no previous attempts — use standard */ }
+
+        if (adaptiveLevel !== "standard") {
+          // Separate questions by difficulty
+          const easy = questions.filter((q: any) => q.difficulty === "easy");
+          const medium = questions.filter((q: any) => q.difficulty === "medium");
+          const hard = questions.filter((q: any) => q.difficulty === "hard");
+          const untagged = questions.filter((q: any) => !q.difficulty);
+          const totalQ = questions.length;
+
+          if (adaptiveLevel === "hardest" && hard.length > 0) {
+            // 60% hard, 30% medium, 10% easy
+            const hardCount = Math.max(1, Math.ceil(totalQ * 0.6));
+            const medCount = Math.max(0, Math.ceil(totalQ * 0.3));
+            const easyCount = Math.max(0, totalQ - hardCount - medCount);
+            questions = [
+              ...shuffleArray(hard).slice(0, hardCount),
+              ...shuffleArray(medium).slice(0, medCount),
+              ...shuffleArray(easy).slice(0, easyCount),
+              ...shuffleArray(untagged),
+            ].slice(0, totalQ);
+          } else if (adaptiveLevel === "harder" && (hard.length > 0 || medium.length > 0)) {
+            // 40% hard, 40% medium, 20% easy
+            const hardCount = Math.max(1, Math.ceil(totalQ * 0.4));
+            const medCount = Math.max(0, Math.ceil(totalQ * 0.4));
+            const easyCount = Math.max(0, totalQ - hardCount - medCount);
+            questions = [
+              ...shuffleArray(hard).slice(0, hardCount),
+              ...shuffleArray(medium).slice(0, medCount),
+              ...shuffleArray(easy).slice(0, easyCount),
+              ...shuffleArray(untagged),
+            ].slice(0, totalQ);
+          }
+        }
+      }
+
       // Shuffle questions and options when randomize flag is set
       if (input.randomize && Array.isArray(questions)) {
         questions = shuffleArray([...questions]).map((q: any) => {
@@ -70,7 +123,7 @@ export const trainingQuizRouter = router({
           return q;
         });
       }
-      return { ...r, questions };
+      return { ...r, questions, adaptiveLevel };
     }),
 
   // ─── Get quiz by title (for onboarding integration) ─────────────────────────

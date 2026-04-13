@@ -31,6 +31,7 @@ import { useIsMobile } from "@/hooks/useMobile";
 import {
   Activity,
   AlertTriangle,
+  Award,
   ArrowLeft,
   BarChart2,
   BarChart3,
@@ -320,6 +321,7 @@ const WORKSPACES: WorkspaceDef[] = [
       { icon: HelpCircle,   label: "Help Centre",          path: "/help" },
       { icon: GraduationCap, label: "Training Portal",     path: "/training-portal" },
       { icon: GraduationCap, label: "Training",            path: "/training" },
+      { icon: Award,        label: "My Certificates",      path: "/training/certificates" },
       { icon: Video,        label: "Videos",               path: "/videos" },
       { icon: Layers,       label: "System Presentation",  path: "/system-presentation" },
     ],

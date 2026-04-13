@@ -3848,3 +3848,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Email notification on quiz completion — buildQuizCompletionEmail + buildQuizManagerNotificationEmail, sent to trainee and manager
 - [x] Quiz question bank tagging and difficulty levels — tags (array) + difficulty (easy/medium/hard) per question in schema + QuizBuilder UI
 - [x] Run full test suite — 947/947 passing across 43 test files
+
+## Adaptive Difficulty, My Certificates, Analytics Dashboard, Email Templates & Tagging UI (Apr 13 2026)
+- [x] Add adaptive quiz difficulty — auto-selects harder questions when trainee scored >90% on last attempt, shows difficulty badge in QuizModal
+- [x] Build "My Certificates" page — grid view with download buttons, filter by quiz, wired into sidebar navigation
+- [x] Integrate quiz analytics dashboard visually — KPI cards, pass/fail trend SVG chart, difficulty distribution bars, per-quiz pass rate ranking
+- [x] Develop polished HTML email templates for all 10 notification types — color-coded headers, data tables, CTA buttons, consistent branding
+- [x] Enhance question bank UI — tag pills with remove, Enter-to-add input, autocomplete suggestions from other questions, bulk actions (set all difficulty, add/clear tags), color-coded difficulty toggle buttons
+- [x] Run full test suite — 947/947 passing across 43 test files

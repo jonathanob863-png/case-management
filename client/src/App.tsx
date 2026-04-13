@@ -83,6 +83,7 @@ const UnifiedTraining = lazy(() => import("./pages/UnifiedTraining"));
 const TrainingCentre = lazy(() => import("./pages/TrainingCentre"));
 const TrainingPlans = lazy(() => import("./pages/TrainingPlans"));
 const TrainingQuizzes = lazy(() => import("./pages/TrainingQuizzes"));
+const MyCertificates = lazy(() => import("./pages/MyCertificates"));
 const RequesterPortal = lazy(() => import("./pages/RequesterPortal"));
 const GdprBreachRegister = lazy(() => import("./pages/GdprBreachRegister"));
 const IntelReportGenerator = lazy(() => import("./pages/IntelReportGenerator"));
@@ -352,6 +353,7 @@ function AuthenticatedApp() {
           <Route path={"/training/videos"} component={UnifiedTraining} />
           <Route path={"/training/plans"} component={TrainingPlans} />
           <Route path={"/training/quizzes"} component={TrainingQuizzes} />
+          <Route path={"/training/certificates"} component={MyCertificates} />
           <Route path={"/gdpr-breach"} component={GdprBreachRegister} />
           <Route path={"/pii-removal"}>{() => <AdminOnly><PiiRemoval /></AdminOnly>}</Route>
           <Route path={"/intel-report"} component={IntelReportGenerator} />

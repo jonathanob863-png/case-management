@@ -192,16 +192,43 @@ export function buildApprovalEmail(params: {
     ``,
     `You can track the status of your request at: ${params.portalUrl}`,
     ``,
-    `If you have any questions, please contact your intelligence team directly.`,
+    `If you have any questions, please contact your operations team directly.`,
     ``,
-    `TriveraCore — Intelligence Operations Platform`,
+    `TriveraCore — Operations Platform`,
   ].filter(l => l !== null).join("\n");
+
+  const notesRow = params.managerNotes
+    ? `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;width:140px;">Notes</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.managerNotes}</td></tr>`
+    : '';
+  const caseRow = params.caseId
+    ? `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Case</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">A case has been created and work is in progress.</td></tr>`
+    : '';
+
+  const bodyHtml = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;">
+      <div style="background:#059669;padding:20px 24px;border-radius:8px 8px 0 0;">
+        <h2 style="color:#ffffff;margin:0;font-size:18px;">Request Approved</h2>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:24px;">
+        <p style="color:#334155;margin-top:0;">Dear ${params.requesterName},</p>
+        <p style="color:#334155;">Your service request has been <strong style="color:#059669;">approved</strong> by ${params.managerName}.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;">
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;width:140px;">Reference</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${params.requestRef}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Type</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.requestTypeLabel}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Approved By</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.managerName}</td></tr>
+          ${notesRow}${caseRow}
+        </table>
+        <p><a href="${params.portalUrl}" style="display:inline-block;background:#059669;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Track Your Request</a></p>
+        <p style="color:#94a3b8;font-size:12px;margin-top:24px;">TriveraCore — Operations Platform</p>
+      </div>
+    </div>`;
 
   return {
     to: params.requesterEmail,
     toName: params.requesterName,
     subject,
     bodyText,
+    bodyHtml,
     eventType: "sr_approved",
     referenceRef: params.requestRef,
   };
@@ -229,13 +256,32 @@ export function buildSopReviewEmail(params: {
     `Please review and approve or reject this SOP in the TriveraCore portal:`,
     `${params.portalUrl}/sop-bot`,
     ``,
-    `TriveraCore — Intelligence Operations Platform`,
+    `TriveraCore — Operations Platform`,
   ].join("\n");
+
+  const bodyHtml = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;">
+      <div style="background:#2563eb;padding:20px 24px;border-radius:8px 8px 0 0;">
+        <h2 style="color:#ffffff;margin:0;font-size:18px;">SOP Review Required</h2>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:24px;">
+        <p style="color:#334155;margin-top:0;">Dear ${params.adminName},</p>
+        <p style="color:#334155;">A Standard Operating Procedure has been submitted for your review.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;">
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;width:140px;">SOP Title</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${params.sopTitle}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Submitted By</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.submittedBy}</td></tr>
+        </table>
+        <p><a href="${params.portalUrl}/sop-bot" style="display:inline-block;background:#2563eb;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Review SOP</a></p>
+        <p style="color:#94a3b8;font-size:12px;margin-top:24px;">TriveraCore — Operations Platform</p>
+      </div>
+    </div>`;
+
   return {
     to: params.adminEmail,
     toName: params.adminName,
     subject,
     bodyText,
+    bodyHtml,
     eventType: "sop_submitted_for_review",
     referenceId: params.sopId,
     referenceRef: `SOP-${params.sopId}`,
@@ -261,13 +307,37 @@ export function buildSopApprovedEmail(params: {
     ``,
     `You can view the approved SOP at: ${params.portalUrl}/sop-bot`,
     ``,
-    `TriveraCore — Intelligence Operations Platform`,
+    `TriveraCore — Operations Platform`,
   ].filter(l => l !== null).join("\n");
+
+  const notesRow = params.notes
+    ? `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Notes</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.notes}</td></tr>`
+    : '';
+
+  const bodyHtml = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;">
+      <div style="background:#059669;padding:20px 24px;border-radius:8px 8px 0 0;">
+        <h2 style="color:#ffffff;margin:0;font-size:18px;">SOP Approved</h2>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:24px;">
+        <p style="color:#334155;margin-top:0;">Dear ${params.authorName},</p>
+        <p style="color:#334155;">Your SOP has been <strong style="color:#059669;">approved</strong> by ${params.approvedBy}.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;">
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;width:140px;">SOP Title</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${params.sopTitle}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Approved By</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.approvedBy}</td></tr>
+          ${notesRow}
+        </table>
+        <p><a href="${params.portalUrl}/sop-bot" style="display:inline-block;background:#059669;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">View SOP</a></p>
+        <p style="color:#94a3b8;font-size:12px;margin-top:24px;">TriveraCore — Operations Platform</p>
+      </div>
+    </div>`;
+
   return {
     to: params.authorEmail,
     toName: params.authorName,
     subject,
     bodyText,
+    bodyHtml,
     eventType: "sop_approved",
     referenceId: params.sopId,
     referenceRef: `SOP-${params.sopId}`,
@@ -293,13 +363,33 @@ export function buildSopRejectedEmail(params: {
     ``,
     `Please update the SOP and resubmit for review: ${params.portalUrl}/sop-bot`,
     ``,
-    `TriveraCore — Intelligence Operations Platform`,
+    `TriveraCore — Operations Platform`,
   ].join("\n");
+
+  const bodyHtml = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;">
+      <div style="background:#dc2626;padding:20px 24px;border-radius:8px 8px 0 0;">
+        <h2 style="color:#ffffff;margin:0;font-size:18px;">SOP Requires Revision</h2>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:24px;">
+        <p style="color:#334155;margin-top:0;">Dear ${params.authorName},</p>
+        <p style="color:#334155;">Your SOP has been reviewed by ${params.rejectedBy} and <strong style="color:#dc2626;">requires revision</strong>.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;">
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;width:140px;">SOP Title</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${params.sopTitle}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Reviewed By</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.rejectedBy}</td></tr>
+          <tr><td style="padding:8px 12px;color:#475569;font-weight:600;">Feedback</td><td style="padding:8px 12px;color:#dc2626;">${params.notes}</td></tr>
+        </table>
+        <p><a href="${params.portalUrl}/sop-bot" style="display:inline-block;background:#2563eb;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Edit & Resubmit SOP</a></p>
+        <p style="color:#94a3b8;font-size:12px;margin-top:24px;">TriveraCore — Operations Platform</p>
+      </div>
+    </div>`;
+
   return {
     to: params.authorEmail,
     toName: params.authorName,
     subject,
     bodyText,
+    bodyHtml,
     eventType: "sop_rejected",
     referenceId: params.sopId,
     referenceRef: `SOP-${params.sopId}`,
@@ -315,7 +405,7 @@ export function buildRejectionEmail(params: {
   managerNotes: string;
   portalUrl: string;
 }): EmailNotificationPayload {
-  const subject = `[TriveraCore] Your request ${params.requestRef} has not been approved`;
+  const subject = `[TriveraCore] Request ${params.requestRef} Not Approved`;
   const bodyText = [
     `Dear ${params.requesterName},`,
     ``,
@@ -323,18 +413,38 @@ export function buildRejectionEmail(params: {
     ``,
     `Reason: ${params.managerNotes}`,
     ``,
-    `If you believe this decision is incorrect or would like to discuss further, please contact your intelligence team directly.`,
+    `If you believe this decision is incorrect or would like to discuss further, please contact your operations team directly.`,
     ``,
     `You can view the full details at: ${params.portalUrl}`,
     ``,
-    `TriveraCore — Intelligence Operations Platform`,
+    `TriveraCore — Operations Platform`,
   ].join("\n");
+
+  const bodyHtml = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;">
+      <div style="background:#dc2626;padding:20px 24px;border-radius:8px 8px 0 0;">
+        <h2 style="color:#ffffff;margin:0;font-size:18px;">Request Not Approved</h2>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:24px;">
+        <p style="color:#334155;margin-top:0;">Dear ${params.requesterName},</p>
+        <p style="color:#334155;">Your service request has <strong style="color:#dc2626;">not been approved</strong> at this time.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;">
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;width:140px;">Reference</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${params.requestRef}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Type</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.requestTypeLabel}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Reviewed By</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.managerName}</td></tr>
+          <tr><td style="padding:8px 12px;color:#475569;font-weight:600;">Reason</td><td style="padding:8px 12px;color:#dc2626;">${params.managerNotes}</td></tr>
+        </table>
+        <p><a href="${params.portalUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">View Details</a></p>
+        <p style="color:#94a3b8;font-size:12px;margin-top:24px;">TriveraCore — Operations Platform</p>
+      </div>
+    </div>`;
 
   return {
     to: params.requesterEmail,
     toName: params.requesterName,
     subject,
     bodyText,
+    bodyHtml,
     eventType: "sr_rejected",
     referenceRef: params.requestRef,
   };
@@ -368,16 +478,36 @@ export function buildSubmissionConfirmationEmail(params: {
     `You can track the status of your request at:`,
     trackingUrl,
     ``,
-    `If you have any questions, please contact your intelligence team directly.`,
+    `If you have any questions, please contact your operations team directly.`,
     ``,
-    `TriveraCore — Intelligence Operations Platform`,
+    `TriveraCore — Operations Platform`,
   ].filter(l => l !== null).join("\n");
+
+  const bodyHtml = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;">
+      <div style="background:#2563eb;padding:20px 24px;border-radius:8px 8px 0 0;">
+        <h2 style="color:#ffffff;margin:0;font-size:18px;">Request Received</h2>
+      </div>
+      <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:24px;">
+        <p style="color:#334155;margin-top:0;">Dear ${params.requesterName},</p>
+        <p style="color:#334155;">Thank you for submitting your service request. Here are the details:</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;">
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;width:140px;">Reference</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${params.requestRef}</td></tr>
+          <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Type</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.requestTypeLabel}</td></tr>
+          ${params.subjectName ? `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600;">Subject</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${params.subjectName}</td></tr>` : ''}
+          <tr><td style="padding:8px 12px;color:#475569;font-weight:600;">Status</td><td style="padding:8px 12px;"><span style="padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;background:#fef3c7;color:#d97706;">Pending Approval</span></td></tr>
+        </table>
+        <p><a href="${trackingUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Track Your Request</a></p>
+        <p style="color:#94a3b8;font-size:12px;margin-top:24px;">TriveraCore — Operations Platform</p>
+      </div>
+    </div>`;
 
   return {
     to: params.requesterEmail,
     toName: params.requesterName,
     subject,
     bodyText,
+    bodyHtml,
     eventType: "sr_status_change",
     referenceRef: params.requestRef,
   };

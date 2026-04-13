@@ -13,7 +13,7 @@ import {
   CheckCircle2, XCircle, Clock, Award, BookOpen, Wrench,
   Shield, Target, RotateCcw, Search, Users, TrendingUp,
   Archive, ArchiveRestore, Download, Upload, ArrowLeft,
-  ChevronRight, FileText
+  ChevronRight, FileText, Tag
 } from "lucide-react";
 
 const CATEGORIES = [
@@ -303,8 +303,10 @@ export default function TrainingQuizzes() {
 // ─── Trend Chart (Analytics Tab) ────────────────────────────────────────────
 function TrendChart() {
   const [weeks, setWeeks] = useState(12);
+  const [drillQuiz, setDrillQuiz] = useState<number | null>(null);
   const { data: trendData = [], isLoading } = trpc.trainingQuiz.trendData.useQuery({ weeks });
-  const { data: myCerts = [] } = trpc.trainingQuiz.myCertificates.useQuery(undefined);
+  const { data: quizList = [] } = trpc.trainingQuiz.list.useQuery(undefined);
+  const { data: globalStats } = trpc.trainingQuiz.globalStats.useQuery(undefined);
 
   if (isLoading) {
     return (
@@ -314,7 +316,34 @@ function TrendChart() {
     );
   }
 
+  const totalAttempts = trendData.reduce((s: number, d: any) => s + d.totalAttempts, 0);
+  const totalPasses = trendData.reduce((s: number, d: any) => s + d.passCount, 0);
+  const totalFails = trendData.reduce((s: number, d: any) => s + d.failCount, 0);
+  const overallPassRate = totalAttempts > 0 ? Math.round((totalPasses / totalAttempts) * 100) : 0;
+  const avgScore = trendData.length > 0 ? Math.round(trendData.reduce((s: number, d: any) => s + d.avgScore, 0) / trendData.length) : 0;
   const maxAttempts = Math.max(...trendData.map((d: any) => d.totalAttempts), 1);
+
+  // Difficulty distribution from quiz questions
+  const difficultyDist = { easy: 0, medium: 0, hard: 0, untagged: 0 };
+  quizList.forEach((q: any) => {
+    const questions = typeof q.questions === 'string' ? JSON.parse(q.questions) : (q.questions || []);
+    questions.forEach((qn: any) => {
+      if (qn.difficulty === 'easy') difficultyDist.easy++;
+      else if (qn.difficulty === 'medium') difficultyDist.medium++;
+      else if (qn.difficulty === 'hard') difficultyDist.hard++;
+      else difficultyDist.untagged++;
+    });
+  });
+  const totalQuestions = difficultyDist.easy + difficultyDist.medium + difficultyDist.hard + difficultyDist.untagged;
+
+  // Per-quiz pass rates for drill-down
+  const quizPassRates = quizList.map((q: any) => ({
+    id: q.id,
+    title: q.title,
+    category: q.category,
+    totalAttempts: Number(q.totalAttempts || 0),
+    passRate: q.totalAttempts > 0 ? Math.round((Number(q.passCount || 0) / Number(q.totalAttempts)) * 100) : null,
+  })).filter((q: any) => q.totalAttempts > 0).sort((a: any, b: any) => (a.passRate ?? 0) - (b.passRate ?? 0));
 
   return (
     <div className="space-y-6">
@@ -322,7 +351,7 @@ function TrendChart() {
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-blue-400" />
-          Pass/Fail Trends Over Time
+          Quiz Analytics Dashboard
         </h3>
         <Select value={String(weeks)} onValueChange={v => setWeeks(Number(v))}>
           <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
@@ -336,6 +365,22 @@ function TrendChart() {
         </Select>
       </div>
 
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        {[
+          { label: "Total Attempts", value: totalAttempts, color: "text-blue-400" },
+          { label: "Passes", value: totalPasses, color: "text-emerald-400" },
+          { label: "Fails", value: totalFails, color: "text-red-400" },
+          { label: "Pass Rate", value: `${overallPassRate}%`, color: overallPassRate >= 80 ? "text-emerald-400" : "text-amber-400" },
+          { label: "Avg Score", value: `${avgScore}%`, color: avgScore >= 80 ? "text-emerald-400" : "text-amber-400" },
+        ].map(s => (
+          <div key={s.label} className="border border-border rounded-lg p-3 text-center bg-card">
+            <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
+            <p className="text-xs text-muted-foreground">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
       {trendData.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <BarChart3 className="w-12 h-12 mx-auto mb-3 opacity-40" />
@@ -343,20 +388,21 @@ function TrendChart() {
           <p className="text-sm mt-1">Quiz attempt trends will appear here once trainees start taking quizzes.</p>
         </div>
       ) : (
-        <>
-          {/* Bar chart */}
+        <div className="grid md:grid-cols-2 gap-4">
+          {/* Pass/Fail trend bar chart */}
           <div className="border border-border rounded-lg p-4 bg-card">
-            <div className="flex items-end gap-1 h-48">
+            <h4 className="text-sm font-semibold mb-3">Pass/Fail Trend</h4>
+            <div className="flex items-end gap-1 h-44">
               {trendData.map((d: any, i: number) => {
                 const passH = (d.passCount / maxAttempts) * 100;
                 const failH = (d.failCount / maxAttempts) * 100;
                 return (
                   <div key={i} className="flex-1 flex flex-col items-center gap-0.5" title={`Week ${d.weekKey}: ${d.passCount} pass, ${d.failCount} fail, avg ${d.avgScore}%`}>
-                    <div className="w-full flex flex-col items-center justify-end h-40">
-                      <div className="w-full max-w-[24px] bg-red-400/80 rounded-t" style={{ height: `${failH}%`, minHeight: d.failCount > 0 ? '4px' : '0' }} />
-                      <div className="w-full max-w-[24px] bg-emerald-400/80 rounded-t" style={{ height: `${passH}%`, minHeight: d.passCount > 0 ? '4px' : '0' }} />
+                    <div className="w-full flex flex-col items-center justify-end h-36">
+                      <div className="w-full max-w-[20px] bg-red-400/80 rounded-t" style={{ height: `${failH}%`, minHeight: d.failCount > 0 ? '3px' : '0' }} />
+                      <div className="w-full max-w-[20px] bg-emerald-400/80 rounded-t" style={{ height: `${passH}%`, minHeight: d.passCount > 0 ? '3px' : '0' }} />
                     </div>
-                    <span className="text-[10px] text-muted-foreground truncate w-full text-center">
+                    <span className="text-[9px] text-muted-foreground truncate w-full text-center">
                       {d.weekStart ? new Date(d.weekStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : d.weekKey}
                     </span>
                   </div>
@@ -369,44 +415,102 @@ function TrendChart() {
             </div>
           </div>
 
-          {/* Summary stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
-              { label: "Total Attempts", value: trendData.reduce((s: number, d: any) => s + d.totalAttempts, 0) },
-              { label: "Total Passes", value: trendData.reduce((s: number, d: any) => s + d.passCount, 0) },
-              { label: "Total Fails", value: trendData.reduce((s: number, d: any) => s + d.failCount, 0) },
-              { label: "Avg Score", value: `${Math.round(trendData.reduce((s: number, d: any) => s + d.avgScore, 0) / trendData.length)}%` },
-            ].map(s => (
-              <div key={s.label} className="border border-border rounded-lg p-3 text-center bg-card">
-                <p className="text-xl font-bold">{s.value}</p>
-                <p className="text-xs text-muted-foreground">{s.label}</p>
+          {/* Avg Score trend line */}
+          <div className="border border-border rounded-lg p-4 bg-card">
+            <h4 className="text-sm font-semibold mb-3">Average Score Trend</h4>
+            <div className="relative h-44">
+              {/* Score line chart using SVG */}
+              <svg viewBox={`0 0 ${trendData.length * 40} 160`} className="w-full h-36" preserveAspectRatio="none">
+                {/* Grid lines */}
+                {[0, 25, 50, 75, 100].map(v => (
+                  <line key={v} x1="0" y1={160 - v * 1.6} x2={trendData.length * 40} y2={160 - v * 1.6} stroke="currentColor" className="text-border" strokeWidth="0.5" />
+                ))}
+                {/* Pass threshold line */}
+                <line x1="0" y1={160 - 80 * 1.6} x2={trendData.length * 40} y2={160 - 80 * 1.6} stroke="#f59e0b" strokeWidth="1" strokeDasharray="4 2" />
+                {/* Score line */}
+                <polyline
+                  fill="none"
+                  stroke="#3b82f6"
+                  strokeWidth="2"
+                  points={trendData.map((d: any, i: number) => `${i * 40 + 20},${160 - d.avgScore * 1.6}`).join(' ')}
+                />
+                {/* Score dots */}
+                {trendData.map((d: any, i: number) => (
+                  <circle key={i} cx={i * 40 + 20} cy={160 - d.avgScore * 1.6} r="3" fill="#3b82f6" />
+                ))}
+              </svg>
+              <div className="flex justify-between text-[9px] text-muted-foreground mt-1 px-1">
+                {trendData.map((d: any, i: number) => (
+                  <span key={i} className="truncate">
+                    {d.weekStart ? new Date(d.weekStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}
+                  </span>
+                ))}
               </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {/* Certificates issued */}
-      {myCerts.length > 0 && (
-        <div className="border border-border rounded-lg p-4 bg-card">
-          <h4 className="font-semibold mb-3 flex items-center gap-2">
-            <Award className="w-4 h-4 text-yellow-500" /> My Certificates ({myCerts.length})
-          </h4>
-          <div className="space-y-2">
-            {myCerts.map((c: any) => (
-              <div key={c.id || c.certificateId} className="flex items-center justify-between p-2 rounded border border-border">
-                <div>
-                  <p className="text-sm font-medium">{c.certificateType === 'program' ? 'Program Completion' : `Quiz #${c.quizId}`}</p>
-                  <p className="text-xs text-muted-foreground">Score: {c.score}% • {c.certificateId}</p>
-                </div>
-                <Button size="sm" variant="outline" onClick={() => window.open(c.url, '_blank')}>
-                  <Download className="w-3.5 h-3.5 mr-1" /> Download
-                </Button>
-              </div>
-            ))}
+            </div>
+            <div className="flex justify-center gap-6 mt-2 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-blue-500" /> Avg Score</span>
+              <span className="flex items-center gap-1.5"><span className="w-3 h-0.5 bg-amber-500" style={{ borderTop: '2px dashed #f59e0b' }} /> Pass Threshold (80%)</span>
+            </div>
           </div>
         </div>
       )}
+
+      <div className="grid md:grid-cols-2 gap-4">
+        {/* Difficulty Distribution */}
+        {totalQuestions > 0 && (
+          <div className="border border-border rounded-lg p-4 bg-card">
+            <h4 className="text-sm font-semibold mb-3">Question Difficulty Distribution</h4>
+            <div className="space-y-3">
+              {[
+                { label: "Easy", count: difficultyDist.easy, color: "bg-emerald-400", textColor: "text-emerald-400" },
+                { label: "Medium", count: difficultyDist.medium, color: "bg-amber-400", textColor: "text-amber-400" },
+                { label: "Hard", count: difficultyDist.hard, color: "bg-red-400", textColor: "text-red-400" },
+                { label: "Untagged", count: difficultyDist.untagged, color: "bg-gray-400", textColor: "text-gray-400" },
+              ].filter(d => d.count > 0).map(d => (
+                <div key={d.label} className="flex items-center gap-3">
+                  <span className={`text-xs font-medium w-16 ${d.textColor}`}>{d.label}</span>
+                  <div className="flex-1 h-5 bg-muted rounded-full overflow-hidden">
+                    <div className={`h-full ${d.color} rounded-full transition-all`} style={{ width: `${(d.count / totalQuestions) * 100}%` }} />
+                  </div>
+                  <span className="text-xs text-muted-foreground w-12 text-right">{d.count} ({Math.round((d.count / totalQuestions) * 100)}%)</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Per-Quiz Pass Rate Ranking */}
+        {quizPassRates.length > 0 && (
+          <div className="border border-border rounded-lg p-4 bg-card">
+            <h4 className="text-sm font-semibold mb-3">Quiz Pass Rate Ranking</h4>
+            <div className="space-y-2 max-h-52 overflow-y-auto">
+              {quizPassRates.map((q: any) => (
+                <div
+                  key={q.id}
+                  className="flex items-center gap-2 p-2 rounded hover:bg-muted/50 cursor-pointer transition-colors"
+                  onClick={() => setDrillQuiz(drillQuiz === q.id ? null : q.id)}
+                >
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium truncate">{q.title}</p>
+                    <p className="text-[10px] text-muted-foreground">{q.totalAttempts} attempts</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-20 h-2 bg-muted rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${q.passRate >= 80 ? 'bg-emerald-400' : q.passRate >= 60 ? 'bg-amber-400' : 'bg-red-400'}`}
+                        style={{ width: `${q.passRate}%` }}
+                      />
+                    </div>
+                    <span className={`text-xs font-mono w-10 text-right ${q.passRate >= 80 ? 'text-emerald-400' : q.passRate >= 60 ? 'text-amber-400' : 'text-red-400'}`}>
+                      {q.passRate}%
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -1039,6 +1143,43 @@ function QuizBuilder({ quizId, onBack }: { quizId: number | null; onBack: () => 
         </div>
       </div>
 
+      {/* Bulk Tag Actions */}
+      {questions.length > 0 && (
+        <div className="border border-border rounded-lg p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Bulk Actions</span>
+          </div>
+          <div className="flex flex-wrap gap-2 items-center">
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => {
+              setQuestions(prev => prev.map(q => ({ ...q, difficulty: 'easy' })));
+              toast.success('All questions set to Easy');
+            }}>Set All Easy</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => {
+              setQuestions(prev => prev.map(q => ({ ...q, difficulty: 'medium' })));
+              toast.success('All questions set to Medium');
+            }}>Set All Medium</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => {
+              setQuestions(prev => prev.map(q => ({ ...q, difficulty: 'hard' })));
+              toast.success('All questions set to Hard');
+            }}>Set All Hard</Button>
+            <span className="text-muted-foreground text-xs">|</span>
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => {
+              const tag = prompt('Enter tag to add to all questions:');
+              if (!tag?.trim()) return;
+              setQuestions(prev => prev.map(q => {
+                const existing = q.tags || [];
+                return existing.includes(tag.trim()) ? q : { ...q, tags: [...existing, tag.trim()] };
+              }));
+              toast.success(`Tag "${tag.trim()}" added to all questions`);
+            }}><Tag className="w-3 h-3" /> Add Tag to All</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-destructive" onClick={() => {
+              setQuestions(prev => prev.map(q => ({ ...q, tags: [] })));
+              toast.success('All tags cleared');
+            }}>Clear All Tags</Button>
+          </div>
+        </div>
+      )}
+
       {/* Questions */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -1094,24 +1235,81 @@ function QuizBuilder({ quizId, onBack }: { quizId: number | null; onBack: () => 
               <Input placeholder="Correct answer" value={q.correctAnswer} onChange={e => updateQuestion(idx, { correctAnswer: e.target.value })} className="h-8 text-sm" />
             )}
             <Input placeholder="Explanation (shown after answering)" value={q.explanation || ""} onChange={e => updateQuestion(idx, { explanation: e.target.value })} className="h-8 text-xs" />
-            {/* Tags & Difficulty */}
-            <div className="flex gap-3 items-center">
-              <div className="flex-1">
-                <Input
-                  placeholder="Tags (comma-separated, e.g. policy, compliance)"
-                  value={(q.tags || []).join(", ")}
-                  onChange={e => updateQuestion(idx, { tags: e.target.value.split(",").map(t => t.trim()).filter(Boolean) })}
-                  className="h-7 text-xs"
-                />
+            {/* Tags & Difficulty — Enhanced */}
+            <div className="space-y-2">
+              <div className="flex gap-3 items-start">
+                <div className="flex-1 space-y-1">
+                  <div className="flex flex-wrap gap-1 min-h-[24px]">
+                    {(q.tags || []).map((tag, ti) => (
+                      <span key={ti} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 text-primary">
+                        {tag}
+                        <button
+                          type="button"
+                          className="hover:text-destructive"
+                          onClick={() => {
+                            const newTags = (q.tags || []).filter((_, i) => i !== ti);
+                            updateQuestion(idx, { tags: newTags });
+                          }}
+                        >&times;</button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="relative">
+                    <Input
+                      placeholder="Type tag and press Enter..."
+                      className="h-7 text-xs"
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ',') {
+                          e.preventDefault();
+                          const val = (e.target as HTMLInputElement).value.trim();
+                          if (!val) return;
+                          const existing = q.tags || [];
+                          if (!existing.includes(val)) {
+                            updateQuestion(idx, { tags: [...existing, val] });
+                          }
+                          (e.target as HTMLInputElement).value = '';
+                        }
+                      }}
+                    />
+                    {/* Tag suggestions from other questions */}
+                    {(() => {
+                      const allTags = new Set<string>();
+                      questions.forEach(qq => (qq.tags || []).forEach(t => allTags.add(t)));
+                      const suggestions = [...allTags].filter(t => !(q.tags || []).includes(t)).slice(0, 6);
+                      if (suggestions.length === 0) return null;
+                      return (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {suggestions.map(s => (
+                            <button
+                              key={s}
+                              type="button"
+                              className="px-1.5 py-0.5 rounded text-[10px] bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+                              onClick={() => {
+                                const existing = q.tags || [];
+                                if (!existing.includes(s)) updateQuestion(idx, { tags: [...existing, s] });
+                              }}
+                            >+ {s}</button>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
+                <div className="flex gap-1">
+                  {(['easy', 'medium', 'hard'] as const).map(d => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                        (q.difficulty || 'medium') === d
+                          ? d === 'easy' ? 'bg-emerald-500 text-white' : d === 'medium' ? 'bg-amber-500 text-white' : 'bg-red-500 text-white'
+                          : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                      }`}
+                      onClick={() => updateQuestion(idx, { difficulty: d })}
+                    >{d.charAt(0).toUpperCase() + d.slice(1)}</button>
+                  ))}
+                </div>
               </div>
-              <Select value={q.difficulty || "medium"} onValueChange={v => updateQuestion(idx, { difficulty: v as any })}>
-                <SelectTrigger className="w-[110px] h-7 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="easy">Easy</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="hard">Hard</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
           </div>
         ))}
