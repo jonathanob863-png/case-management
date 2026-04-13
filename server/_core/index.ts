@@ -1009,6 +1009,8 @@ managedInterval(async () => {
     await migrateMcpSecurity();
     const { addArchiveFields } = await import('../migrations/addArchiveFields.js');
     await addArchiveFields();
+    const { renameIrColumns } = await import('../migrations/renameIrColumns.js');
+    await renameIrColumns();
   } catch (e: any) {
     console.error('[CMS Templates] Migration/seed error:', e?.message);
   }

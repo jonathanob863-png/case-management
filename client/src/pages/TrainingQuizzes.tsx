@@ -11,7 +11,8 @@ import { toast } from "sonner";
 import {
   ClipboardCheck, Plus, Pencil, Trash2, Play, BarChart3,
   CheckCircle2, XCircle, Clock, Award, ChevronDown, ChevronRight,
-  BookOpen, Wrench, Shield, Target, RotateCcw
+  BookOpen, Wrench, Shield, Target, RotateCcw, Search, Users,
+  TrendingUp, Archive, ArchiveRestore
 } from "lucide-react";
 
 const CATEGORIES = [
@@ -31,24 +32,33 @@ type Question = {
   points: number;
 };
 
-type View = "list" | "create" | "edit" | "take" | "results";
+type View = "list" | "create" | "edit" | "take" | "results" | "traineeProgress";
+type Tab = "quizzes" | "trainees";
 
 export default function TrainingQuizzes() {
   const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [view, setView] = useState<View>("list");
+  const [tab, setTab] = useState<Tab>("quizzes");
   const [selectedQuizId, setSelectedQuizId] = useState<number | null>(null);
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const { data: quizzes = [], refetch } = trpc.trainingQuiz.list.useQuery(undefined);
+  const { data: globalStats } = trpc.trainingQuiz.globalStats.useQuery(undefined);
 
   const filtered = useMemo(() => {
     return quizzes.filter((q: any) => {
       if (filterCategory !== "all" && q.category !== filterCategory) return false;
       if (filterStatus !== "all" && q.status !== filterStatus) return false;
+      if (searchQuery.trim()) {
+        const s = searchQuery.toLowerCase();
+        if (!q.title?.toLowerCase().includes(s) && !q.description?.toLowerCase().includes(s)) return false;
+      }
       return true;
     });
-  }, [quizzes, filterCategory, filterStatus]);
+  }, [quizzes, filterCategory, filterStatus, searchQuery]);
 
   const handleBack = useCallback(() => {
     setView("list");
@@ -75,78 +85,248 @@ export default function TrainingQuizzes() {
           <h1 className="text-2xl font-bold">Training Quizzes</h1>
           <Badge variant="outline" className="text-xs">{quizzes.length} quizzes</Badge>
         </div>
-        <Button onClick={() => setView("create")} className="gap-2">
-          <Plus className="w-4 h-4" /> Create Quiz
+        {isAdmin && (
+          <Button onClick={() => setView("create")} className="gap-2">
+            <Plus className="w-4 h-4" /> Create Quiz
+          </Button>
+        )}
+      </div>
+
+      {/* Global Stats Dashboard */}
+      {globalStats && (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {[
+            { label: "Active Quizzes", value: globalStats.activeQuizzes, icon: ClipboardCheck, color: "text-blue-400" },
+            { label: "Total Attempts", value: globalStats.totalAttempts, icon: TrendingUp, color: "text-emerald-400" },
+            { label: "Unique Users", value: globalStats.uniqueUsers, icon: Users, color: "text-purple-400" },
+            { label: "Avg Score", value: `${globalStats.avgScore}%`, icon: BarChart3, color: "text-amber-400" },
+            { label: "Pass Rate", value: `${globalStats.passRate}%`, icon: Award, color: "text-emerald-400" },
+          ].map(s => (
+            <div key={s.label} className="border border-border rounded-lg p-3 text-center bg-card">
+              <s.icon className={`w-5 h-5 mx-auto mb-1 ${s.color}`} />
+              <p className="text-xl font-bold">{s.value}</p>
+              <p className="text-xs text-muted-foreground">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-border">
+        <button
+          onClick={() => setTab("quizzes")}
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === "quizzes" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+        >
+          <ClipboardCheck className="w-4 h-4 inline mr-1.5" />Quizzes
+        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setTab("trainees")}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === "trainees" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+          >
+            <Users className="w-4 h-4 inline mr-1.5" />Trainee Progress
+          </button>
+        )}
+      </div>
+
+      {tab === "trainees" && isAdmin ? (
+        <TraineeProgressPanel />
+      ) : (
+        <>
+          {/* Search + Filters */}
+          <div className="flex gap-3 flex-wrap">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search quizzes by title or description..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={filterCategory} onValueChange={setFilterCategory}>
+              <SelectTrigger className="w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="archived">Archived</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Quiz Grid */}
+          {filtered.length === 0 ? (
+            <div className="text-center py-16 text-muted-foreground">
+              <ClipboardCheck className="w-12 h-12 mx-auto mb-3 opacity-40" />
+              <p className="text-lg font-medium">No quizzes found</p>
+              <p className="text-sm mt-1">{searchQuery ? "Try a different search term" : "Create your first quiz to get started"}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filtered.map((quiz: any) => (
+                <QuizCard
+                  key={quiz.id}
+                  quiz={quiz}
+                  isAdmin={isAdmin}
+                  onEdit={() => { setSelectedQuizId(quiz.id); setView("edit"); }}
+                  onTake={() => { setSelectedQuizId(quiz.id); setView("take"); }}
+                  onResults={() => { setSelectedQuizId(quiz.id); setView("results"); }}
+                  onRefetch={refetch}
+                />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── Quiz Card ──────────────────────────────────────────────────────────────
+function QuizCard({ quiz, isAdmin, onEdit, onTake, onResults, onRefetch }: {
+  quiz: any; isAdmin: boolean; onEdit: () => void; onTake: () => void; onResults: () => void; onRefetch: () => void;
+}) {
+  const archiveMut = trpc.trainingQuiz.archive.useMutation();
+  const restoreMut = trpc.trainingQuiz.restore.useMutation();
+  const cat = CATEGORIES.find(c => c.value === quiz.category);
+  const CatIcon = cat?.icon || BookOpen;
+
+  const handleArchive = async () => {
+    try {
+      await archiveMut.mutateAsync({ id: quiz.id });
+      toast.success("Quiz archived");
+      onRefetch();
+    } catch { toast.error("Failed to archive"); }
+  };
+
+  const handleRestore = async () => {
+    try {
+      await restoreMut.mutateAsync({ id: quiz.id });
+      toast.success("Quiz restored");
+      onRefetch();
+    } catch { toast.error("Failed to restore"); }
+  };
+
+  return (
+    <div className="border border-border rounded-lg p-4 bg-card hover:border-primary/30 transition-colors">
+      <div className="flex items-start justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <CatIcon className={`w-4 h-4 ${cat?.color || "text-muted-foreground"}`} />
+          <Badge variant={quiz.status === "active" ? "default" : quiz.status === "draft" ? "secondary" : "outline"} className="text-xs">
+            {quiz.status}
+          </Badge>
+        </div>
+        {isAdmin && (
+          <div className="flex gap-1">
+            <button onClick={onEdit} className="p-1 hover:text-primary transition-colors" title="Edit">
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+            {quiz.status === "active" ? (
+              <button onClick={handleArchive} className="p-1 hover:text-amber-400 transition-colors" title="Archive">
+                <Archive className="w-3.5 h-3.5" />
+              </button>
+            ) : quiz.status === "archived" ? (
+              <button onClick={handleRestore} className="p-1 hover:text-emerald-400 transition-colors" title="Restore">
+                <ArchiveRestore className="w-3.5 h-3.5" />
+              </button>
+            ) : null}
+          </div>
+        )}
+      </div>
+      <h3 className="font-semibold text-sm mb-1 line-clamp-2">{quiz.title}</h3>
+      {quiz.description && <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{quiz.description}</p>}
+      <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
+        <span>{quiz.questions?.length || 0} questions</span>
+        <span>Pass: {quiz.passingScore}%</span>
+        {quiz.timeLimitMinutes > 0 && <span><Clock className="w-3 h-3 inline mr-0.5" />{quiz.timeLimitMinutes}m</span>}
+      </div>
+      <div className="flex gap-2">
+        {quiz.status === "active" && (
+          <Button size="sm" variant="default" className="gap-1 flex-1" onClick={onTake}>
+            <Play className="w-3.5 h-3.5" /> Take Quiz
+          </Button>
+        )}
+        <Button size="sm" variant="outline" className="gap-1" onClick={onResults}>
+          <BarChart3 className="w-3.5 h-3.5" /> Results
         </Button>
       </div>
+    </div>
+  );
+}
 
-      {/* Filters */}
-      <div className="flex gap-3 flex-wrap">
-        <Select value={filterCategory} onValueChange={setFilterCategory}>
-          <SelectTrigger className="w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="draft">Draft</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="archived">Archived</SelectItem>
-          </SelectContent>
-        </Select>
+// ─── Trainee Progress Panel ─────────────────────────────────────────────────
+function TraineeProgressPanel() {
+  const { data: trainees = [], isLoading } = trpc.trainingQuiz.traineeProgress.useQuery(undefined);
+  const [search, setSearch] = useState("");
+
+  const filtered = useMemo(() => {
+    if (!search.trim()) return trainees;
+    const s = search.toLowerCase();
+    return trainees.filter((t: any) => t.userName?.toLowerCase().includes(s));
+  }, [trainees, search]);
+
+  if (isLoading) return <div className="text-center py-16 text-muted-foreground">Loading trainee data...</div>;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Search trainees..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+        </div>
+        <Badge variant="outline" className="text-xs">{trainees.length} trainees</Badge>
       </div>
 
-      {/* Quiz Grid */}
       {filtered.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
-          <ClipboardCheck className="w-12 h-12 mx-auto mb-3 opacity-40" />
-          <p className="text-lg font-medium">No quizzes found</p>
-          <p className="text-sm mt-1">Create your first quiz to get started</p>
+          <Users className="w-12 h-12 mx-auto mb-3 opacity-40" />
+          <p className="text-lg font-medium">{search ? "No trainees match your search" : "No quiz attempts yet"}</p>
+          <p className="text-sm mt-1">Trainee progress will appear here once quizzes are taken</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((quiz: any) => {
-            const cat = CATEGORIES.find(c => c.value === quiz.category);
-            const CatIcon = cat?.icon || BookOpen;
-            return (
-              <div key={quiz.id} className="border border-border rounded-lg p-4 bg-card hover:border-primary/30 transition-colors">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <CatIcon className={`w-4 h-4 ${cat?.color || "text-muted-foreground"}`} />
-                    <Badge variant={quiz.status === "active" ? "default" : quiz.status === "draft" ? "secondary" : "outline"} className="text-xs">
-                      {quiz.status}
+        <div className="border border-border rounded-lg overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50">
+              <tr>
+                <th className="text-left p-3 font-medium">Trainee</th>
+                <th className="text-center p-3 font-medium">Quizzes Taken</th>
+                <th className="text-center p-3 font-medium">Total Attempts</th>
+                <th className="text-center p-3 font-medium">Avg Score</th>
+                <th className="text-center p-3 font-medium">Pass Rate</th>
+                <th className="text-right p-3 font-medium">Last Attempt</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((t: any) => (
+                <tr key={t.userId} className="border-t border-border hover:bg-muted/20 transition-colors">
+                  <td className="p-3 font-medium">{t.userName}</td>
+                  <td className="p-3 text-center">{t.quizzesTaken}</td>
+                  <td className="p-3 text-center">{t.totalAttempts}</td>
+                  <td className="p-3 text-center">
+                    <span className={`font-bold ${t.avgScore >= 80 ? "text-emerald-400" : t.avgScore >= 60 ? "text-amber-400" : "text-red-400"}`}>
+                      {t.avgScore}%
+                    </span>
+                  </td>
+                  <td className="p-3 text-center">
+                    <Badge variant={t.passRate >= 80 ? "default" : t.passRate >= 50 ? "secondary" : "destructive"} className="text-xs">
+                      {t.passRate}%
                     </Badge>
-                  </div>
-                  <div className="flex gap-1">
-                    <button onClick={() => { setSelectedQuizId(quiz.id); setView("edit"); }} className="p-1 hover:text-primary transition-colors">
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <h3 className="font-semibold text-sm mb-1 line-clamp-2">{quiz.title}</h3>
-                {quiz.description && <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{quiz.description}</p>}
-                <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
-                  <span>{quiz.questions?.length || 0} questions</span>
-                  <span>Pass: {quiz.passingScore}%</span>
-                  {quiz.timeLimitMinutes > 0 && <span><Clock className="w-3 h-3 inline mr-0.5" />{quiz.timeLimitMinutes}m</span>}
-                </div>
-                <div className="flex gap-2">
-                  {quiz.status === "active" && (
-                    <Button size="sm" variant="default" className="gap-1 flex-1" onClick={() => { setSelectedQuizId(quiz.id); setView("take"); }}>
-                      <Play className="w-3.5 h-3.5" /> Take Quiz
-                    </Button>
-                  )}
-                  <Button size="sm" variant="outline" className="gap-1" onClick={() => { setSelectedQuizId(quiz.id); setView("results"); }}>
-                    <BarChart3 className="w-3.5 h-3.5" /> Results
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
+                  </td>
+                  <td className="p-3 text-right text-muted-foreground text-xs">
+                    {t.lastAttemptAt ? new Date(t.lastAttemptAt).toLocaleDateString() : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

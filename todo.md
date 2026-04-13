@@ -3818,3 +3818,14 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add tRPC procedures getByTitle and getIdsByTitles for onboarding quiz integration
 - [x] Seed runs on startup via startupMigrations — quizzes auto-created with status='active'
 - [x] Run full test suite — 947/947 passing across 43 test files
+
+## Quiz Management Admin Page & Legacy Column Rename (Apr 13 2026)
+- [x] Audit existing admin pages and trainingQuiz router for CRUD completeness
+- [x] Create DB migration to rename ccnGsoc → caseRef and ccnGsii → secondaryRef — idempotent migration drops legacy columns, adds secondaryRef
+- [x] Update all server code referencing old column names (routers.ts, caseToReport.ts, agenticPipeline.ts, schema.ts, export script)
+- [x] Build Quiz Management admin page — search bar, category/status filters, global stats dashboard
+- [x] Add quiz editor — create/edit questions, set passing score, time limit, retake policy (already existed, preserved)
+- [x] Add attempt analytics view — per-quiz stats, per-trainee progress table with avg score/pass rate/last attempt
+- [x] Add archive/restore quiz lifecycle management with one-click buttons
+- [x] Wire admin page into dashboard sidebar navigation (already at /training/quizzes)
+- [x] Run full test suite — 947/947 passing across 43 test files

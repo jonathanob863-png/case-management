@@ -264,7 +264,7 @@ export const trainingQuizRouter = router({
       }));
     }),
 
-  // ─── Quiz stats ────────────────────────────────────────────────────────────
+    // ─── Quiz stats ──────────────────────────────────────────────────────────
   stats: protectedProcedure
     .input(z.object({ quizId: z.number() }))
     .query(async ({ input }) => {
@@ -281,5 +281,69 @@ export const trainingQuizRouter = router({
         [input.quizId]
       );
       return rows[0] || { totalAttempts: 0, uniqueUsers: 0, avgScore: 0, highScore: 0, lowScore: 0, passCount: 0, failCount: 0 };
+    }),
+
+  // ─── Global quiz program stats ───────────────────────────────────────────
+  globalStats: protectedProcedure.query(async () => {
+    const quizCount = await rawQuery<any>("SELECT COUNT(*) as c FROM training_quizzes WHERE status = 'active'", []);
+    const attemptStats = await rawQuery<any>(
+      `SELECT
+         COUNT(*) as totalAttempts,
+         COUNT(DISTINCT userId) as uniqueUsers,
+         AVG(percentage) as avgScore,
+         SUM(CASE WHEN passed = 1 THEN 1 ELSE 0 END) as passCount
+       FROM training_quiz_attempts`,
+      []
+    );
+    const s = attemptStats[0] || {};
+    return {
+      activeQuizzes: Number(quizCount[0]?.c || 0),
+      totalAttempts: Number(s.totalAttempts || 0),
+      uniqueUsers: Number(s.uniqueUsers || 0),
+      avgScore: Math.round(Number(s.avgScore || 0)),
+      passRate: s.totalAttempts > 0 ? Math.round((Number(s.passCount || 0) / Number(s.totalAttempts)) * 100) : 0,
+    };
+  }),
+
+  // ─── Per-trainee quiz progress ───────────────────────────────────────────
+  traineeProgress: protectedProcedure.query(async () => {
+    const rows = await rawQuery<any>(
+      `SELECT
+         a.userId,
+         a.userName,
+         COUNT(DISTINCT a.quizId) as quizzesTaken,
+         COUNT(*) as totalAttempts,
+         ROUND(AVG(a.percentage)) as avgScore,
+         SUM(CASE WHEN a.passed = 1 THEN 1 ELSE 0 END) as passCount,
+         MAX(a.completedAt) as lastAttemptAt
+       FROM training_quiz_attempts a
+       GROUP BY a.userId, a.userName
+       ORDER BY avgScore DESC`,
+      []
+    );
+    return rows.map((r: any) => ({
+      userId: r.userId,
+      userName: r.userName || `User ${r.userId}`,
+      quizzesTaken: Number(r.quizzesTaken),
+      totalAttempts: Number(r.totalAttempts),
+      avgScore: Number(r.avgScore || 0),
+      passRate: r.totalAttempts > 0 ? Math.round((Number(r.passCount) / Number(r.totalAttempts)) * 100) : 0,
+      lastAttemptAt: r.lastAttemptAt,
+    }));
+  }),
+
+  // ─── Archive / restore quiz ─────────────────────────────────────────────
+  archive: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("UPDATE training_quizzes SET status = 'archived' WHERE id = ?", [input.id]);
+      return { success: true };
+    }),
+
+  restore: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("UPDATE training_quizzes SET status = 'active' WHERE id = ?", [input.id]);
+      return { success: true };
     }),
 });

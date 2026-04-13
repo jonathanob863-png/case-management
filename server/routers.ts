@@ -2747,7 +2747,7 @@ export const appRouter = router({
           return db.select().from(irReports).where(
             and(
               isNull(irReports.deletedAt),
-              or(like(irReports.caseName, `%${input.search}%`), like(irReports.ccnGsoc, `%${input.search}%`), like(irReports.investigator, `%${input.search}%`)) // ccnGsoc is the DB column name (legacy); UI shows as "Case Reference"
+              or(like(irReports.caseName, `%${input.search}%`), like(irReports.caseRef, `%${input.search}%`), like(irReports.investigator, `%${input.search}%`))
             )
           ).orderBy(desc(irReports.updatedAt));
         }
@@ -2766,8 +2766,8 @@ export const appRouter = router({
         caseName: z.string().min(1),
         incidentDate: z.string().max(1024).optional(),
         businessUnit: z.string().max(1024).optional(),
-        ccnGsoc: z.string().max(1024).optional(), // Legacy DB column — UI label: "Case Reference"
-        ccnGsii: z.string().max(1024).optional(), // Legacy DB column — UI label: "Secondary Reference"
+        caseRef: z.string().max(1024).optional(),
+        secondaryRef: z.string().max(1024).optional(),
         incidentLocation: z.string().max(1024).optional(),
         investigator: z.string().max(1024).optional(),
         department: z.string().max(1024).optional(),
