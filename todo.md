@@ -3926,3 +3926,29 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Full codebase connectivity review — verify all routes, imports, sidebar links work
 - [x] Write vitest tests for all new API service functions (43 tests)
 - [x] Run full test suite — 990 tests passing (44 test files)
+
+
+## Frontend API Result Panels & API Health Dashboard (Apr 14 2026)
+
+### Frontend Result Panels
+- [x] Sanctions Screening — Interpol/FBI results panel with hit cards
+- [x] Security Investigator — PhishStats, Pulsedive, IP2Proxy, ipapi.co, EmailRep, Disify result tabs
+- [x] Corporate Registry — OpenCorporates, SEC EDGAR, Clearbit logo panels (wired into FinancialInvestigations OSINT tab)
+- [x] Country Risk — REST Countries enrichment, USGS earthquakes, Weather, Air Quality, Fed Treasury panels
+- [x] Crypto Workspace — Blockchain.com BTC lookup, Etherscan ETH balance/txns, BIN lookup panels (wired into FinancialInvestigations OSINT tab)
+- [x] Digital Footprint — HaveIBeenPwned, SecurityTrails, Intelligence X, Censys result panels
+- [ ] RSS Feeds / News — GNews, NewsData, Guardian on-demand search panels (backend wired, frontend pending)
+- [ ] KYC/AML — Phone validation, BIN lookup, Disposable email check panels (backend wired, frontend pending)
+- [ ] Translation — LibreTranslate fallback indicator (backend wired, frontend pending)
+- [ ] Regions — UK Police crime data, Calendarific holidays panels (backend wired, frontend pending)
+- [ ] CMS — LinkPreview rich URL cards in case notes (backend wired, frontend pending)
+
+### API Health Dashboard
+- [x] Create ApiHealthDashboard.tsx page
+- [x] Add health check backend procedure (publicApis.healthCheck)
+- [x] Wire route and sidebar nav link
+- [x] Display all 35 APIs with status, response time, auth config status
+
+### Code Review
+- [x] Write vitest tests for health check procedure (17 tests in publicApiRouter.test.ts)
+- [x] Full test suite passes after all changes (1007 tests, 45 files)

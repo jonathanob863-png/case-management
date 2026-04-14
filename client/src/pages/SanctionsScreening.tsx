@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import PublicApiPanel, { ResultCards } from "@/components/PublicApiPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -213,6 +214,9 @@ export default function SanctionsScreening() {
           </p>
         </CardContent>
       </Card>
+
+      {/* Public API Cross-Reference Panel */}
+      <SanctionsApiPanel searchName={subjectName} />
 
       {/* Results List */}
       <div className="space-y-3">
@@ -454,6 +458,119 @@ export default function SanctionsScreening() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+
+/* ─── Public API Cross-Reference Sub-Panel ──────────────────────────────── */
+function SanctionsApiPanel({ searchName }: { searchName: string }) {
+  const [query, setQuery] = useState("");
+  const [enabled, setEnabled] = useState(false);
+
+  const interpolQuery = trpc.publicApis.searchInterpol.useQuery(
+    { name: query },
+    { enabled: enabled && !!query }
+  );
+  const fbiQuery = trpc.publicApis.searchFbi.useQuery(
+    { query: query },
+    { enabled: enabled && !!query }
+  );
+
+  const handleSearch = () => {
+    const q = searchName.trim() || query.trim();
+    if (!q) return;
+    setQuery(q);
+    setEnabled(true);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <Input
+          placeholder="Cross-reference name against Interpol & FBI..."
+          value={query || searchName}
+          onChange={(e) => { setQuery(e.target.value); setEnabled(false); }}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          className="flex-1 h-8 text-xs"
+        />
+        <Button size="sm" variant="outline" onClick={handleSearch} className="h-8 text-xs">
+          <Search className="h-3 w-3 mr-1" /> Cross-Reference
+        </Button>
+      </div>
+      {enabled && (
+        <PublicApiPanel
+          title="Law Enforcement Cross-Reference"
+          description="Live queries against Interpol Red Notices and FBI Most Wanted"
+          defaultExpanded={true}
+          sources={[
+            {
+              id: "interpol",
+              label: "Interpol Red Notices",
+              tier: 1,
+              authType: "none",
+              isLoading: interpolQuery.isLoading,
+              error: interpolQuery.error?.message || (interpolQuery.data as any)?.error || null,
+              data: interpolQuery.data,
+              render: (data: any) => (
+                <ResultCards
+                  items={data.results || []}
+                  emptyMessage="No Interpol Red Notices found for this name"
+                  renderItem={(item: any) => (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-zinc-200">
+                          {item.forename} {item.name}
+                        </span>
+                        <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-400 border-red-500/20">
+                          Red Notice
+                        </Badge>
+                      </div>
+                      {item.nationalities && (
+                        <p className="text-[10px] text-zinc-500">
+                          Nationality: {Array.isArray(item.nationalities) ? item.nationalities.join(", ") : item.nationalities}
+                        </p>
+                      )}
+                      {item.charge && <p className="text-[10px] text-zinc-400">{item.charge}</p>}
+                    </div>
+                  )}
+                />
+              ),
+            },
+            {
+              id: "fbi",
+              label: "FBI Most Wanted",
+              tier: 1,
+              authType: "none",
+              isLoading: fbiQuery.isLoading,
+              error: fbiQuery.error?.message || (fbiQuery.data as any)?.error || null,
+              data: fbiQuery.data,
+              render: (data: any) => (
+                <ResultCards
+                  items={data.results || []}
+                  emptyMessage="No FBI Wanted entries found for this name"
+                  renderItem={(item: any) => (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-zinc-200">{item.title}</span>
+                        <Badge variant="outline" className="text-[10px] bg-orange-500/10 text-orange-400 border-orange-500/20">
+                          FBI Wanted
+                        </Badge>
+                      </div>
+                      {item.subjects && (
+                        <p className="text-[10px] text-zinc-500">{item.subjects.join(", ")}</p>
+                      )}
+                      {item.description && (
+                        <p className="text-[10px] text-zinc-400 line-clamp-2">{item.description}</p>
+                      )}
+                    </div>
+                  )}
+                />
+              ),
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }

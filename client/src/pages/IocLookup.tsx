@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import PublicApiPanel, { KvTable, ResultCards } from "@/components/PublicApiPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -99,6 +100,9 @@ export default function IocLookup() {
           </Button>
         </div>
       </div>
+
+      {/* Public API Enrichment */}
+      <IocApiPanel indicator={indicator} indicatorType={indicatorType} enabled={!!currentResult} />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
@@ -418,5 +422,88 @@ export default function IocLookup() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+
+/* ─── Public API Enrichment Sub-Panel ───────────────────────────────────── */
+function IocApiPanel({ indicator, indicatorType, enabled }: { indicator: string; indicatorType: string; enabled: boolean }) {
+  const isIp = indicatorType === "ip" && enabled && !!indicator.trim();
+  const isDomain = (indicatorType === "domain" || indicatorType === "url") && enabled && !!indicator.trim();
+  const isEmail = indicatorType === "email" && enabled && !!indicator.trim();
+
+  const phishQ = trpc.publicApis.lookupPhishStats.useQuery({ indicator: indicator.trim() }, { enabled: isDomain });
+  const pulsediveQ = trpc.publicApis.lookupPulsedive.useQuery({ indicator: indicator.trim() }, { enabled: enabled && !!indicator.trim() });
+  const ip2proxyQ = trpc.publicApis.lookupIp2Proxy.useQuery({ ip: indicator.trim() }, { enabled: isIp });
+  const ipGeoQ = trpc.publicApis.lookupIpGeo.useQuery({ ip: indicator.trim() }, { enabled: isIp });
+  const emailRepQ = trpc.publicApis.lookupEmailRep.useQuery({ email: indicator.trim() }, { enabled: isEmail });
+  const disposableQ = trpc.publicApis.checkDisposableEmail.useQuery({ email: indicator.trim() }, { enabled: isEmail });
+
+  if (!enabled) return null;
+
+  const sources = [];
+
+  if (isIp) {
+    sources.push(
+      {
+        id: "ipgeo", label: "IP Geolocation", tier: 1 as const, authType: "none" as const,
+        isLoading: ipGeoQ.isLoading, error: ipGeoQ.error?.message || null, data: ipGeoQ.data,
+        render: (d: any) => <KvTable data={d} keys={["ip", "city", "region", "country_name", "org", "asn", "timezone"]} />,
+      },
+      {
+        id: "ip2proxy", label: "VPN/Proxy Detection", tier: 3 as const, authType: "apiKey" as const,
+        isLoading: ip2proxyQ.isLoading, error: ip2proxyQ.error?.message || null, data: ip2proxyQ.data,
+        render: (d: any) => <KvTable data={d} />,
+      },
+    );
+  }
+
+  if (isDomain) {
+    sources.push({
+      id: "phishstats", label: "PhishStats", tier: 1 as const, authType: "none" as const,
+      isLoading: phishQ.isLoading, error: phishQ.error?.message || null, data: phishQ.data,
+      render: (d: any) => (
+        <ResultCards
+          items={d.results || []}
+          emptyMessage="No phishing records found"
+          renderItem={(item: any) => (
+            <div className="text-xs space-y-0.5">
+              <span className="text-zinc-200 font-medium">{item.url}</span>
+              {item.score !== undefined && <span className="text-zinc-500 ml-2">Score: {item.score}</span>}
+            </div>
+          )}
+        />
+      ),
+    });
+  }
+
+  if (isEmail) {
+    sources.push(
+      {
+        id: "emailrep", label: "Email Reputation", tier: 1 as const, authType: "none" as const,
+        isLoading: emailRepQ.isLoading, error: emailRepQ.error?.message || null, data: emailRepQ.data,
+        render: (d: any) => <KvTable data={d} keys={["email", "reputation", "suspicious", "references", "details"]} />,
+      },
+      {
+        id: "disposable", label: "Disposable Check", tier: 1 as const, authType: "none" as const,
+        isLoading: disposableQ.isLoading, error: disposableQ.error?.message || null, data: disposableQ.data,
+        render: (d: any) => <KvTable data={d} />,
+      },
+    );
+  }
+
+  sources.push({
+    id: "pulsedive", label: "Pulsedive", tier: 2 as const, authType: "apiKey" as const,
+    isLoading: pulsediveQ.isLoading, error: pulsediveQ.error?.message || null, data: pulsediveQ.data,
+    render: (d: any) => <KvTable data={d} />,
+  });
+
+  return (
+    <PublicApiPanel
+      title="Public API Enrichment"
+      description="Additional threat intelligence from free and premium API sources"
+      sources={sources}
+      defaultExpanded={true}
+    />
   );
 }

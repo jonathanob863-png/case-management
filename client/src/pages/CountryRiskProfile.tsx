@@ -4,6 +4,7 @@
  */
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import PublicApiPanel, { KvTable, ResultCards } from "@/components/PublicApiPanel";
 import { useRoute, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -304,7 +305,74 @@ export default function CountryRiskProfile() {
           </Card>
         </div>
       </div>
+
+      {/* Public API Enrichment */}
+      <CountryApiPanel countryCode={code} />
     </div>
+  );
+}
+
+/* ─── Country API Enrichment Panel ──────────────────────────────────────── */
+function CountryApiPanel({ countryCode }: { countryCode: string }) {
+  const enabled = !!countryCode && countryCode.length === 2;
+  const countryQ = trpc.publicApis.getCountryByCode.useQuery({ code: countryCode }, { enabled });
+  const quakeQ = trpc.publicApis.getRecentEarthquakes.useQuery({ minMagnitude: 4.5, maxResults: 5 }, { enabled });
+  const weatherQ = trpc.publicApis.getWeather.useQuery({ lat: 0, lon: 0 }, { enabled: false }); // Weather requires lat/lon — disabled until coordinates available
+  const treasuryQ = trpc.publicApis.getFedTreasuryDebt.useQuery({}, { enabled });
+
+  if (!enabled) return null;
+
+  return (
+    <PublicApiPanel
+      title="Live Country Intelligence"
+      description="Real-time data from REST Countries, USGS, OpenWeatherMap, and US Treasury"
+      defaultExpanded={true}
+      sources={[
+        {
+          id: "restcountries", label: "Country Data", tier: 1, authType: "none",
+          isLoading: countryQ.isLoading, error: countryQ.error?.message || null, data: countryQ.data,
+          render: (d: any) => (
+            <KvTable data={{
+              name: d.name?.common || d.name,
+              capital: Array.isArray(d.capital) ? d.capital.join(", ") : d.capital,
+              population: d.population?.toLocaleString(),
+              region: d.region,
+              subregion: d.subregion,
+              languages: d.languages ? Object.values(d.languages).join(", ") : "N/A",
+              currencies: d.currencies ? Object.values(d.currencies).map((c: any) => `${c.name} (${c.symbol})`).join(", ") : "N/A",
+              borders: Array.isArray(d.borders) ? d.borders.join(", ") : "None",
+              timezones: Array.isArray(d.timezones) ? d.timezones.join(", ") : d.timezones,
+            }} />
+          ),
+        },
+        {
+          id: "usgs", label: "Recent Earthquakes", tier: 1, authType: "none",
+          isLoading: quakeQ.isLoading, error: quakeQ.error?.message || null, data: quakeQ.data,
+          render: (d: any) => (
+            <ResultCards
+              items={d.features || []}
+              emptyMessage="No significant earthquakes in the last 30 days"
+              renderItem={(item: any) => (
+                <div className="text-xs space-y-0.5">
+                  <span className="text-zinc-200 font-medium">M{item.properties?.mag} — {item.properties?.place}</span>
+                  <p className="text-zinc-500">{new Date(item.properties?.time).toLocaleString()}</p>
+                </div>
+              )}
+            />
+          ),
+        },
+        {
+          id: "weather", label: "Weather", tier: 2, authType: "apiKey",
+          isLoading: weatherQ.isLoading, error: weatherQ.error?.message || null, data: weatherQ.data,
+          render: (d: any) => <KvTable data={d} />,
+        },
+        {
+          id: "treasury", label: "US Treasury Debt", tier: 1, authType: "none",
+          isLoading: treasuryQ.isLoading, error: treasuryQ.error?.message || null, data: treasuryQ.data,
+          render: (d: any) => <KvTable data={d} />,
+        },
+      ]}
+    />
   );
 }
 

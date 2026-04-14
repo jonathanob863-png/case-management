@@ -199,4 +199,29 @@ export const publicApisRouter = router({
   getLinkPreview: protectedProcedure
     .input(z.object({ url: z.string().url().max(2000) }))
     .mutation(async ({ input }) => getLinkPreview(input.url)),
+
+  // ─── Dashboard & Health ─────────────────────────────────────────────────
+  getRegistry: protectedProcedure.query(() => {
+    return PUBLIC_API_REGISTRY.map(api => ({
+      ...api,
+      configured: api.envVar ? !!process.env[api.envVar] : true,
+    }));
+  }),
+  healthCheck: protectedProcedure
+    .input(z.object({ apiId: z.string() }))
+    .mutation(async ({ input }) => {
+      const api = PUBLIC_API_REGISTRY.find(a => a.id === input.apiId);
+      if (!api) return { ok: false, error: "API not found in registry", unconfigured: false };
+      if (api.envVar && !process.env[api.envVar]) {
+        return { ok: false, error: `Missing env var: ${api.envVar}`, unconfigured: true };
+      }
+      try {
+        const resp = await fetch(api.baseUrl, { method: "HEAD", signal: AbortSignal.timeout(5000) }).catch(() =>
+          fetch(api.baseUrl, { method: "GET", signal: AbortSignal.timeout(5000) })
+        );
+        return { ok: resp.status < 500, error: resp.status >= 500 ? `HTTP ${resp.status}` : undefined, unconfigured: false };
+      } catch (err: any) {
+        return { ok: false, error: err.message || "Connection failed", unconfigured: false };
+      }
+    }),
 });

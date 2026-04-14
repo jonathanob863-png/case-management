@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
+import PublicApiPanel, { KvTable, ResultCards } from "@/components/PublicApiPanel";
 import { toast } from "sonner";
 import {
   Shield, FileText, IdCard, MapPin, Share2, Newspaper,
@@ -898,6 +899,7 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
                 <SearchButton label="WHOIS" url="https://who.is" />
                 {(profile.piiEmails ?? "").trim() && <PiiLaunchButton label="🔓 Breach Search (Email)" searches={EMAIL_SEARCHES} value={profile.piiEmails ?? ""} />}
               </div>
+              <CyberRiskApiPanel email={(profile.piiEmails ?? "").split(/[,;\n]/)[0]?.trim()} domain={(profile.subjectName ?? "").toLowerCase().replace(/\s+/g, "")} />
               <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mb-1"><Bot size={11} /> Cyber Risk Findings (Router info, breaches, network analysis)</label>
               <SectionEditor label="" value={profile.cyberNotes ?? ""} onChange={(v) => update("cyberNotes", v)} placeholder="Document router information (WiGLE), data breaches, exposed credentials..." rows={5} context="cyber risk findings" archiveConfig={profile.id ? { module: "online_risk_profile", recordId: profile.id, sectionKey: "cyberNotes" } : undefined} />
             </Section>
@@ -996,4 +998,60 @@ export default function OnlineRiskProfile() {
     return <ProfileEditor profile={activeProfile} onBack={() => setActiveProfile(null)} />;
   }
   return <ProfileDashboard onOpen={setActiveProfile} />;
+}
+
+
+/* ─── Cyber Risk API Panel ──────────────────────────────────────────────────── */
+function CyberRiskApiPanel({ email, domain }: { email: string; domain: string }) {
+  const hasEmail = !!email && email.includes("@");
+  const hasDomain = !!domain;
+
+  const hibpQ = trpc.publicApis.checkHibpBreaches.useQuery({ email }, { enabled: hasEmail });
+  const secTrailsQ = trpc.publicApis.getSecurityTrailsDns.useQuery({ domain }, { enabled: hasDomain });
+  const intelXQ = trpc.publicApis.searchIntelligenceX.useQuery({ query: email || domain }, { enabled: hasEmail || hasDomain });
+
+  if (!hasEmail && !hasDomain) return null;
+
+  const sources = [];
+  if (hasEmail) {
+    sources.push({
+      id: "hibp", label: "HaveIBeenPwned", tier: 2 as const, authType: "apiKey" as const,
+      isLoading: hibpQ.isLoading, error: hibpQ.error?.message || null, data: hibpQ.data,
+      render: (d: any) => (
+        <ResultCards
+          items={Array.isArray(d) ? d : d.breaches || []}
+          emptyMessage="No breaches found for this email"
+          renderItem={(item: any) => (
+            <div className="text-xs space-y-0.5">
+              <span className="text-zinc-200 font-medium">{item.Name || item.name}</span>
+              <p className="text-zinc-500">{item.BreachDate || item.breachDate} — {item.DataClasses?.join(", ") || "N/A"}</p>
+            </div>
+          )}
+        />
+      ),
+    });
+  }
+  if (hasDomain) {
+    sources.push({
+      id: "securitytrails", label: "SecurityTrails", tier: 2 as const, authType: "apiKey" as const,
+      isLoading: secTrailsQ.isLoading, error: secTrailsQ.error?.message || null, data: secTrailsQ.data,
+      render: (d: any) => <KvTable data={d} />,
+    });
+  }
+  sources.push({
+    id: "intelx", label: "Intelligence X", tier: 3 as const, authType: "apiKey" as const,
+    isLoading: intelXQ.isLoading, error: intelXQ.error?.message || null, data: intelXQ.data,
+    render: (d: any) => <KvTable data={d} />,
+  });
+
+  return (
+    <div className="mb-3">
+      <PublicApiPanel
+        title="Live Cyber Risk Intelligence"
+        description="Breach checks, DNS history, and darknet exposure"
+        sources={sources}
+        defaultExpanded={false}
+      />
+    </div>
+  );
 }

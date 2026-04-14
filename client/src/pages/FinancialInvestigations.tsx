@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { useRegions } from "@/hooks/useRegions";
+import PublicApiPanel, { KvTable, ResultCards } from "@/components/PublicApiPanel";
 import { useLocation } from "wouter";
 import { CsvImportModal } from "@/components/CsvImportModal";
 import { trpc } from "@/lib/trpc";
@@ -51,6 +52,7 @@ const TABS = [
   { id: "reg",     label: "Regulatory Frameworks", icon: Scale },
   { id: "peplist", label: "PEP List",              icon: Flag },
   { id: "audit",   label: "Audit Trail",           icon: ClipboardList },
+  { id: "osint",   label: "OSINT Sources",          icon: Globe },
 ];
 
 // ─── Due Diligence Tab ───────────────────────────────────────────────────────
@@ -1544,8 +1546,188 @@ export default function FinancialInvestigations() {
           {activeTab === "reg"     && <RegulatoryFrameworksTab />}
           {activeTab === "peplist" && <PEPListTab />}
           {activeTab === "audit"   && <AuditTrailTab />}
+          {activeTab === "osint"   && <OsintSourcesTab />}
         </div>
       </div>
 
+  );
+}
+
+
+/* ─── OSINT Sources Tab ─────────────────────────────────────────────────────── */
+function OsintSourcesTab() {
+  const [companySearch, setCompanySearch] = useState("");
+  const [binSearch, setBinSearch] = useState("");
+  const [btcSearch, setBtcSearch] = useState("");
+  const [ethSearch, setEthSearch] = useState("");
+  const [searchEnabled, setSearchEnabled] = useState({ company: false, bin: false, btc: false, eth: false });
+
+  const openCorpQ = trpc.publicApis.searchOpenCorporates.useQuery(
+    { query: companySearch }, { enabled: searchEnabled.company && !!companySearch }
+  );
+  const secQ = trpc.publicApis.getEdgarFilings.useQuery(
+    { cik: companySearch }, { enabled: searchEnabled.company && !!companySearch }
+  );
+  const binQ = trpc.publicApis.lookupBin.useQuery(
+    { bin: binSearch }, { enabled: searchEnabled.bin && !!binSearch }
+  );
+  const btcQ = trpc.publicApis.lookupBitcoinAddress.useQuery(
+    { address: btcSearch }, { enabled: searchEnabled.btc && !!btcSearch }
+  );
+  const ethQ = trpc.publicApis.getEthBalance.useQuery(
+    { address: ethSearch }, { enabled: searchEnabled.eth && !!ethSearch }
+  );
+
+  return (
+    <div className="p-6 space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold text-foreground mb-1">OSINT Data Sources</h2>
+        <p className="text-sm text-muted-foreground">Query free and premium public APIs for corporate, financial, and crypto intelligence.</p>
+      </div>
+
+      {/* Company Search */}
+      <div className="space-y-2">
+        <label className="text-xs font-medium text-muted-foreground">Company / Entity Search</label>
+        <div className="flex gap-2">
+          <input
+            value={companySearch}
+            onChange={(e) => { setCompanySearch(e.target.value); setSearchEnabled(s => ({ ...s, company: false })); }}
+            onKeyDown={(e) => e.key === "Enter" && setSearchEnabled(s => ({ ...s, company: true }))}
+            placeholder="Search OpenCorporates & SEC EDGAR..."
+            className="flex-1 h-9 px-3 text-sm rounded-md border border-white/10 bg-muted/30 text-foreground placeholder:text-muted-foreground"
+          />
+          <Button size="sm" onClick={() => setSearchEnabled(s => ({ ...s, company: true }))}>
+            <Search size={14} className="mr-1" /> Search
+          </Button>
+        </div>
+        {searchEnabled.company && (
+          <PublicApiPanel
+            title="Corporate Registry Results"
+            defaultExpanded={true}
+            sources={[
+              {
+                id: "opencorp", label: "OpenCorporates", tier: 2, authType: "apiKey",
+                isLoading: openCorpQ.isLoading, error: openCorpQ.error?.message || null, data: openCorpQ.data,
+                render: (d: any) => (
+                  <ResultCards
+                    items={d.results?.companies || []}
+                    emptyMessage="No companies found"
+                    renderItem={(item: any) => (
+                      <div className="text-xs space-y-0.5">
+                        <span className="text-zinc-200 font-medium">{item.company?.name}</span>
+                        <p className="text-zinc-500">{item.company?.jurisdiction_code} — {item.company?.company_number}</p>
+                        {item.company?.current_status && <p className="text-zinc-400">Status: {item.company.current_status}</p>}
+                      </div>
+                    )}
+                  />
+                ),
+              },
+              {
+                id: "sec", label: "SEC EDGAR", tier: 1, authType: "none",
+                isLoading: secQ.isLoading, error: secQ.error?.message || null, data: secQ.data,
+                render: (d: any) => (
+                  <ResultCards
+                    items={d.filings || []}
+                    emptyMessage="No SEC filings found"
+                    renderItem={(item: any) => (
+                      <div className="text-xs space-y-0.5">
+                        <span className="text-zinc-200 font-medium">{item.companyName || item.entityName}</span>
+                        <p className="text-zinc-500">CIK: {item.CIK || item.cik} — {item.form || item.type}</p>
+                      </div>
+                    )}
+                  />
+                ),
+              },
+            ]}
+          />
+        )}
+      </div>
+
+      {/* BIN Lookup */}
+      <div className="space-y-2">
+        <label className="text-xs font-medium text-muted-foreground">Card BIN / IIN Lookup</label>
+        <div className="flex gap-2">
+          <input
+            value={binSearch}
+            onChange={(e) => { setBinSearch(e.target.value); setSearchEnabled(s => ({ ...s, bin: false })); }}
+            onKeyDown={(e) => e.key === "Enter" && setSearchEnabled(s => ({ ...s, bin: true }))}
+            placeholder="Enter first 6-8 digits of card number..."
+            className="flex-1 h-9 px-3 text-sm rounded-md border border-white/10 bg-muted/30 text-foreground placeholder:text-muted-foreground"
+          />
+          <Button size="sm" onClick={() => setSearchEnabled(s => ({ ...s, bin: true }))}>
+            <Search size={14} className="mr-1" /> Lookup
+          </Button>
+        </div>
+        {searchEnabled.bin && binQ.data && (
+          <PublicApiPanel
+            title="BIN Lookup Result"
+            defaultExpanded={true}
+            sources={[{
+              id: "binlist", label: "Binlist", tier: 1, authType: "none",
+              isLoading: binQ.isLoading, error: binQ.error?.message || null, data: binQ.data,
+              render: (d: any) => <KvTable data={d} />,
+            }]}
+          />
+        )}
+      </div>
+
+      {/* Crypto Lookups */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-muted-foreground">Bitcoin Address Lookup</label>
+          <div className="flex gap-2">
+            <input
+              value={btcSearch}
+              onChange={(e) => { setBtcSearch(e.target.value); setSearchEnabled(s => ({ ...s, btc: false })); }}
+              onKeyDown={(e) => e.key === "Enter" && setSearchEnabled(s => ({ ...s, btc: true }))}
+              placeholder="BTC address..."
+              className="flex-1 h-9 px-3 text-sm rounded-md border border-white/10 bg-muted/30 text-foreground placeholder:text-muted-foreground"
+            />
+            <Button size="sm" onClick={() => setSearchEnabled(s => ({ ...s, btc: true }))}>Lookup</Button>
+          </div>
+          {searchEnabled.btc && btcQ.data && (
+            <PublicApiPanel
+              title="Bitcoin Intelligence"
+              defaultExpanded={true}
+              sources={[{
+                id: "blockchain", label: "Blockchain.com", tier: 1, authType: "none",
+                isLoading: btcQ.isLoading, error: btcQ.error?.message || null, data: btcQ.data,
+                render: (d: any) => <KvTable data={{
+                  address: d.address,
+                  total_received: `${(d.total_received / 1e8).toFixed(8)} BTC`,
+                  total_sent: `${(d.total_sent / 1e8).toFixed(8)} BTC`,
+                  final_balance: `${(d.final_balance / 1e8).toFixed(8)} BTC`,
+                  n_tx: d.n_tx,
+                }} />,
+              }]}
+            />
+          )}
+        </div>
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-muted-foreground">Ethereum Address Lookup</label>
+          <div className="flex gap-2">
+            <input
+              value={ethSearch}
+              onChange={(e) => { setEthSearch(e.target.value); setSearchEnabled(s => ({ ...s, eth: false })); }}
+              onKeyDown={(e) => e.key === "Enter" && setSearchEnabled(s => ({ ...s, eth: true }))}
+              placeholder="ETH address..."
+              className="flex-1 h-9 px-3 text-sm rounded-md border border-white/10 bg-muted/30 text-foreground placeholder:text-muted-foreground"
+            />
+            <Button size="sm" onClick={() => setSearchEnabled(s => ({ ...s, eth: true }))}>Lookup</Button>
+          </div>
+          {searchEnabled.eth && ethQ.data && (
+            <PublicApiPanel
+              title="Ethereum Intelligence"
+              defaultExpanded={true}
+              sources={[{
+                id: "etherscan", label: "Etherscan", tier: 2, authType: "apiKey",
+                isLoading: ethQ.isLoading, error: ethQ.error?.message || null, data: ethQ.data,
+                render: (d: any) => <KvTable data={d} />,
+              }]}
+            />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
