@@ -6,6 +6,7 @@
  */
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
+import { cachedApiCall, getCacheStats, invalidateCache, getRateLimitRemaining } from "../services/apiCache";
 import {
   searchInterpolRedNotices,
   searchFbiWanted,
@@ -56,103 +57,103 @@ export const publicApisRouter = router({
   // ─── Sanctions & Law Enforcement ────────────────────────────────────────
   searchInterpol: protectedProcedure
     .input(z.object({ name: z.string().min(1).max(200) }))
-    .mutation(async ({ input }) => searchInterpolRedNotices(input.name)),
+    .mutation(async ({ input }) => cachedApiCall("interpol", { name: input.name }, () => searchInterpolRedNotices(input.name))),
 
   searchFbi: protectedProcedure
     .input(z.object({ query: z.string().min(1).max(200) }))
-    .mutation(async ({ input }) => searchFbiWanted(input.query)),
+    .mutation(async ({ input }) => cachedApiCall("fbi", { q: input.query }, () => searchFbiWanted(input.query))),
 
   getUkCrimes: protectedProcedure
     .input(z.object({ lat: z.number(), lng: z.number(), date: z.string().optional() }))
-    .mutation(async ({ input }) => getUkCrimes(input.lat, input.lng, input.date)),
+    .mutation(async ({ input }) => cachedApiCall("ukPolice", { lat: input.lat, lng: input.lng, date: input.date }, () => getUkCrimes(input.lat, input.lng, input.date))),
 
   // ─── Corporate & Financial ──────────────────────────────────────────────
   searchOpenCorporates: protectedProcedure
     .input(z.object({ query: z.string().min(1).max(200), jurisdictionCode: z.string().optional() }))
-    .mutation(async ({ input }) => searchOpenCorporates(input.query, input.jurisdictionCode)),
+    .mutation(async ({ input }) => cachedApiCall("openCorporates", { q: input.query, j: input.jurisdictionCode }, () => searchOpenCorporates(input.query, input.jurisdictionCode))),
 
   getEdgarFilings: protectedProcedure
     .input(z.object({ cik: z.string().min(1).max(20), formType: z.string().optional() }))
-    .mutation(async ({ input }) => getEdgarFilings(input.cik, input.formType)),
+    .mutation(async ({ input }) => cachedApiCall("secEdgar", { cik: input.cik, ft: input.formType }, () => getEdgarFilings(input.cik, input.formType))),
 
   getClearbitLogo: protectedProcedure
     .input(z.object({ domain: z.string().min(1).max(200), size: z.number().optional() }))
     .query(({ input }) => ({ url: getClearbitLogoUrl(input.domain, input.size) })),
 
   getFedTreasuryDebt: protectedProcedure
-    .query(async () => getFedTreasuryDebt()),
+    .query(async () => cachedApiCall("fedTreasury", {}, () => getFedTreasuryDebt())),
 
   // ─── Crypto Investigation ───────────────────────────────────────────────
   lookupBitcoinAddress: protectedProcedure
     .input(z.object({ address: z.string().min(1).max(100) }))
-    .mutation(async ({ input }) => lookupBitcoinAddress(input.address)),
+    .mutation(async ({ input }) => cachedApiCall("blockchain", { addr: input.address }, () => lookupBitcoinAddress(input.address))),
 
   getEthBalance: protectedProcedure
     .input(z.object({ address: z.string().min(1).max(100) }))
-    .mutation(async ({ input }) => getEthBalance(input.address)),
+    .mutation(async ({ input }) => cachedApiCall("etherscan", { addr: input.address, t: "bal" }, () => getEthBalance(input.address))),
 
   getEthTransactions: protectedProcedure
     .input(z.object({ address: z.string().min(1).max(100), page: z.number().optional() }))
-    .mutation(async ({ input }) => getEthTransactions(input.address, input.page)),
+    .mutation(async ({ input }) => cachedApiCall("etherscan", { addr: input.address, p: input.page, t: "tx" }, () => getEthTransactions(input.address, input.page))),
 
   lookupBin: protectedProcedure
     .input(z.object({ bin: z.string().min(6).max(8) }))
-    .mutation(async ({ input }) => lookupBin(input.bin)),
+    .mutation(async ({ input }) => cachedApiCall("binLookup", { bin: input.bin }, () => lookupBin(input.bin))),
 
   // ─── Threat Intelligence ────────────────────────────────────────────────
   lookupPhishStats: protectedProcedure
     .input(z.object({ indicator: z.string().min(1).max(500) }))
-    .mutation(async ({ input }) => lookupPhishStats(input.indicator)),
+    .mutation(async ({ input }) => cachedApiCall("phishStats", { i: input.indicator }, () => lookupPhishStats(input.indicator))),
 
   lookupPulsedive: protectedProcedure
     .input(z.object({ indicator: z.string().min(1).max(500) }))
-    .mutation(async ({ input }) => lookupPulsedive(input.indicator)),
+    .mutation(async ({ input }) => cachedApiCall("pulsedive", { i: input.indicator }, () => lookupPulsedive(input.indicator))),
 
   getSecurityTrailsDns: protectedProcedure
     .input(z.object({ domain: z.string().min(1).max(200) }))
-    .mutation(async ({ input }) => getSecurityTrailsDns(input.domain)),
+    .mutation(async ({ input }) => cachedApiCall("securityTrails", { d: input.domain }, () => getSecurityTrailsDns(input.domain))),
 
   searchIntelligenceX: protectedProcedure
     .input(z.object({ query: z.string().min(1).max(500) }))
-    .mutation(async ({ input }) => searchIntelligenceX(input.query)),
+    .mutation(async ({ input }) => cachedApiCall("intelligenceX", { q: input.query }, () => searchIntelligenceX(input.query))),
 
   searchCensys: protectedProcedure
     .input(z.object({ query: z.string().min(1).max(500) }))
-    .mutation(async ({ input }) => searchCensys(input.query)),
+    .mutation(async ({ input }) => cachedApiCall("censys", { q: input.query }, () => searchCensys(input.query))),
 
   lookupIp2Proxy: protectedProcedure
     .input(z.object({ ip: z.string().min(1).max(50) }))
-    .mutation(async ({ input }) => lookupIp2Proxy(input.ip)),
+    .mutation(async ({ input }) => cachedApiCall("ip2proxy", { ip: input.ip }, () => lookupIp2Proxy(input.ip))),
 
   checkHibpBreaches: protectedProcedure
     .input(z.object({ email: z.string().email().max(200) }))
-    .mutation(async ({ input }) => checkHibpBreaches(input.email)),
+    .mutation(async ({ input }) => cachedApiCall("hibp", { e: input.email }, () => checkHibpBreaches(input.email))),
 
   // ─── News & Media ──────────────────────────────────────────────────────
   searchGNews: protectedProcedure
     .input(z.object({ query: z.string().min(1).max(200), lang: z.string().optional(), country: z.string().optional() }))
-    .mutation(async ({ input }) => searchGNews(input.query, input.lang, input.country)),
+    .mutation(async ({ input }) => cachedApiCall("gnews", { q: input.query, l: input.lang, c: input.country }, () => searchGNews(input.query, input.lang, input.country))),
 
   searchNewsData: protectedProcedure
     .input(z.object({ query: z.string().min(1).max(200), lang: z.string().optional() }))
-    .mutation(async ({ input }) => searchNewsData(input.query, input.lang)),
+    .mutation(async ({ input }) => cachedApiCall("newsdata", { q: input.query, l: input.lang }, () => searchNewsData(input.query, input.lang))),
 
   searchGuardian: protectedProcedure
     .input(z.object({ query: z.string().min(1).max(200), section: z.string().optional() }))
-    .mutation(async ({ input }) => searchGuardian(input.query, input.section)),
+    .mutation(async ({ input }) => cachedApiCall("guardian", { q: input.query, s: input.section }, () => searchGuardian(input.query, input.section))),
 
   // ─── Geolocation & Risk ─────────────────────────────────────────────────
   getCountryByCode: protectedProcedure
     .input(z.object({ code: z.string().min(2).max(3) }))
-    .query(async ({ input }) => getCountryByCode(input.code)),
+    .query(async ({ input }) => cachedApiCall("restCountries", { c: input.code }, () => getCountryByCode(input.code))),
 
   searchCountries: protectedProcedure
     .input(z.object({ name: z.string().min(1).max(100) }))
-    .mutation(async ({ input }) => searchCountries(input.name)),
+    .mutation(async ({ input }) => cachedApiCall("restCountries", { n: input.name }, () => searchCountries(input.name))),
 
   lookupIpGeo: protectedProcedure
     .input(z.object({ ip: z.string().min(1).max(50) }))
-    .mutation(async ({ input }) => lookupIpGeo(input.ip)),
+    .mutation(async ({ input }) => cachedApiCall("ipGeo", { ip: input.ip }, () => lookupIpGeo(input.ip))),
 
   getRecentEarthquakes: protectedProcedure
     .input(z.object({
@@ -160,45 +161,45 @@ export const publicApisRouter = router({
       maxResults: z.number().optional(),
       days: z.number().optional(),
     }).optional())
-    .query(async ({ input }) => getRecentEarthquakes(input ?? undefined)),
+    .query(async ({ input }) => cachedApiCall("earthquakes", { m: input?.minMagnitude, r: input?.maxResults, d: input?.days }, () => getRecentEarthquakes(input ?? undefined))),
 
   getWeather: protectedProcedure
     .input(z.object({ lat: z.number(), lon: z.number() }))
-    .mutation(async ({ input }) => getWeather(input.lat, input.lon)),
+    .mutation(async ({ input }) => cachedApiCall("weather", { lat: input.lat, lon: input.lon }, () => getWeather(input.lat, input.lon))),
 
   getAirQuality: protectedProcedure
     .input(z.object({ lat: z.number(), lon: z.number() }))
-    .mutation(async ({ input }) => getAirQuality(input.lat, input.lon)),
+    .mutation(async ({ input }) => cachedApiCall("airQuality", { lat: input.lat, lon: input.lon }, () => getAirQuality(input.lat, input.lon))),
 
   // ─── Validation ─────────────────────────────────────────────────────────
   lookupEmailRep: protectedProcedure
     .input(z.object({ email: z.string().email().max(200) }))
-    .mutation(async ({ input }) => lookupEmailRep(input.email)),
+    .mutation(async ({ input }) => cachedApiCall("emailRep", { e: input.email }, () => lookupEmailRep(input.email))),
 
   checkDisposableEmail: protectedProcedure
     .input(z.object({ email: z.string().max(200) }))
-    .mutation(async ({ input }) => checkDisposableEmail(input.email)),
+    .mutation(async ({ input }) => cachedApiCall("disposableEmail", { e: input.email }, () => checkDisposableEmail(input.email))),
 
   validatePhone: protectedProcedure
     .input(z.object({ phone: z.string().min(5).max(20) }))
-    .mutation(async ({ input }) => validatePhone(input.phone)),
+    .mutation(async ({ input }) => cachedApiCall("phoneValidation", { p: input.phone }, () => validatePhone(input.phone))),
 
   validatePhoneNumverify: protectedProcedure
     .input(z.object({ phone: z.string().min(5).max(20) }))
-    .mutation(async ({ input }) => validatePhoneNumverify(input.phone)),
+    .mutation(async ({ input }) => cachedApiCall("phoneValidation", { p: input.phone, s: "numverify" }, () => validatePhoneNumverify(input.phone))),
 
   // ─── Utility ────────────────────────────────────────────────────────────
   getPublicHolidays: protectedProcedure
     .input(z.object({ country: z.string().min(2).max(3), year: z.number() }))
-    .query(async ({ input }) => getPublicHolidays(input.country, input.year)),
+    .query(async ({ input }) => cachedApiCall("holidays", { c: input.country, y: input.year }, () => getPublicHolidays(input.country, input.year))),
 
   translateText: protectedProcedure
     .input(z.object({ text: z.string().min(1).max(5000), sourceLang: z.string(), targetLang: z.string() }))
-    .mutation(async ({ input }) => translateText(input.text, input.sourceLang, input.targetLang)),
+    .mutation(async ({ input }) => cachedApiCall("libreTranslate", { t: input.text, s: input.sourceLang, tl: input.targetLang }, () => translateText(input.text, input.sourceLang, input.targetLang))),
 
   getLinkPreview: protectedProcedure
     .input(z.object({ url: z.string().url().max(2000) }))
-    .mutation(async ({ input }) => getLinkPreview(input.url)),
+    .mutation(async ({ input }) => cachedApiCall("linkPreview", { u: input.url }, () => getLinkPreview(input.url))),
 
   // ─── Dashboard & Health ─────────────────────────────────────────────────
   getRegistry: protectedProcedure.query(() => {
@@ -207,6 +208,20 @@ export const publicApisRouter = router({
       configured: api.envVar ? !!process.env[api.envVar] : true,
     }));
   }),
+  // ─── Cache Management ───────────────────────────────────────────────
+  getCacheStats: protectedProcedure.query(() => getCacheStats()),
+
+  invalidateCache: protectedProcedure
+    .input(z.object({ apiName: z.string().optional() }))
+    .mutation(({ input }) => {
+      const count = invalidateCache(input.apiName);
+      return { cleared: count };
+    }),
+
+  getRateLimitStatus: protectedProcedure
+    .input(z.object({ apiName: z.string() }))
+    .query(({ input }) => getRateLimitRemaining(input.apiName)),
+
   healthCheck: protectedProcedure
     .input(z.object({ apiId: z.string() }))
     .mutation(async ({ input }) => {

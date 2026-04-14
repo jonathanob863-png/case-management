@@ -128,6 +128,7 @@ export default function IntelHub() {
   const nonClusteredMarkersRef = useRef<google.maps.Marker[]>([]);
   const heatmapRef = useRef<google.maps.visualization.HeatmapLayer | null>(null);
   const [showHeatmap, setShowHeatmap] = useState(false);
+  const [showNewsPanel, setShowNewsPanel] = useState(false);
 
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>(() =>
     Object.fromEntries(LAYERS.map(l => [l.key, l.defaultOn])) as Record<LayerKey, boolean>
@@ -797,6 +798,16 @@ export default function IntelHub() {
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
+          <button
+            onClick={() => setShowNewsPanel(p => !p)}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono border transition-colors ${
+              showNewsPanel
+                ? "bg-emerald-600/30 border-emerald-500/50 text-emerald-300"
+                : "bg-card border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Globe className="w-3 h-3" /> News Search
+          </button>
         </div>
       </div>
 
@@ -988,9 +999,24 @@ export default function IntelHub() {
               {selected.type === "uploaded" && <UploadedDetail item={selected.data} proximityKm={proximityKm} onProximityChange={setProximityKm} onFly={flyTo} />}
             </div>
           </div>
+         )}
+        {/* ── News Search Panel ── */}
+        {showNewsPanel && (
+          <div className="w-80 shrink-0 border-l border-border bg-background/95 flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+              <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5" /> News Search
+              </span>
+              <button onClick={() => setShowNewsPanel(false)} className="text-muted-foreground hover:text-foreground">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              <IntelNewsPanel />
+            </div>
+          </div>
         )}
       </div>
-
       {/* ── Bulk Upload Modal ── */}
       {uploadOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
@@ -1475,6 +1501,90 @@ function CountryDetail({ item }: { item: any }) {
         <DetailRow label="Last Updated" value={timeAgo(item.updatedAt)} />
       </div>
       {item.summary && <DetailRow label="Summary" value={item.summary} />}
+    </div>
+  );
+}
+
+
+/* ─── News Search Panel ───────────────────────────────────────────────────── */
+function IntelNewsPanel() {
+  const [query, setQuery] = useState("");
+  const [enabled, setEnabled] = useState(false);
+
+  const gnewsQ = trpc.publicApis.searchGNews.useQuery(
+    { query: query.trim() },
+    { enabled: enabled && !!query.trim() }
+  );
+  const guardianQ = trpc.publicApis.searchGuardian.useQuery(
+    { query: query.trim() },
+    { enabled: enabled && !!query.trim() }
+  );
+
+  const handleSearch = () => {
+    if (!query.trim()) return;
+    setEnabled(true);
+  };
+
+  const allArticles = [
+    ...(gnewsQ.data?.articles ?? []).map((a: any) => ({ ...a, source: "GNews" })),
+    ...(guardianQ.data?.results ?? []).map((a: any) => ({
+      title: a.webTitle ?? a.title,
+      url: a.webUrl ?? a.url,
+      publishedAt: a.webPublicationDate ?? a.publishedAt,
+      source: "Guardian",
+    })),
+  ].sort((a, b) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime());
+
+  return (
+    <div className="p-3 space-y-3">
+      <div className="flex gap-1.5">
+        <input
+          type="text"
+          placeholder="Search news..."
+          value={query}
+          onChange={(e) => { setQuery(e.target.value); setEnabled(false); }}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          className="flex-1 text-xs px-2.5 py-1.5 rounded bg-white/5 border border-white/10 text-foreground placeholder-slate-600 focus:outline-none focus:border-blue-500/50"
+        />
+        <button
+          onClick={handleSearch}
+          className="px-2.5 py-1.5 rounded text-xs font-mono bg-emerald-600 text-foreground hover:bg-emerald-700 transition-colors"
+        >
+          <Search className="w-3 h-3" />
+        </button>
+      </div>
+      {enabled && (gnewsQ.isLoading || guardianQ.isLoading) && (
+        <div className="text-center py-4 text-muted-foreground text-xs flex items-center justify-center gap-1.5">
+          <RefreshCw className="w-3 h-3 animate-spin" /> Searching news sources...
+        </div>
+      )}
+      {enabled && allArticles.length > 0 && (
+        <div className="space-y-1">
+          <div className="text-xs text-muted-foreground mb-1">{allArticles.length} results from GNews + Guardian</div>
+          {allArticles.slice(0, 30).map((article, i) => (
+            <a
+              key={i}
+              href={article.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block px-2.5 py-2 rounded hover:bg-white/5 transition-colors group"
+            >
+              <p className="text-xs text-foreground leading-snug line-clamp-2 group-hover:text-primary">{article.title}</p>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-xs font-mono text-emerald-500">{article.source}</span>
+                {article.publishedAt && (
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(article.publishedAt).toLocaleDateString()}
+                  </span>
+                )}
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+      {enabled && !gnewsQ.isLoading && !guardianQ.isLoading && allArticles.length === 0 && (
+        <div className="text-center py-4 text-muted-foreground text-xs">No articles found</div>
+      )}
     </div>
   );
 }

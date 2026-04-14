@@ -72,6 +72,10 @@ export default function ApiHealthDashboard() {
   // Fetch registry from server
   const registryQuery = trpc.publicApis.getRegistry.useQuery();
   const healthCheckMut = trpc.publicApis.healthCheck.useMutation();
+  const cacheStatsQ = trpc.publicApis.getCacheStats.useQuery(undefined, { refetchInterval: 15_000 });
+  const invalidateCacheMut = trpc.publicApis.invalidateCache.useMutation({
+    onSuccess: (r) => { toast.success(`Cleared ${r.cleared} cache entries`); cacheStatsQ.refetch(); },
+  });
 
   const registry: ApiEntry[] = registryQuery.data ?? [];
 
@@ -177,6 +181,47 @@ export default function ApiHealthDashboard() {
         <StatCard label="Errors" value={stats.errors} icon={XCircle} color="text-red-400" />
         <StatCard label="Unconfigured" value={stats.unconfigured} icon={AlertTriangle} color="text-zinc-500" />
       </div>
+
+      {/* Cache & Rate Limit Stats */}
+      {cacheStatsQ.data && (
+        <div className="bg-card/50 border border-border rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <Server className="h-4 w-4 text-cyan-400" /> Cache & Rate Limiting
+            </h3>
+            <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => invalidateCacheMut.mutate({})}>
+              <RefreshCw className="h-3 w-3" /> Clear Cache
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="bg-background/50 rounded-md p-2.5 text-center">
+              <div className="text-lg font-bold text-emerald-400">{cacheStatsQ.data.hits}</div>
+              <div className="text-[10px] text-muted-foreground">Cache Hits</div>
+            </div>
+            <div className="bg-background/50 rounded-md p-2.5 text-center">
+              <div className="text-lg font-bold text-amber-400">{cacheStatsQ.data.misses}</div>
+              <div className="text-[10px] text-muted-foreground">Cache Misses</div>
+            </div>
+            <div className="bg-background/50 rounded-md p-2.5 text-center">
+              <div className="text-lg font-bold text-blue-400">{cacheStatsQ.data.cacheSize}</div>
+              <div className="text-[10px] text-muted-foreground">Cached Entries</div>
+            </div>
+            <div className="bg-background/50 rounded-md p-2.5 text-center">
+              <div className="text-lg font-bold text-zinc-400">{cacheStatsQ.data.evictions}</div>
+              <div className="text-[10px] text-muted-foreground">Evictions</div>
+            </div>
+            <div className="bg-background/50 rounded-md p-2.5 text-center">
+              <div className="text-lg font-bold text-red-400">{cacheStatsQ.data.rateLimitBlocks}</div>
+              <div className="text-[10px] text-muted-foreground">Rate Limit Blocks</div>
+            </div>
+          </div>
+          {cacheStatsQ.data.hits + cacheStatsQ.data.misses > 0 && (
+            <div className="mt-2 text-[10px] text-muted-foreground text-center">
+              Hit rate: {((cacheStatsQ.data.hits / (cacheStatsQ.data.hits + cacheStatsQ.data.misses)) * 100).toFixed(1)}%
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">

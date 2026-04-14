@@ -1814,6 +1814,8 @@ export default function CmsDashboard() {
                 );
               })()}
             </div>
+            {/* URL Preview Enrichment */}
+            <CmsUrlPreview content={noteContent} />
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setNoteOpen(null)} className="border-border text-muted-foreground bg-transparent">Cancel</Button>
               <Button onClick={() => {
@@ -1826,6 +1828,34 @@ export default function CmsDashboard() {
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+
+/* ─── URL Preview Enrichment ──────────────────────────────────────────────── */
+function CmsUrlPreview({ content }: { content: string }) {
+  const urlMatch = content.match(/https?:\/\/[^\s]+/);
+  const url = urlMatch?.[0] ?? "";
+
+  const previewQ = trpc.publicApis.getLinkPreview.useQuery(
+    { url },
+    { enabled: !!url && url.startsWith("http") }
+  );
+
+  if (!url || !previewQ.data) return null;
+  const d = previewQ.data as any;
+
+  return (
+    <div className="bg-background/50 border border-border rounded-lg p-3 flex gap-3 items-start">
+      {d.image && (
+        <img src={d.image} alt="" className="w-16 h-16 rounded object-cover flex-shrink-0" />
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-semibold text-foreground line-clamp-1">{d.title || "Link Preview"}</div>
+        <div className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{d.description || url}</div>
+        <div className="text-xs text-primary/60 truncate mt-1">{new URL(url).hostname}</div>
+      </div>
     </div>
   );
 }

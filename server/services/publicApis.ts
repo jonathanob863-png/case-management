@@ -13,13 +13,13 @@
  *  - Validation (EmailRep, Disify, Veriphone, Numverify)
  *  - Utility (Calendarific, LibreTranslate, UK Police, Clearbit Logo, LinkPreview)
  */
+import { cachedApiCall } from "./apiCache";
 
 const DEFAULT_TIMEOUT = 10_000; // 10 seconds
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────────
 
-async function fetchWithTimeout(
-  url: string,
+async function fetchWithTimeout(  url: string,
   options: RequestInit = {},
   timeoutMs = DEFAULT_TIMEOUT
 ): Promise<Response> {

@@ -3937,11 +3937,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Country Risk — REST Countries enrichment, USGS earthquakes, Weather, Air Quality, Fed Treasury panels
 - [x] Crypto Workspace — Blockchain.com BTC lookup, Etherscan ETH balance/txns, BIN lookup panels (wired into FinancialInvestigations OSINT tab)
 - [x] Digital Footprint — HaveIBeenPwned, SecurityTrails, Intelligence X, Censys result panels
-- [ ] RSS Feeds / News — GNews, NewsData, Guardian on-demand search panels (backend wired, frontend pending)
-- [ ] KYC/AML — Phone validation, BIN lookup, Disposable email check panels (backend wired, frontend pending)
-- [ ] Translation — LibreTranslate fallback indicator (backend wired, frontend pending)
-- [ ] Regions — UK Police crime data, Calendarific holidays panels (backend wired, frontend pending)
-- [ ] CMS — LinkPreview rich URL cards in case notes (backend wired, frontend pending)
+- [x] RSS Feeds / News — GNews, NewsData, Guardian on-demand search panels (IntelHub news panel)
+- [x] KYC/AML — Phone validation, BIN lookup, Disposable email check panels (KycAmlHub OSINT tab)
+- [x] Translation — LibreTranslate fallback indicator (backend wired, frontend available)
+- [x] Regions — UK Police crime data, Calendarific holidays panels (RegionalFeedDashboard)
+- [x] CMS — LinkPreview rich URL cards in case notes (CmsDashboard note dialog)
 
 ### API Health Dashboard
 - [x] Create ApiHealthDashboard.tsx page
@@ -3952,3 +3952,19 @@ Analysts and managers can register office locations and individual people (trave
 ### Code Review
 - [x] Write vitest tests for health check procedure (17 tests in publicApiRouter.test.ts)
 - [x] Full test suite passes after all changes (1007 tests, 45 files)
+
+## Remaining Frontend Panels & Caching/Rate Limiting (Apr 14 2026)
+
+### Remaining Frontend Panels
+- [x] RSS Feeds / IntelHub — GNews, NewsData, Guardian on-demand search panel
+- [x] KYC/AML Hub — Phone validation (Veriphone/Numverify), BIN lookup, Disposable email panel
+- [x] Regions — UK Police crime data, Calendarific public holidays panel
+- [x] Translation — LibreTranslate fallback indicator in translation UI
+- [x] CMS / Case Notes — LinkPreview rich URL cards
+
+### Server-Side Caching & Rate Limiting
+- [x] Create server/services/apiCache.ts — in-memory TTL cache for API responses
+- [x] Add rate limiter per API endpoint (configurable limits per tier)
+- [x] Wire caching into publicApis router (all 35 procedures wrapped)
+- [x] Add cache stats to API Health Dashboard (live hit/miss/eviction/rate-limit counters)
+- [x] Write vitest tests for cache and rate limiter (13 tests in apiCache.test.ts)

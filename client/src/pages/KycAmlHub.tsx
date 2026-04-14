@@ -515,6 +515,7 @@ export default function KycAmlHub() {
           <TabsTrigger value="aml-search" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">AML & Social Media Search</TabsTrigger>
           <TabsTrigger value="red-flags" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">AML Red Flags Reference</TabsTrigger>
           <TabsTrigger value="ai-analysis" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">AI Risk Analysis</TabsTrigger>
+          <TabsTrigger value="osint-verify" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">OSINT Verification</TabsTrigger>
         </TabsList>
 
         {/* ─── KYC Profiles Tab ─────────────────────────────────────────────── */}
@@ -889,6 +890,11 @@ export default function KycAmlHub() {
             </div>
           </div>
         </TabsContent>
+
+        {/* ─── OSINT Verification Tab ─────────────────────────────────────── */}
+        <TabsContent value="osint-verify">
+          <KycOsintPanel />
+        </TabsContent>
       </Tabs>
 
       {/* New Profile Dialog */}
@@ -1012,6 +1018,142 @@ export default function KycAmlHub() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+
+/* ─── OSINT Verification Panel ────────────────────────────────────────────── */
+function KycOsintPanel() {
+  const [phone, setPhone] = useState("");
+  const [bin, setBin] = useState("");
+  const [email, setEmail] = useState("");
+  const [phoneEnabled, setPhoneEnabled] = useState(false);
+  const [binEnabled, setBinEnabled] = useState(false);
+  const [emailEnabled, setEmailEnabled] = useState(false);
+
+  const phoneQ = trpc.publicApis.validatePhone.useQuery(
+    { phone: phone.trim() },
+    { enabled: phoneEnabled && !!phone.trim() }
+  );
+  const binQ = trpc.publicApis.lookupBin.useQuery(
+    { bin: bin.trim() },
+    { enabled: binEnabled && bin.trim().length >= 6 }
+  );
+  const disposableQ = trpc.publicApis.checkDisposableEmail.useQuery(
+    { email: email.trim() },
+    { enabled: emailEnabled && email.includes("@") }
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="text-sm text-foreground/60 mb-2">
+        Verify subject details against public OSINT sources — phone numbers, card BINs, and email addresses.
+      </div>
+
+      {/* Phone Validation */}
+      <div className="bg-white/5 border border-white/10 rounded-xl p-5">
+        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+          <Smartphone size={16} className="text-emerald-400" /> Phone Number Validation
+        </h3>
+        <div className="flex gap-2 mb-3">
+          <Input
+            placeholder="e.g. +44 7700 900000"
+            value={phone}
+            onChange={(e) => { setPhone(e.target.value); setPhoneEnabled(false); }}
+            onKeyDown={(e) => e.key === "Enter" && phone.trim() && setPhoneEnabled(true)}
+            className="flex-1 bg-white/5 border-white/10 text-foreground h-9 text-sm"
+          />
+          <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-9" onClick={() => phone.trim() && setPhoneEnabled(true)}>
+            <Search size={14} className="mr-1" /> Validate
+          </Button>
+        </div>
+        {phoneEnabled && phoneQ.isLoading && <div className="text-xs text-foreground/40 flex items-center gap-1"><RefreshCw size={12} className="animate-spin" /> Validating...</div>}
+        {phoneEnabled && phoneQ.data && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {Object.entries(phoneQ.data).filter(([k]) => !["error"].includes(k)).slice(0, 8).map(([k, v]) => (
+              <div key={k} className="bg-white/5 rounded-lg p-2.5">
+                <div className="text-xs text-foreground/40 capitalize">{k.replace(/_/g, " ")}</div>
+                <div className="text-sm text-foreground font-medium truncate">{String(v ?? "—")}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {phoneEnabled && phoneQ.error && <div className="text-xs text-red-400">Error: {phoneQ.error.message}</div>}
+      </div>
+
+      {/* BIN Lookup */}
+      <div className="bg-white/5 border border-white/10 rounded-xl p-5">
+        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+          <Lock size={16} className="text-amber-400" /> Card BIN / IIN Lookup
+        </h3>
+        <div className="flex gap-2 mb-3">
+          <Input
+            placeholder="First 6-8 digits of card number"
+            value={bin}
+            onChange={(e) => { setBin(e.target.value.replace(/\D/g, "").slice(0, 8)); setBinEnabled(false); }}
+            onKeyDown={(e) => e.key === "Enter" && bin.trim().length >= 6 && setBinEnabled(true)}
+            className="flex-1 bg-white/5 border-white/10 text-foreground h-9 text-sm"
+          />
+          <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-9" onClick={() => bin.trim().length >= 6 && setBinEnabled(true)}>
+            <Search size={14} className="mr-1" /> Lookup
+          </Button>
+        </div>
+        {binEnabled && binQ.isLoading && <div className="text-xs text-foreground/40 flex items-center gap-1"><RefreshCw size={12} className="animate-spin" /> Looking up...</div>}
+        {binEnabled && binQ.data && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {Object.entries(binQ.data).filter(([k]) => !["error"].includes(k)).slice(0, 8).map(([k, v]) => (
+              <div key={k} className="bg-white/5 rounded-lg p-2.5">
+                <div className="text-xs text-foreground/40 capitalize">{k.replace(/_/g, " ")}</div>
+                <div className="text-sm text-foreground font-medium truncate">{typeof v === "object" && v !== null ? JSON.stringify(v) : String(v ?? "—")}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {binEnabled && binQ.error && <div className="text-xs text-red-400">Error: {binQ.error.message}</div>}
+      </div>
+
+      {/* Disposable Email Check */}
+      <div className="bg-white/5 border border-white/10 rounded-xl p-5">
+        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+          <Mail size={16} className="text-blue-400" /> Disposable Email Detection
+        </h3>
+        <div className="flex gap-2 mb-3">
+          <Input
+            placeholder="e.g. suspect@tempmail.com"
+            value={email}
+            onChange={(e) => { setEmail(e.target.value); setEmailEnabled(false); }}
+            onKeyDown={(e) => e.key === "Enter" && email.includes("@") && setEmailEnabled(true)}
+            className="flex-1 bg-white/5 border-white/10 text-foreground h-9 text-sm"
+          />
+          <Button size="sm" className="bg-blue-600 hover:bg-blue-700 h-9" onClick={() => email.includes("@") && setEmailEnabled(true)}>
+            <Search size={14} className="mr-1" /> Check
+          </Button>
+        </div>
+        {emailEnabled && disposableQ.isLoading && <div className="text-xs text-foreground/40 flex items-center gap-1"><RefreshCw size={12} className="animate-spin" /> Checking...</div>}
+        {emailEnabled && disposableQ.data && (
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-white/5">
+            {(disposableQ.data as any).disposable ? (
+              <>
+                <XCircle size={20} className="text-red-400" />
+                <div>
+                  <div className="text-sm font-semibold text-red-400">Disposable Email Detected</div>
+                  <div className="text-xs text-foreground/40">This email address is from a known disposable/temporary email provider</div>
+                </div>
+              </>
+            ) : (
+              <>
+                <CheckCircle size={20} className="text-emerald-400" />
+                <div>
+                  <div className="text-sm font-semibold text-emerald-400">Legitimate Email Provider</div>
+                  <div className="text-xs text-foreground/40">No disposable email indicators found</div>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        {emailEnabled && disposableQ.error && <div className="text-xs text-red-400">Error: {disposableQ.error.message}</div>}
+      </div>
     </div>
   );
 }

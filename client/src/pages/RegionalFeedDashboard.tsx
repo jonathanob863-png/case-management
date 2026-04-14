@@ -499,9 +499,85 @@ export default function RegionalFeedDashboard() {
                 ))}
               </div>
             )}
+
+            {/* UK Police Crime Data (UK only) */}
+            {selectedCountryData.code === "Uk" && (
+              <RegionalUkPolicePanel />
+            )}
+
+            {/* Public Holidays */}
+            <RegionalHolidaysPanel country={selectedCountryData.code === "Us" ? "US" : selectedCountryData.code === "Uk" ? "GB" : selectedCountryData.code} />
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ─── UK Police Crime Panel ────────────────────────────────────────────────────────────────── */
+function RegionalUkPolicePanel() {
+  const [lat, setLat] = useState("51.5074");
+  const [lng, setLng] = useState("-0.1278");
+  const [enabled, setEnabled] = useState(false);
+
+  const crimeQ = trpc.publicApis.getUkPoliceCrimes.useQuery(
+    { lat: lat.trim(), lng: lng.trim() },
+    { enabled: enabled && !!lat.trim() && !!lng.trim() }
+  );
+
+  return (
+    <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: 14, marginTop: 12 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
+        <Shield size={14} color="#1e90ff" /> UK Street-Level Crime
+      </div>
+      <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+        <input placeholder="Lat" value={lat} onChange={e => { setLat(e.target.value); setEnabled(false); }}
+          style={{ flex: 1, fontSize: 11, padding: "4px 8px", borderRadius: 6, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)" }} />
+        <input placeholder="Lng" value={lng} onChange={e => { setLng(e.target.value); setEnabled(false); }}
+          style={{ flex: 1, fontSize: 11, padding: "4px 8px", borderRadius: 6, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", color: "var(--foreground)" }} />
+        <Button size="sm" onClick={() => setEnabled(true)} style={{ fontSize: 10, height: 28 }}>Search</Button>
+      </div>
+      {enabled && crimeQ.isLoading && <div style={{ fontSize: 11, color: "#64748b" }}>Loading crime data...</div>}
+      {enabled && crimeQ.data && Array.isArray(crimeQ.data) && (
+        <div style={{ fontSize: 11, color: "var(--foreground)" }}>
+          <div style={{ fontWeight: 600, marginBottom: 4 }}>{crimeQ.data.length} crimes reported nearby</div>
+          {crimeQ.data.slice(0, 5).map((c: any, i: number) => (
+            <div key={i} style={{ padding: "4px 0", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+              <span style={{ fontWeight: 600 }}>{c.category?.replace(/-/g, " ")}</span>
+              <span style={{ color: "#64748b", marginLeft: 6 }}>{c.month}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── Public Holidays Panel ─────────────────────────────────────────────────────────────── */
+function RegionalHolidaysPanel({ country }: { country: string }) {
+  const year = new Date().getFullYear();
+  const holidaysQ = trpc.publicApis.getHolidays.useQuery(
+    { country, year },
+    { enabled: !!country }
+  );
+
+  return (
+    <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: 14, marginTop: 12 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
+        <Globe size={14} color="#ffa502" /> Public Holidays {year}
+      </div>
+      {holidaysQ.isLoading && <div style={{ fontSize: 11, color: "#64748b" }}>Loading holidays...</div>}
+      {holidaysQ.data && Array.isArray((holidaysQ.data as any)?.holidays ?? holidaysQ.data) && (
+        <div style={{ display: "grid", gap: 4 }}>
+          {((holidaysQ.data as any)?.holidays ?? holidaysQ.data).slice(0, 10).map((h: any, i: number) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 11, padding: "3px 0", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+              <span style={{ fontWeight: 600 }}>{h.name}</span>
+              <span style={{ color: "#64748b" }}>{h.date?.iso ?? h.date}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {holidaysQ.error && <div style={{ fontSize: 11, color: "#ff4757" }}>Requires Calendarific API key</div>}
     </div>
   );
 }
