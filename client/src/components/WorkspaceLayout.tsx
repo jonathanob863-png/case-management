@@ -339,6 +339,7 @@ const WORKSPACES: WorkspaceDef[] = [
       { icon: LayoutGrid,  label: "Admin Console",         path: "/admin" },
       { icon: HeartPulse,   label: "System Health",        path: "/system-health" },
       { icon: Activity,      label: "API Health Dashboard", path: "/api-health" },
+      { icon: BarChart3,     label: "API Usage Analytics",  path: "/api-analytics" },
       { icon: ShieldAlert,  label: "Security Log",         path: "/security-log" },
       { icon: UserCheck,    label: "Identity Governance",  path: "/identity-governance" },
       { icon: Globe,        label: "SaaS Clients",         path: "/saas-admin" },

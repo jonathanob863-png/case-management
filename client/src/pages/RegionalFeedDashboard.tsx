@@ -520,8 +520,8 @@ function RegionalUkPolicePanel() {
   const [lng, setLng] = useState("-0.1278");
   const [enabled, setEnabled] = useState(false);
 
-  const crimeQ = trpc.publicApis.getUkPoliceCrimes.useQuery(
-    { lat: lat.trim(), lng: lng.trim() },
+  const crimeQ = trpc.publicApis.getUkCrimes.useQuery(
+    { lat: parseFloat(lat.trim()), lng: parseFloat(lng.trim()) },
     { enabled: enabled && !!lat.trim() && !!lng.trim() }
   );
 
@@ -556,7 +556,7 @@ function RegionalUkPolicePanel() {
 /* ─── Public Holidays Panel ─────────────────────────────────────────────────────────────── */
 function RegionalHolidaysPanel({ country }: { country: string }) {
   const year = new Date().getFullYear();
-  const holidaysQ = trpc.publicApis.getHolidays.useQuery(
+  const holidaysQ = trpc.publicApis.getPublicHolidays.useQuery(
     { country, year },
     { enabled: !!country }
   );

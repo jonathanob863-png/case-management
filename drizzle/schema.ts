@@ -3062,3 +3062,38 @@ export const monitoringGroupEntries = mysqlTable("monitoring_group_entries", {
 });
 export type MonitoringGroupEntry = typeof monitoringGroupEntries.$inferSelect;
 export type InsertMonitoringGroupEntry = typeof monitoringGroupEntries.$inferInsert;
+
+// ─── API PERSISTENT CACHE ────────────────────────────────────────────────────
+export const apiCache = mysqlTable("api_cache", {
+  id: int("id").autoincrement().primaryKey(),
+  cacheKey: varchar("cacheKey", { length: 512 }).notNull().unique(),
+  apiName: varchar("apiName", { length: 128 }).notNull(),
+  data: longtext("data").notNull(),
+  expiresAt: bigint("expiresAt", { mode: "number" }).notNull(),
+  createdAt: bigint("createdAt", { mode: "number" }).notNull(),
+}, (table) => [
+  index("idx_api_cache_api").on(table.apiName),
+  index("idx_api_cache_expires").on(table.expiresAt),
+]);
+export type ApiCacheRow = typeof apiCache.$inferSelect;
+export type InsertApiCacheRow = typeof apiCache.$inferInsert;
+
+// ─── API USAGE LOG (Analytics) ───────────────────────────────────────────────
+export const apiUsageLog = mysqlTable("api_usage_log", {
+  id: int("id").autoincrement().primaryKey(),
+  apiName: varchar("apiName", { length: 128 }).notNull(),
+  userId: int("userId"),
+  responseTimeMs: int("responseTimeMs").notNull(),
+  statusCode: int("statusCode"),
+  cached: boolean("cached").default(false).notNull(),
+  rateLimited: boolean("rateLimited").default(false).notNull(),
+  errorMessage: varchar("errorMessage", { length: 512 }),
+  inputHash: varchar("inputHash", { length: 64 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => [
+  index("idx_usage_api").on(table.apiName),
+  index("idx_usage_created").on(table.createdAt),
+  index("idx_usage_user").on(table.userId),
+]);
+export type ApiUsageLogRow = typeof apiUsageLog.$inferSelect;
+export type InsertApiUsageLogRow = typeof apiUsageLog.$inferInsert;

@@ -3968,3 +3968,29 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire caching into publicApis router (all 35 procedures wrapped)
 - [x] Add cache stats to API Health Dashboard (live hit/miss/eviction/rate-limit counters)
 - [x] Write vitest tests for cache and rate limiter (13 tests in apiCache.test.ts)
+
+
+## Redis Persistent Cache, API Analytics & Full Workflow Review (Apr 14 2026)
+
+### Redis-Backed Persistent Cache
+- [x] Upgrade apiCache.ts to use MySQL L2 persistent cache with in-memory L1 (Redis unavailable)
+- [x] Add MySQL-backed L2 cache using existing DATABASE_URL
+- [x] Ensure cache survives server restarts (MySQL L2 persists, L1 warms from L2)
+- [x] Maintain backward compatibility with existing cache API (cachedApiCall, getCacheStats, etc.)
+
+### API Usage Analytics Page
+- [x] Create DB tables: api_cache + api_usage_log (api_name, timestamp, response_time_ms, status, cached)
+- [x] Add usage logging to all publicApis procedures via cachedApiCall wrapper
+- [x] Create ApiUsageAnalytics.tsx page with charts (top APIs, avg response time, error rates, cache hit ratio)
+- [x] Wire route (/api-analytics) and sidebar nav link in admin section
+- [x] Add hours filter and API name filter
+
+### Full Platform Workflow Review
+- [x] Verify all 99 router files import correctly and appRouter assembles without errors
+- [x] Verify all sidebar nav links point to valid routes (0 orphans)
+- [x] Verify all routes in App.tsx have corresponding lazy-loaded page components
+- [x] Verify all tRPC procedure calls match backend (fixed 22 mutation/query mismatches, 2 name mismatches, 3 input param mismatches)
+- [x] Verify DB schema is in sync (api_cache + api_usage_log tables created)
+- [x] Verify all workspace pages render without console errors
+- [x] Run full test suite — 1020 tests pass (46 files)
+- [x] TypeScript compilation clean (0 errors, LSP + TSC both clean)

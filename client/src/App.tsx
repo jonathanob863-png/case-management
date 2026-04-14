@@ -194,6 +194,7 @@ const WebhookDashboard = lazy(() => import("./pages/WebhookDashboard"));
 const NotificationCenter = lazy(() => import("./pages/NotificationCenter"));
 const UserPreferences = lazy(() => import("./pages/UserPreferences"));
 const ApiHealthDashboard = lazy(() => import("./pages/ApiHealthDashboard"));
+const ApiUsageAnalytics = lazy(() => import("./pages/ApiUsageAnalytics"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -385,6 +386,7 @@ function AuthenticatedApp() {
           <Route path={"/admin/dashboard-presets"}>{() => <AdminOnly><DashboardPresets /></AdminOnly>}</Route>
           <Route path={"/admin/mcp-security"}>{() => <AdminOnly><McpSecurity /></AdminOnly>}</Route>
           <Route path={"/api-health"} component={ApiHealthDashboard} />
+          <Route path={"/api-analytics"} component={ApiUsageAnalytics} />
           <Route path={"/404"} component={NotFound} />
           <Route component={NotFound} />
           </Switch>
