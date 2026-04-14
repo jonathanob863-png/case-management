@@ -18,34 +18,36 @@ const HIGHLIGHTS = [
   {
     icon: Layers,
     title: "Platform Architecture",
-    stat: "10 Workspaces · 120+ Modules",
-    desc: "Unified platform replacing 6 separate enterprise tools with a shared data layer across intelligence, investigations, compliance, and operations.",
+    stat: "Unified Intelligence Platform",
+    desc: "Single platform replacing multiple enterprise tools — from real-time OSINT and AI-guided investigations to financial crime tracing, compliance automation, and executive protection.",
   },
   {
     icon: Shield,
-    title: "Security Audit Results",
-    stat: "22/22 Findings Remediated",
-    desc: "Independent security audit covering 8 domains — authentication, authorisation, input validation, data protection, session management, error handling, API security, and infrastructure.",
+    title: "Security & Compliance",
+    stat: "Full Audit Remediation",
+    desc: "Independent security audit covering 8 domains. Compliance coverage across GDPR, ISO 27001, DORA, NIST, SOX, ITIL, and SOC 2 with built-in attestation workflows.",
   },
   {
     icon: TrendingUp,
-    title: "ROI Analysis",
+    title: "ROI & Financial Impact",
     stat: "97–120% Net Annual ROI",
-    desc: "Detailed financial model showing £208K–£258K net annual benefit through tool consolidation, analyst productivity recovery, and compliance automation.",
+    desc: "Detailed financial model demonstrating significant net annual benefit through tool consolidation, analyst productivity recovery, and compliance automation.",
   },
   {
     icon: Globe,
-    title: "Market Positioning",
-    stat: "20–30% Below Market",
-    desc: "Comprehensive competitive analysis against Dataminr, Kaseware, ServiceNow GRC, Recorded Future, World-Check, and DigitalStakeout.",
+    title: "AI-Native Methodology",
+    stat: "Agentic Intelligence",
+    desc: "AI-guided investigation playbooks, autonomous report pipelines, detection engine with custom rules, and OSINT auto-enrichment across every workflow.",
   },
 ];
 
 const CHAPTERS = [
   "Executive Summary",
   "Platform Architecture & Capability Matrix",
+  "AI-Native Methodology: Playbooks, Detection Engine & Agentic Pipelines",
   "Security Assessment & Remediation Report",
   "Compliance Framework Coverage (ISO 27001, DORA, NIST, SOX, ITIL, SOC 2)",
+  "Financial Crime, Crypto Tracing & Executive Protection",
   "Financial Impact & ROI Model",
   "Competitive Market Analysis",
   "Implementation & Deployment Options",
@@ -140,7 +142,7 @@ export default function WhitePaper() {
             <span style={{ color: "var(--primary)" }}>Technical Assessment</span>
           </h1>
           <p style={{ fontSize: 16, color: "oklch(0.580 0.012 250)", maxWidth: 640, margin: "0 auto", lineHeight: 1.6 }}>
-            42-page independent assessment covering platform architecture, security audit results, compliance framework coverage, competitive analysis, and detailed ROI modelling.
+            Independent technical assessment covering platform architecture, AI-guided investigation methodology, detection engine design, security audit results, compliance framework coverage, financial crime capabilities, competitive analysis, and detailed ROI modelling.
           </p>
         </div>
 

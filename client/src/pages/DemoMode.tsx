@@ -1,6 +1,6 @@
 /**
  * TriveraCore Public Demo Mode
- * Full interactive showcase of all 9 workspaces with screenshots, workflows, and feature depth.
+ * Full interactive showcase of all workspaces with screenshots, workflows, and feature depth.
  * Accessible at /demo without login.
  */
 import { useState } from "react";
@@ -10,7 +10,7 @@ import {
   BookOpen, AlertTriangle, ChevronRight, CheckCircle2, ArrowRight,
   Eye, Target, Scale, Building2, Briefcase, Globe, Lock,
   Zap, Clock, TrendingUp, Layers, Activity, Database,
-  MessageSquare, Bot, Crosshair, Fingerprint
+  MessageSquare, Bot, Crosshair, Fingerprint, Radar, Workflow
 } from "lucide-react";
 
 const SCREENSHOTS = {
@@ -36,7 +36,6 @@ interface WorkspaceTab {
   description: string;
   workflow: { step: string; detail: string }[];
   features: { title: string; desc: string; icon: React.ReactNode }[];
-  stats: { label: string; value: string }[];
   modules: string[];
 }
 
@@ -48,26 +47,20 @@ const WORKSPACES: WorkspaceTab[] = [
     color: "#3b82f6",
     screenshot: SCREENSHOTS.cases,
     headline: "End-to-End Case Lifecycle Management",
-    description: "The core workflow engine. Supervisors assign templated work, analysts execute investigations, record time, and deliver reports to clients via chat or email. Every case has a full audit trail from creation to archive.",
+    description: "The core workflow engine. Supervisors assign templated work, analysts execute investigations with AI assistance, and completed reports are delivered through a structured review and approval pipeline. Every case maintains a full audit trail from creation through archive, with GDPR-compliant retention management.",
     workflow: [
-      { step: "Supervisor assigns case", detail: "Select a template (Due Diligence, Background Check, Financial Crime, etc.), assign to analyst, set priority and deadline" },
-      { step: "Analyst conducts work", detail: "AI writing assistant helps draft report sections. Built-in search tools, entity registers, and OSINT feeds available in-context" },
-      { step: "Review & approval", detail: "Supervisor reviews completed work via the Review Workflow queue. Approve, reject with comments, or request revisions" },
-      { step: "Deliver to client", detail: "Send finalised report via secure chat or email. Record billable hours. Close case — reports auto-archive and GDPR retention flags apply" },
+      { step: "Assign templated work", detail: "Select from a library of case templates — due diligence, background checks, financial crime, risk assessments — assign to an analyst, set priority and SLA deadline." },
+      { step: "Investigate with AI", detail: "Analysts work within the case using AI writing assistants, agentic report pipelines, built-in OSINT search tools, and entity registers. AI can auto-summarise case context and suggest next steps." },
+      { step: "Review & approve", detail: "Completed work enters a supervisor review queue. Approve, reject with comments, or request revisions. AI-drafted communications available for each outcome." },
+      { step: "Deliver & archive", detail: "Send finalised reports via secure chat, email, or Google Docs export. Record billable hours. Cases auto-archive with GDPR retention flags." },
     ],
     features: [
-      { title: "AI Report Writer", desc: "Draft, improve, and summarise report sections with AI. Grammar and spelling checks built in.", icon: <Brain size={18} /> },
-      { title: "Template Library", desc: "Pre-built templates for Due Diligence, Background Checks, Financial Crime, Due Diligence, Risk Assessment, and custom formats.", icon: <FileText size={18} /> },
-      { title: "Auto-Archive & Retention", desc: "When a case closes, reports archive automatically and GDPR data retention rules flag deletion dates.", icon: <Lock size={18} /> },
-      { title: "Section Management", desc: "Add, edit, delete, and undo report sections. Full version history on every change.", icon: <Layers size={18} /> },
+      { title: "Agentic Report Generation", desc: "AI-driven pipelines that research, draft, and refine complete investigation reports — from due diligence to financial crime — with human oversight at every stage.", icon: <Brain size={18} /> },
+      { title: "Template Library", desc: "Pre-built templates for every investigation type. Each template defines sections, evidence requirements, and AI prompts tailored to the report format.", icon: <FileText size={18} /> },
+      { title: "AI Case Assistant", desc: "Summarise case context, suggest next investigative steps, and draft stakeholder communications — all within the case workspace.", icon: <Bot size={18} /> },
+      { title: "Auto-Archive & Retention", desc: "Closed cases archive automatically with GDPR data retention rules. Deletion dates are flagged and tracked for compliance.", icon: <Lock size={18} /> },
     ],
-    stats: [
-      { label: "Active Cases", value: "24" },
-      { label: "Templates", value: "7" },
-      { label: "Avg. Turnaround", value: "3.2 days" },
-      { label: "Completion Rate", value: "94%" },
-    ],
-    modules: ["Cases", "Analyst Queue", "Case Stream", "Review Workflow", "Service Requests"],
+    modules: ["Cases", "Analyst Queue", "Case Stream", "Review Workflow", "Service Requests", "AI Summariser", "Comms Drafter"],
   },
   {
     id: "razor",
@@ -75,27 +68,21 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <Zap size={18} />,
     color: "#ef4444",
     screenshot: SCREENSHOTS.razor,
-    headline: "Real-Time OSINT Monitoring & AI Classification",
-    description: "RAZOR aggregates live intelligence feeds from multiple open-source channels, uses AI (Sentinel) to auto-classify threats by severity, and enables analysts to escalate critical items to the team instantly — not to a case, but via in-app notifications and Slack/Teams webhooks.",
+    headline: "Real-Time OSINT Monitoring & AI-Powered Threat Classification",
+    description: "RAZOR aggregates live intelligence from open-source channels, uses Sentinel AI to auto-classify threats by severity and category, and enables analysts to escalate critical items instantly. Integrated detection engine rules trigger automated alerts when specific patterns or indicators are matched across incoming feeds.",
     workflow: [
-      { step: "Configure monitors", detail: "Set up keyword-based monitoring searches across RSS, news, social media, and dark web feeds. 9 monitor configurations supported." },
-      { step: "AI auto-classifies", detail: "Sentinel AI processes every incoming entry — assigns severity (Critical/High/Medium/Low), category, and confidence score automatically." },
-      { step: "Analyst reviews & escalates", detail: "Review flagged entries. Escalate critical items — team gets instant in-app notifications and Slack/Teams alerts. No case creation needed." },
-      { step: "Generate shift brief", detail: "AI generates a formatted intelligence summary for handover between shifts. One click to a shareable brief." },
+      { step: "Configure monitors", detail: "Set up keyword-based monitoring across RSS, news, social media, and specialised feeds. Each monitor runs continuously with configurable refresh intervals." },
+      { step: "AI auto-classifies", detail: "Sentinel AI processes every incoming entry — assigns severity, category, and confidence score. Detection engine rules trigger automated alerts on pattern matches." },
+      { step: "Analyst reviews & escalates", detail: "Review flagged entries on the live feed. Escalate critical items — team receives instant in-app notifications and webhook alerts." },
+      { step: "Generate shift brief", detail: "AI generates a formatted intelligence summary for shift handover. One click to a shareable brief covering all activity during the watch period." },
     ],
     features: [
-      { title: "Sentinel AI Engine", desc: "Auto-classifies every OSINT entry with severity, category, and confidence scoring. Learns from analyst feedback.", icon: <Brain size={18} /> },
-      { title: "Live Feed Dashboard", desc: "Real-time scrolling feed with severity badges, source attribution, and one-click escalation buttons.", icon: <Activity size={18} /> },
-      { title: "Team Escalation", desc: "Escalations go to in-app notifications + Slack/Teams webhooks. Not case creation — keeps RAZOR fast and focused.", icon: <MessageSquare size={18} /> },
-      { title: "Watchlist Tracking", desc: "Maintain watchlists of persons, entities, and keywords. Auto-flag when they appear in any feed.", icon: <Eye size={18} /> },
+      { title: "Sentinel AI Engine", desc: "Auto-classifies every OSINT entry with severity, category, and confidence scoring. Learns from analyst feedback to improve accuracy over time.", icon: <Brain size={18} /> },
+      { title: "Detection Engine", desc: "Custom rule builder for automated threat detection. Define conditions, thresholds, and actions — rules execute against every incoming intelligence item.", icon: <Radar size={18} /> },
+      { title: "Watchlist Tracking", desc: "Maintain watchlists of persons, entities, and keywords. Auto-flag when they appear in any feed with instant notification.", icon: <Eye size={18} /> },
+      { title: "OSINT Auto-Enrichment", desc: "Incoming indicators are automatically enriched via integrated public APIs — IP reputation, domain WHOIS, threat intelligence, and geolocation data.", icon: <Globe size={18} /> },
     ],
-    stats: [
-      { label: "Live Entries", value: "529+" },
-      { label: "Monitors", value: "9" },
-      { label: "AI Accuracy", value: "87%" },
-      { label: "Avg. Response", value: "< 4 min" },
-    ],
-    modules: ["RAZOR Dashboard", "Live Feed", "Monitors", "Watchlists", "Shift Briefs", "Escalation Log"],
+    modules: ["Central Command", "Live Feed", "Monitors", "Watchlists", "Shift Briefs", "Escalation Log", "Detection Rules", "Search Builder"],
   },
   {
     id: "investigations",
@@ -103,27 +90,21 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <Search size={18} />,
     color: "#8b5cf6",
     screenshot: SCREENSHOTS.hr,
-    headline: "HR, Supply Chain & Background Investigations",
-    description: "Specialised investigation workspaces for HR misconduct, supply chain theft, and background checks. Each type has its own workflow, evidence management, and reporting templates — all connected to the central case management system.",
+    headline: "Structured Investigations with AI-Guided Methodology Playbooks",
+    description: "Specialised investigation workspaces for HR misconduct, supply chain theft, background checks, and complex multi-domain investigations. Each type has its own workflow, evidence management, and reporting templates. AI-guided investigation playbooks provide step-by-step methodology with OSINT auto-enrichment at each stage.",
     workflow: [
-      { step: "Open investigation", detail: "Choose type: HR Misconduct, Supply Chain Theft, or Background Check. Auto-generates the right template and evidence checklist." },
-      { step: "Gather evidence", detail: "Use the 5 W's framework (Who, What, When, Where, Why). Attach documents, link entities from the Entity Register, cross-reference country risk." },
-      { step: "Build entity graph", detail: "Map relationships between subjects, companies, and locations. Visualise connections that aren't obvious from individual records." },
-      { step: "Generate report", detail: "AI-assisted report generation using the investigation template. Export to PDF or send via the case management delivery workflow." },
+      { step: "Select methodology", detail: "Choose from investigation playbooks — STRIDE threat modelling, OSINT deep dive, due diligence, financial crime, insider threat, and more. Each playbook defines a structured step-by-step methodology." },
+      { step: "AI guides each step", detail: "At every stage, AI provides contextual guidance, suggests data sources, and auto-enriches findings using integrated public APIs — IP lookups, domain intelligence, sanctions screening." },
+      { step: "Build entity graph", detail: "Map relationships between subjects, companies, locations, and financial connections. Visualise networks that aren't obvious from individual records." },
+      { step: "Generate investigation report", detail: "AI compiles findings from all playbook steps into a structured report. Export to PDF, Google Docs, or deliver via the case management workflow." },
     ],
     features: [
-      { title: "HR Investigations", desc: "Workplace misconduct, harassment, policy violations. 5 W's evidence framework with witness tracking.", icon: <Users size={18} /> },
-      { title: "Supply Chain & Cargo Theft", desc: "Track cargo theft, freight fraud, and supply chain security incidents by region and incident type.", icon: <Building2 size={18} /> },
-      { title: "Entity Graph", desc: "Visual relationship mapping between subjects, companies, addresses, and financial connections.", icon: <Globe size={18} /> },
-      { title: "Search Builder", desc: "Build complex search queries across all intelligence databases. Save and reuse search templates.", icon: <Search size={18} /> },
+      { title: "Investigation Playbooks", desc: "AI-guided methodology sessions covering STRIDE, OSINT, due diligence, financial crime, insider threat, executive protection, supply chain, and incident response.", icon: <Workflow size={18} /> },
+      { title: "OSINT Auto-Enrichment", desc: "Each playbook step can trigger automated enrichment — IP reputation, domain WHOIS, email verification, breach databases, and sanctions screening.", icon: <Globe size={18} /> },
+      { title: "Entity Graph", desc: "Visual relationship mapping between subjects, companies, addresses, and financial connections with force-directed layout and drill-down.", icon: <Database size={18} /> },
+      { title: "HR & Supply Chain", desc: "Dedicated investigation types for workplace misconduct, cargo theft, and supply chain security with specialised evidence frameworks.", icon: <Building2 size={18} /> },
     ],
-    stats: [
-      { label: "Active Cases", value: "12" },
-      { label: "Entities Tracked", value: "25" },
-      { label: "Countries Covered", value: "15" },
-      { label: "Risk Assessments", value: "38" },
-    ],
-    modules: ["HR Investigations", "Supply Chain", "Investigation Case Files", "Entity Graph", "Entity Register", "Country Risk Register", "Search Builder"],
+    modules: ["Investigation Playbooks", "HR Investigations", "Supply Chain", "Case Files", "Entity Graph", "Entity Register", "Country Risk Register", "Search Builder"],
   },
   {
     id: "compliance",
@@ -131,27 +112,21 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <Shield size={18} />,
     color: "#10b981",
     screenshot: SCREENSHOTS.compliance,
-    headline: "GDPR, ISO 27001, AI Governance & MCA/RCSA",
-    description: "A unified compliance hub covering data protection (GDPR), information security (ISO 27001), AI model governance, and management control attestation. Every framework has its own tracking, evidence collection, and reporting — all feeding into a single compliance posture view.",
+    headline: "GDPR, ISO 27001, AI Governance, SOC 2 & Regulatory Compliance",
+    description: "A unified compliance hub covering data protection (GDPR with full DPIA workflow), information security (ISO 27001 with findings register and evidence upload), AI model governance with adversarial red teaming, SOC 2 readiness, and management control attestation. Every framework feeds into a single compliance posture view.",
     workflow: [
-      { step: "Assess current posture", detail: "The Compliance Hub dashboard shows pass/fail/pending status across all frameworks. Identify gaps at a glance." },
-      { step: "Run attestation cycle", detail: "MCA/RCSA: managers self-assess 12 controls across 8 categories (Sanctions, KYC, AML, GDPR, IT Security, Third Party, Operations, Training)." },
-      { step: "Track findings & remediation", detail: "ISO Audit Tracker manages findings from internal/external audits. Assign corrective actions with deadlines." },
-      { step: "AI Red Teaming", detail: "Run 8 adversarial scenarios against your AI models — prompt injection, data exfiltration, jailbreak, PII leakage, bias, hallucination." },
+      { step: "Assess current posture", detail: "The Compliance Hub dashboard shows status across all frameworks — GDPR, ISO 27001, DORA, NIST, SOX, ITIL, SOC 2. Identify gaps at a glance." },
+      { step: "Run attestation cycle", detail: "MCA/RCSA: managers self-assess controls across categories including sanctions, KYC, AML, GDPR, IT security, third-party risk, and operations." },
+      { step: "Track findings & remediation", detail: "ISO Audit Tracker manages findings with corrective actions, deadlines, evidence file upload, and audit calendar with year view." },
+      { step: "AI Red Teaming", detail: "Run adversarial scenarios against your AI models — prompt injection, data exfiltration, jailbreak, PII leakage, bias, and hallucination testing." },
     ],
     features: [
-      { title: "GDPR Compliance", desc: "ROPA, DPIA, breach notifications, data subject requests, consent management, and video evidence retention.", icon: <Lock size={18} /> },
-      { title: "ISO 27001 Audit", desc: "Full audit lifecycle: planning, finding management, corrective actions, evidence collection, and certification tracking.", icon: <CheckCircle2 size={18} /> },
-      { title: "AI Governance", desc: "Model registry, usage analytics, bias audits, incident tracking, policy compliance, and AI Red Teaming with 8 adversarial scenarios.", icon: <Brain size={18} /> },
-      { title: "MCA/RCSA Attestation", desc: "Manager Control Assessment across 12 controls and 8 categories. Track completion rates and risk distribution.", icon: <Scale size={18} /> },
+      { title: "GDPR Compliance", desc: "ROPA, DPIA with multi-stage approval workflow, breach notifications, data subject requests, consent management, and video evidence retention.", icon: <Lock size={18} /> },
+      { title: "ISO 27001 Audit", desc: "Full audit lifecycle with findings register, corrective actions, evidence file upload, audit calendar, and certification tracking.", icon: <CheckCircle2 size={18} /> },
+      { title: "AI Governance", desc: "Model registry, usage analytics, bias audits, incident tracking, policy compliance, and adversarial red teaming scenarios.", icon: <Brain size={18} /> },
+      { title: "SOC 2 & MCA/RCSA", desc: "SOC 2 readiness tracking alongside management control attestation across multiple risk categories.", icon: <Scale size={18} /> },
     ],
-    stats: [
-      { label: "Frameworks", value: "4" },
-      { label: "Controls Tracked", value: "12" },
-      { label: "Red Team Scenarios", value: "8" },
-      { label: "Compliance Score", value: "78%" },
-    ],
-    modules: ["GDPR Compliance", "ISO Audit Tracker", "AI Governance", "MCA/RCSA Attestation"],
+    modules: ["Compliance Hub", "GDPR Compliance", "ISO Audit Tracker", "Findings Register", "AI Governance", "AI Red Teaming", "MCA/RCSA", "SOC 2", "Regulatory Monitor"],
   },
   {
     id: "execProtection",
@@ -160,26 +135,20 @@ const WORKSPACES: WorkspaceTab[] = [
     color: "#f59e0b",
     screenshot: SCREENSHOTS.execProtection,
     headline: "Executive Digital Risk & Online Presence Monitoring",
-    description: "Monitor and protect executive digital footprints. Track online risk profiles, social media exposure, data broker listings, and potential impersonation attempts. Generate risk scores and remediation recommendations.",
+    description: "Monitor and protect executive digital footprints. Track online risk profiles, social media exposure, data broker listings, and potential impersonation attempts. AI-generated risk scores drive remediation recommendations. Integrated with investigation playbooks for deep-dive executive protection methodology.",
     workflow: [
-      { step: "Build executive profile", detail: "Create profiles for each protected executive. Map their known online presence — social media, public records, corporate bios." },
+      { step: "Build executive profile", detail: "Create profiles for each protected executive. Map their known online presence — social media, public records, corporate bios, and domain registrations." },
       { step: "Scan for exposure", detail: "Automated scanning for data broker listings, leaked credentials, social media mentions, and domain impersonation attempts." },
-      { step: "Assess risk score", detail: "AI-generated risk score based on exposure level, threat landscape, and executive's public profile. Updated continuously." },
-      { step: "Remediate & report", detail: "Generate takedown requests, data broker opt-outs, and monthly executive protection reports for the security committee." },
+      { step: "Assess risk score", detail: "AI-generated risk score based on exposure level, threat landscape, and executive's public profile. Updated continuously with trend tracking." },
+      { step: "Remediate & report", detail: "Generate takedown requests, data broker opt-outs, and executive protection reports. Run dedicated playbook methodology for complex cases." },
     ],
     features: [
-      { title: "Online Risk Profiles", desc: "Comprehensive digital footprint mapping with risk scoring for each executive.", icon: <Fingerprint size={18} /> },
-      { title: "Threat Monitoring", desc: "Continuous scanning for impersonation, credential leaks, and hostile mentions.", icon: <AlertTriangle size={18} /> },
-      { title: "Exec Intel Dashboard", desc: "Aggregated intelligence view across all protected executives with trend analysis.", icon: <BarChart2 size={18} /> },
-      { title: "Remediation Tracking", desc: "Track takedown requests, data broker removals, and security recommendations.", icon: <CheckCircle2 size={18} /> },
+      { title: "Online Risk Profiles", desc: "Comprehensive digital footprint mapping with AI-driven risk scoring and trend analysis for each executive.", icon: <Fingerprint size={18} /> },
+      { title: "Threat Monitoring", desc: "Continuous scanning for impersonation, credential leaks, hostile mentions, and social engineering indicators.", icon: <AlertTriangle size={18} /> },
+      { title: "Exec Intel Dashboard", desc: "Aggregated intelligence view across all protected executives with severity trends and exposure heatmaps.", icon: <BarChart2 size={18} /> },
+      { title: "Remediation Tracking", desc: "Track takedown requests, data broker removals, and security recommendations through to resolution.", icon: <CheckCircle2 size={18} /> },
     ],
-    stats: [
-      { label: "Profiles Monitored", value: "8" },
-      { label: "Risk Alerts", value: "23" },
-      { label: "Takedowns Filed", value: "12" },
-      { label: "Avg. Risk Score", value: "42/100" },
-    ],
-    modules: ["Online Risk Profile", "Exec Intel Dashboard", "Threat Monitoring", "Remediation Log"],
+    modules: ["Online Risk Profile", "Exec Intel Dashboard", "Threat Monitoring", "Remediation Log", "Executive Playbook"],
   },
   {
     id: "financial",
@@ -187,27 +156,21 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <TrendingUp size={18} />,
     color: "#06b6d4",
     screenshot: SCREENSHOTS.financial,
-    headline: "Due Diligence, PEP/Sanctions Screening & AML",
-    description: "Full financial crime investigation toolkit. Run due diligence reports with automated PEP and sanctions screening, trace financial flows, manage KYC profiles, and generate MLRO-ready reports with AI-assisted narratives and risk scoring.",
+    headline: "Due Diligence, PEP/Sanctions Screening, AML & Crypto Tracing",
+    description: "Full financial crime investigation toolkit. Run due diligence reports with automated PEP and sanctions screening, trace cryptocurrency transactions, manage KYC profiles, and generate MLRO-ready reports. AI-powered agentic pipelines can execute complete financial investigations autonomously with human oversight.",
     workflow: [
-      { step: "Create due diligence report", detail: "Select subject (individual or entity). System auto-runs PEP screening, sanctions checks, and adverse media scans." },
-      { step: "KYC/AML deep dive", detail: "Review KYC profiles with risk ratings. Check adverse media hits, PEP status, and sanctions matches. AI highlights anomalies." },
-      { step: "Financial flow analysis", detail: "Trace transaction patterns, identify suspicious activity, and build financial crime narratives with AI assistance." },
-      { step: "MLRO sign-off", detail: "Route completed reports to the Money Laundering Reporting Officer for review and sign-off. Full audit trail maintained." },
+      { step: "Create due diligence report", detail: "Select subject — individual or entity. System auto-runs PEP screening, sanctions checks, adverse media scans, and corporate registry lookups." },
+      { step: "KYC/AML deep dive", detail: "Review KYC profiles with risk ratings. Check adverse media hits, PEP status, and sanctions matches. AI highlights anomalies and patterns." },
+      { step: "Crypto & financial tracing", detail: "Trace cryptocurrency transactions, analyse wallet activity, and map financial flows. Build financial crime narratives with AI assistance." },
+      { step: "MLRO sign-off", detail: "Route completed reports to the Money Laundering Reporting Officer for review and sign-off. Full audit trail maintained for regulatory compliance." },
     ],
     features: [
-      { title: "Due Diligence Reports", desc: "Automated PEP & sanctions screening, AI-generated narratives, and risk scoring. 15+ reports with MLRO sign-off workflow.", icon: <FileText size={18} /> },
+      { title: "Agentic Due Diligence", desc: "AI-driven pipelines that research, screen, and draft complete due diligence reports — PEP, sanctions, adverse media, and corporate registry checks.", icon: <Brain size={18} /> },
       { title: "KYC/AML Hub", desc: "Centralised KYC profile management with adverse media monitoring, PEP status tracking, and sanctions hit alerts.", icon: <Database size={18} /> },
-      { title: "PEP & Sanctions Screening", desc: "Real-time screening against OFAC, EU, UN, and HMT sanctions lists. PEP database with relationship mapping.", icon: <Shield size={18} /> },
-      { title: "Crypto Investigation", desc: "Cryptocurrency transaction tracing and wallet analysis for financial crime investigations.", icon: <Globe size={18} /> },
+      { title: "Crypto Investigation", desc: "Cryptocurrency transaction tracing, wallet analysis, and blockchain forensics for financial crime investigations.", icon: <Globe size={18} /> },
+      { title: "PEP & Sanctions Screening", desc: "Real-time screening against OFAC, EU, UN, and HMT sanctions lists with PEP relationship mapping and automated rescreen cycles.", icon: <Shield size={18} /> },
     ],
-    stats: [
-      { label: "Total Reports", value: "15" },
-      { label: "PEP Matches", value: "3" },
-      { label: "Sanctions Hits", value: "3" },
-      { label: "High/Critical", value: "33%" },
-    ],
-    modules: ["Financial Dashboard", "Financial Investigations", "KYC/AML Hub", "Search Builder", "Financial Crime Report", "Crypto Report"],
+    modules: ["Financial Dashboard", "Financial Investigations", "KYC/AML Hub", "Crypto Report", "Financial Crime Report", "PEP Screening", "Sanctions Screening", "Search Builder"],
   },
   {
     id: "operations",
@@ -215,27 +178,21 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <BarChart2 size={18} />,
     color: "#8b5cf6",
     screenshot: SCREENSHOTS.operations,
-    headline: "Task Management, Reporting & Team Performance",
-    description: "The operational backbone. Track tasks across all coordinators, manage workload distribution, generate weekly/monthly reports with AI, and monitor team performance via scorecards. Built for managers who need visibility without micromanaging.",
+    headline: "Task Management, Performance Analytics & Operational Reporting",
+    description: "The operational backbone. Track tasks across all coordinators, manage workload distribution, generate weekly and monthly reports with AI, and monitor team performance via regional scorecards with target tracking. Built for managers who need visibility without micromanaging.",
     workflow: [
-      { step: "Assign & track tasks", detail: "T&D Dashboard: 48 tasks across all coordinators with status, priority, assignee, and due dates. Kanban and list views." },
-      { step: "Monitor workload", detail: "Team Workload view shows task distribution per analyst. Hours Capacity tracks weekly hours with running totals." },
-      { step: "Generate reports", detail: "AI-powered weekly recap generation — one click to a formatted report. Monthly reports, scorecards, and cost analysis." },
-      { step: "Review performance", detail: "Scorecard Dashboard with regional KPI tracking, trend analysis, and target setting. Coverage reports show analyst utilisation." },
+      { step: "Assign & track tasks", detail: "Task & Delivery Dashboard with status, priority, assignee, and due dates. Kanban and list views with filtering and bulk operations." },
+      { step: "Monitor workload", detail: "Team Workload view shows task distribution per analyst. Hours Capacity tracks weekly hours with running totals and approval workflow." },
+      { step: "Generate reports", detail: "AI-powered weekly recap generation — one click to a formatted report. Automated Friday email delivery. Monthly reports and cost analysis." },
+      { step: "Review performance", detail: "Scorecard Dashboard with regional KPI tracking, target setting, trend analysis, analyst drill-down, and automated underperformance alerts." },
     ],
     features: [
-      { title: "T&D Task Dashboard", desc: "48 tasks with Kanban view, status filters, assignee management, and AI-generated weekly recaps.", icon: <CheckCircle2 size={18} /> },
-      { title: "Report Builder", desc: "Automated report generation with 7 report types. Schedule recurring reports. Export to multiple formats.", icon: <FileText size={18} /> },
-      { title: "Scorecard & Analytics", desc: "Regional KPI tracking, cost scorecards, team analytics, and saved snapshots for trend comparison.", icon: <BarChart2 size={18} /> },
-      { title: "Hours & Capacity", desc: "Track billable hours per coordinator. Capacity planning with analyst schedule management.", icon: <Clock size={18} /> },
+      { title: "AI Weekly Recaps", desc: "Automated weekly summary generation with AI. Scheduled Friday delivery via email. Export to Google Docs or Slides.", icon: <Brain size={18} /> },
+      { title: "Scorecard Analytics", desc: "Regional KPI tracking with configurable targets, week-over-week trends, analyst drill-down, and automated SOM alerts for underperformance.", icon: <BarChart2 size={18} /> },
+      { title: "Hours & Capacity", desc: "Track billable hours per coordinator with approval workflow. Capacity planning with analyst schedule management and PTO integration.", icon: <Clock size={18} /> },
+      { title: "Coverage & Scheduling", desc: "Analyst schedule management with shift coverage reports, PTO calendar integration, and regional holiday support.", icon: <Users size={18} /> },
     ],
-    stats: [
-      { label: "Active Tasks", value: "48" },
-      { label: "In Progress", value: "20" },
-      { label: "Completed", value: "20" },
-      { label: "Report Types", value: "7" },
-    ],
-    modules: ["T&D Dashboard", "Team Workload", "Hours Capacity", "Schedule", "Analyst Schedules", "Coverage Report", "Report Builder", "Report Templates", "Weekly Report", "Monthly Report", "Scorecard", "Cost Scorecard"],
+    modules: ["T&D Dashboard", "Team Workload", "Hours Capacity", "Schedule", "Coverage Report", "Report Builder", "Weekly Report", "Monthly Report", "Scorecard", "Cost Scorecard"],
   },
   {
     id: "knowledge",
@@ -244,26 +201,20 @@ const WORKSPACES: WorkspaceTab[] = [
     color: "#ec4899",
     screenshot: SCREENSHOTS.knowledge,
     headline: "SOPs, Training, AI Assistant & Platform Documentation",
-    description: "46 Standard Operating Procedures, a 13-week onboarding curriculum, learning tracks, and an AI-powered SOP Bot that answers questions about any procedure. Every module has a corresponding SOP. All downloadable as Word documents.",
+    description: "A comprehensive knowledge management system with standard operating procedures, structured onboarding curriculum, learning tracks, and an AI-powered SOP Bot that answers questions about any procedure in natural language. Every operational module has a corresponding SOP. All downloadable as Word documents.",
     workflow: [
-      { step: "Onboard new analysts", detail: "13-week structured curriculum covering all platform modules. Progress tracking and completion certificates." },
-      { step: "Reference SOPs", detail: "46 SOPs covering every operational procedure. Searchable, categorised (Core, Intelligence, Operations, Compliance, Platform, Admin)." },
-      { step: "Ask the AI", detail: "SOP Bot answers natural language questions about any procedure. 'How do I escalate a RAZOR entry?' — instant, accurate answer." },
-      { step: "Watch training videos", detail: "Video library with module walkthroughs. System presentation for stakeholder demos." },
+      { step: "Onboard new analysts", detail: "Structured multi-week curriculum covering all platform modules. Progress tracking, completion certificates, and team leaderboard." },
+      { step: "Reference SOPs", detail: "Standard operating procedures covering every operational workflow. Searchable, categorised, and linked to the relevant platform module." },
+      { step: "Ask the AI", detail: "SOP Bot answers natural language questions about any procedure. Contextual answers drawn from the full SOP library with source attribution." },
+      { step: "Watch training videos", detail: "Video library with module walkthroughs and system presentations for stakeholder demos." },
     ],
     features: [
-      { title: "SOP Bot (AI)", desc: "Ask questions about any SOP or working instruction. AI searches all 46 documents and returns contextual answers.", icon: <Bot size={18} /> },
-      { title: "Training Centre", desc: "23 training modules across 6 categories. 13-week onboarding curriculum with learning tracks and team leaderboard.", icon: <BookOpen size={18} /> },
+      { title: "SOP Bot (AI)", desc: "Ask questions about any SOP or working instruction in natural language. AI searches the full library and returns contextual answers with source references.", icon: <Bot size={18} /> },
+      { title: "Training Centre", desc: "Training modules across multiple categories with structured onboarding curriculum, learning tracks, and team leaderboard.", icon: <BookOpen size={18} /> },
       { title: "Platform Docs", desc: "Full platform documentation with architecture guides, API references, and integration instructions.", icon: <FileText size={18} /> },
       { title: "Help Centre", desc: "Searchable knowledge base with FAQs, troubleshooting guides, and feature walkthroughs.", icon: <MessageSquare size={18} /> },
     ],
-    stats: [
-      { label: "SOPs", value: "46" },
-      { label: "Training Modules", value: "23" },
-      { label: "Onboarding Weeks", value: "13" },
-      { label: "Categories", value: "6" },
-    ],
-    modules: ["SOP Bot", "Platform Docs", "Help Centre", "Training Portal", "Training", "Videos", "System Presentation"],
+    modules: ["SOP Bot", "SOP Library", "Platform Docs", "Help Centre", "Training Portal", "Training Modules", "Videos", "System Presentation"],
   },
   {
     id: "admin",
@@ -271,25 +222,19 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <Settings size={18} />,
     color: "#64748b",
     screenshot: SCREENSHOTS.admin,
-    headline: "Multi-Tenant Administration, AI Config & System Health",
-    description: "Full platform administration with multi-tenant management, user roles, AI provider configuration, system health monitoring, security logging, and SaaS client management. Built for platform operators who manage multiple client deployments.",
+    headline: "Multi-Tenant Administration, AI Configuration & System Health",
+    description: "Full platform administration with multi-tenant management, user roles, AI provider configuration, system health monitoring, security logging, and SaaS client management. Identity governance with JML lifecycle management. Built for platform operators who manage multiple client deployments.",
     workflow: [
       { step: "Manage tenants", detail: "Create client tenants, manage billing, configure workspace access, and set AI usage limits per tenant." },
-      { step: "Configure AI providers", detail: "Set up LLM providers, adjust model parameters, and monitor AI usage across all tenants." },
+      { step: "Configure AI providers", detail: "Set up LLM providers, adjust model parameters, and monitor AI usage across all tenants. Configure AI Analyst service accounts." },
       { step: "Monitor system health", detail: "Real-time health dashboard with database connectivity, API latency, and service status checks." },
-      { step: "Audit & security", detail: "195+ activity log entries. Security log with authentication events, permission changes, and suspicious activity alerts." },
+      { step: "Audit & security", detail: "Comprehensive activity logging. Security log with authentication events, permission changes, and suspicious activity alerts." },
     ],
     features: [
       { title: "Multi-Tenant Management", desc: "Manage client tenants with isolated data, billing, workspace configuration, and AI usage limits.", icon: <Building2 size={18} /> },
-      { title: "AI Red Teaming", desc: "8 adversarial scenarios to test AI model security: prompt injection, data exfiltration, jailbreak, PII leakage, bias testing.", icon: <Crosshair size={18} /> },
+      { title: "AI Red Teaming", desc: "Adversarial scenarios to test AI model security: prompt injection, data exfiltration, jailbreak, PII leakage, and bias testing.", icon: <Crosshair size={18} /> },
       { title: "Identity Governance", desc: "IAM roles, JML (Joiner/Mover/Leaver) lifecycle management, and access certification campaigns.", icon: <Fingerprint size={18} /> },
       { title: "Build Your Platform", desc: "White-label configurator for SaaS deployments. Customise branding, modules, and feature sets per client.", icon: <Layers size={18} /> },
-    ],
-    stats: [
-      { label: "Total Users", value: "4" },
-      { label: "Active Tenants", value: "1" },
-      { label: "System Status", value: "Live" },
-      { label: "Activity Log", value: "195+" },
     ],
     modules: ["Admin Console", "System Health", "Security Log", "Identity Governance", "SaaS Clients", "AI Analysts", "Workspace Sharing", "Stakeholder Portals", "Notification Rules", "Integrations", "Build Your Platform", "API Keys", "Deployment Settings", "AI Provider Settings", "Team Analytics", "Exec Summary"],
   },
@@ -313,12 +258,12 @@ export default function DemoMode() {
             </span>
           </div>
           <h1 className="text-4xl md:text-5xl font-bold mt-6 mb-4 leading-tight">
-            Operations, Intelligence &<br />Compliance Platform
+            Intelligence Operations.<br />One Platform.
           </h1>
           <p className="text-lg text-gray-400 max-w-2xl mb-8">
-            9 integrated workspaces. 116 pages. 62 backend routers. 46 SOPs.
-            Built for corporate security, intelligence, and compliance teams
-            who need everything in one place.
+            Explore the complete TriveraCore platform — from real-time OSINT monitoring and AI-guided investigations
+            to financial crime tracing, compliance automation, and executive protection. Every workspace is connected,
+            every workflow is auditable.
           </p>
           <div className="flex flex-wrap gap-3">
             <a
@@ -337,19 +282,19 @@ export default function DemoMode() {
         </div>
       </div>
 
-      {/* Stats Bar */}
+      {/* Capability Pillars */}
       <div className="border-y border-gray-800 bg-gray-900/50">
         <div className="max-w-7xl mx-auto px-6 py-6 grid grid-cols-2 md:grid-cols-5 gap-6">
           {[
-            { label: "Workspaces", value: "9" },
-            { label: "Pages", value: "116" },
-            { label: "Backend Routers", value: "62" },
-            { label: "SOPs & Guides", value: "46" },
-            { label: "Training Modules", value: "23" },
+            { label: "Unified", value: "One platform for intelligence, investigations, compliance, and operations" },
+            { label: "AI-Native", value: "Agentic pipelines, guided playbooks, and autonomous classification" },
+            { label: "End-to-End", value: "From first signal through investigation to archived deliverable" },
+            { label: "Auditable", value: "Every action logged, every decision traceable, every report versioned" },
+            { label: "Compliant", value: "GDPR, ISO 27001, DORA, NIST, SOX, ITIL, SOC 2 built in" },
           ].map((s) => (
             <div key={s.label} className="text-center">
-              <div className="text-2xl font-bold text-yellow-400">{s.value}</div>
-              <div className="text-xs text-gray-500 mt-1">{s.label}</div>
+              <div className="text-sm font-bold text-yellow-400">{s.label}</div>
+              <div className="text-[10px] text-gray-500 mt-1 leading-relaxed">{s.value}</div>
             </div>
           ))}
         </div>
@@ -390,18 +335,6 @@ export default function DemoMode() {
               </div>
               <h3 className="text-3xl font-bold mb-4">{activeWorkspace.headline}</h3>
               <p className="text-gray-400 leading-relaxed mb-6">{activeWorkspace.description}</p>
-
-              {/* Stats */}
-              <div className="grid grid-cols-2 gap-3">
-                {activeWorkspace.stats.map((s) => (
-                  <div key={s.label} className="bg-gray-800/50 rounded-lg p-3 border border-gray-700/50">
-                    <div className="text-xl font-bold" style={{ color: activeWorkspace.color }}>
-                      {s.value}
-                    </div>
-                    <div className="text-xs text-gray-500">{s.label}</div>
-                  </div>
-                ))}
-              </div>
             </div>
 
             {/* Screenshot */}
@@ -509,37 +442,37 @@ export default function DemoMode() {
               {
                 icon: <Bot size={22} />,
                 title: "Floating AI Assistant",
-                desc: "Available on every page. Ask questions about SOPs, navigate the platform, or report bugs. Powered by the same LLM that drives the report writer.",
+                desc: "Available on every page. Ask questions about SOPs, navigate the platform, or get contextual help. Powered by the same LLM that drives the agentic report pipelines.",
                 color: "#3b82f6",
               },
               {
-                icon: <Crosshair size={22} />,
-                title: "AI Red Teaming",
-                desc: "8 adversarial scenarios test your AI models for prompt injection, data exfiltration, jailbreak, PII leakage, bias, and hallucination vulnerabilities.",
+                icon: <Workflow size={22} />,
+                title: "Investigation Playbooks",
+                desc: "AI-guided methodology sessions with step-by-step workflows, OSINT auto-enrichment, and structured report generation. Nine built-in methodologies from STRIDE to financial crime.",
+                color: "#8b5cf6",
+              },
+              {
+                icon: <Radar size={22} />,
+                title: "Detection Engine",
+                desc: "Custom rule builder for automated threat detection across all intelligence feeds. Define conditions, thresholds, and automated actions with MITRE ATT&CK mapping.",
                 color: "#ef4444",
               },
               {
-                icon: <Building2 size={22} />,
-                title: "Multi-Tenant Architecture",
-                desc: "Every table has tenant isolation. Manage multiple client deployments from one platform with per-tenant billing, AI limits, and workspace configuration.",
-                color: "#10b981",
-              },
-              {
                 icon: <Lock size={22} />,
-                title: "Auto-Archive & Retention",
-                desc: "When cases close, reports archive automatically. GDPR data retention rules flag deletion dates. Full compliance audit trail.",
+                title: "GDPR & Compliance Gates",
+                desc: "Every intelligence product passes through GDPR workflow gates. Data retention rules, consent management, and DPIA approval workflows built into the platform fabric.",
                 color: "#f59e0b",
               },
               {
                 icon: <Brain size={22} />,
-                title: "AI Writing Assistant",
-                desc: "Draft, improve, and summarise report sections with AI. Built into every report template. Grammar and spelling checks included.",
-                color: "#8b5cf6",
+                title: "Agentic AI Pipelines",
+                desc: "Autonomous AI pipelines that research, draft, and refine complete investigation reports. Human oversight at every stage with full audit trail.",
+                color: "#10b981",
               },
               {
                 icon: <Activity size={22} />,
-                title: "195+ Activity Log Entries",
-                desc: "Every action is tracked: logins, case updates, report edits, escalations, configuration changes. Full security audit trail.",
+                title: "Full Audit Trail",
+                desc: "Every action is tracked: logins, case updates, report edits, escalations, configuration changes. Comprehensive security audit trail for regulatory compliance.",
                 color: "#06b6d4",
               },
             ].map((f) => (
@@ -567,7 +500,7 @@ export default function DemoMode() {
           <h2 className="text-3xl font-bold mb-4">Ready to see it live?</h2>
           <p className="text-gray-500 mb-8 max-w-lg mx-auto">
             Sign in to explore the full platform with real data, AI-powered features,
-            and all 9 workspaces. Or contact us for a guided walkthrough.
+            and every workspace. Or contact us for a personalised walkthrough.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <a
@@ -575,6 +508,12 @@ export default function DemoMode() {
               className="px-8 py-3 bg-yellow-400 text-gray-900 font-semibold rounded-lg hover:bg-yellow-300 transition-colors"
             >
               Sign In to Platform
+            </a>
+            <a
+              href="/book-demo"
+              className="px-8 py-3 border border-gray-700 text-gray-300 rounded-lg hover:border-gray-500 transition-colors"
+            >
+              Book a Demo
             </a>
             <a
               href="/"

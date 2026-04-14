@@ -4033,3 +4033,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Rewrite HowItWorks.tsx — current architecture and capabilities
 - [x] Update Compare.tsx, FAQ.tsx, CaseStudies.tsx for consistency
 - [x] Save checkpoint after all updates
+
+## Pricing, Interactive Demo & White Paper Update (Apr 14 2026)
+- [x] Update Pricing.tsx — refresh tier feature lists with playbooks, detection engine, crypto tracing, OSINT enrichment
+- [x] Update DemoMode.tsx — full rewrite with all 9 workspaces, workflows, features, and premium copy
+- [x] Update WhitePaper.tsx — highlights, chapters, and hero with AI methodology and detection engine
+- [x] Save checkpoint after all updates
