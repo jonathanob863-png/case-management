@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { eq, desc, and, sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import {
@@ -58,7 +59,7 @@ export const playbooksRouter = router({
         .from(playbookTemplates)
         .where(eq(playbookTemplates.id, input.id))
         .limit(1);
-      if (!tpl) throw new Error("Template not found");
+      if (!tpl) throw new TRPCError({ code: "NOT_FOUND", message: "Template not found" });
       return tpl;
     }),
 
@@ -82,7 +83,7 @@ export const playbooksRouter = router({
         .from(playbookTemplates)
         .where(eq(playbookTemplates.id, input.templateId))
         .limit(1);
-      if (!tpl) throw new Error("Template not found");
+      if (!tpl) throw new TRPCError({ code: "NOT_FOUND", message: "Template not found" });
 
       const steps = (tpl.steps as any[]) || [];
 
@@ -148,7 +149,7 @@ export const playbooksRouter = router({
           )
         )
         .limit(1);
-      if (!session) throw new Error("Session not found");
+      if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session not found" });
 
       // Get template for step definitions
       const [tpl] = await db
@@ -189,18 +190,18 @@ export const playbooksRouter = router({
           )
         )
         .limit(1);
-      if (!session) throw new Error("Session not found");
+      if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session not found" });
 
       const [tpl] = await db
         .select()
         .from(playbookTemplates)
         .where(eq(playbookTemplates.id, session.templateId))
         .limit(1);
-      if (!tpl) throw new Error("Template not found");
+      if (!tpl) throw new TRPCError({ code: "NOT_FOUND", message: "Template not found" });
 
       const steps = (tpl.steps as any[]) || [];
       const step = steps[input.stepIndex];
-      if (!step) throw new Error("Step not found");
+      if (!step) throw new TRPCError({ code: "NOT_FOUND", message: "Step not found" });
 
       // Get previous step results for context
       const previousResults = await db
@@ -300,7 +301,7 @@ Be specific to the target "${session.targetSubject || "the subject"}" and refere
           )
         )
         .limit(1);
-      if (!session) throw new Error("Session not found");
+      if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session not found" });
 
       const subject = session.targetSubject || "";
       const metadata = (session.metadata as Record<string, unknown>) || {};
@@ -375,7 +376,7 @@ Be specific to the target "${session.targetSubject || "the subject"}" and refere
           )
         )
         .limit(1);
-      if (!session) throw new Error("Session not found");
+      if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session not found" });
 
       // Mark step as completed
       await db
@@ -469,7 +470,7 @@ Be specific to the target "${session.targetSubject || "the subject"}" and refere
           )
         )
         .limit(1);
-      if (!session) throw new Error("Session not found");
+      if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session not found" });
 
       const [tpl] = await db
         .select()
