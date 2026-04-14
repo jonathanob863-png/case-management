@@ -10,6 +10,7 @@ import { rawQuery, rawExecute } from "./rawDb";
 import { safeLLM } from "./llmCircuitBreaker";
 import { isFeedSuspended, recordFeedSuccess, recordFeedFailure } from "./rssCircuitBreaker";
 import { AWESOME_RSS_FEEDS } from "./awesomeRssFeeds";
+import { classifyOsintEntry, persistClassification } from "./services/osintClassifier";
 
 const parser = new Parser({ timeout: 10000, maxRedirects: 5 });
 
@@ -98,7 +99,7 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
           if (existing.length > 0) continue;
         }
 
-        // AI classify severity
+        // AI classify severity (fast single-word classification)
         const summary = item.contentSnippet ?? item.content ?? item.summary ?? "";
         const severity = await classifySeverity(item.title, summary, feed.monitor_id);
 
@@ -123,6 +124,28 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
         );
         newCount++;
         created++;
+
+        // ── AI Auto-Classification (category, workspace, tags) ──────────
+        // Runs asynchronously after insert to avoid blocking the ingestion loop.
+        // Uses the newly inserted entry's ID to persist classification results.
+        try {
+          const lastIdRows = await rawQuery("SELECT LAST_INSERT_ID() as id") as any[];
+          const newEntryId = Number(lastIdRows?.[0]?.id);
+          if (newEntryId > 0) {
+            // Fire-and-forget classification — non-blocking
+            classifyOsintEntry(
+              item.title.slice(0, 500),
+              summary.slice(0, 600),
+              feed.monitor_id,
+              feed.region ?? "GLOBAL",
+              feed.name,
+            ).then(async (classification) => {
+              await persistClassification(newEntryId, classification);
+            }).catch((classErr) => {
+              console.warn(`[RSS] Auto-classification failed for entry ${newEntryId}:`, classErr);
+            });
+          }
+        } catch { /* non-fatal — classification is best-effort */ }
 
         // Evaluate notification rules for this new RAZOR entry (non-fatal)
         try {

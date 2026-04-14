@@ -147,6 +147,37 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
   const [patternAnalysis, setPatternAnalysis] = useState<any>(null);
   const [patternLoading, setPatternLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  // ── AI Classification ──
+  const [workspaceFilter, setWorkspaceFilter] = useState<string>("all");
+  const batchClassifyMut = trpc.razor.batchClassify.useMutation();
+  const classStatsQ = trpc.razor.classificationStats.useQuery(undefined, { refetchInterval: 60000 });
+  const reclassifyMut = trpc.razor.reclassifyEntry.useMutation();
+  const WORKSPACE_OPTIONS = [
+    { value: "all", label: "All Workspaces" },
+    { value: "razor", label: "RAZOR Intel" },
+    { value: "exec-protection", label: "Exec Protection" },
+    { value: "financial-intelligence", label: "Financial Intel" },
+    { value: "compliance", label: "Compliance" },
+    { value: "cyber-security", label: "Cyber Security" },
+    { value: "investigations", label: "Investigations" },
+    { value: "operations", label: "Operations" },
+  ];
+  const filteredFeed = workspaceFilter === "all" ? feed : feed.filter((e: any) => e.ai_workspace === workspaceFilter || e.aiWorkspace === workspaceFilter);
+  const handleBatchClassify = async () => {
+    try {
+      const result = await batchClassifyMut.mutateAsync({ limit: 50 });
+      toast.success(`Classified ${result.classified} entries`, { description: result.errors > 0 ? `${result.errors} errors` : undefined });
+      onRefresh();
+      classStatsQ.refetch();
+    } catch { toast.error("Batch classification failed"); }
+  };
+  const handleReclassify = async (entryId: number) => {
+    try {
+      const result = await reclassifyMut.mutateAsync({ entryId });
+      toast.success(`Reclassified → ${result.workspace}`, { description: `${result.category} (${result.confidence}% confidence)` });
+      onRefresh();
+    } catch { toast.error("Reclassification failed"); }
+  };
   // ── Multi-select & Bulk Import ──
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<number>>(new Set());
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
@@ -226,6 +257,28 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
             <Badge className="bg-green-900 text-green-300 text-xs">LIVE</Badge>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
+            <Select value={workspaceFilter} onValueChange={setWorkspaceFilter}>
+              <SelectTrigger className="h-7 text-xs w-[150px] bg-card border-border">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {WORKSPACE_OPTIONS.map(o => (
+                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {classStatsQ.data && classStatsQ.data.unclassified > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs border-purple-700 text-purple-400 hover:bg-purple-900/20 bg-transparent"
+                onClick={handleBatchClassify}
+                disabled={batchClassifyMut.isPending}
+              >
+                {batchClassifyMut.isPending ? <RefreshCw size={11} className="animate-spin mr-1" /> : <BrainCircuit size={11} className="mr-1" />}
+                Classify {classStatsQ.data.unclassified} Untagged
+              </Button>
+            )}
             {selectedEntryIds.size > 0 && (
               <Button
                 size="sm"
@@ -242,7 +295,7 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
               className="h-7 text-xs text-muted-foreground hover:text-foreground"
               onClick={toggleAll}
             >
-              {selectedEntryIds.size === feed.length && feed.length > 0 ? "Deselect All" : "Select All"}
+              {selectedEntryIds.size === filteredFeed.length && filteredFeed.length > 0 ? "Deselect All" : "Select All"}
             </Button>
             <Button variant="ghost" size="sm" onClick={onRefresh} className="text-muted-foreground hover:text-foreground h-7">
               <RefreshCw size={13} className="mr-1" /> Refresh
@@ -250,9 +303,9 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
           </div>
         </div>
         <div className="divide-y divide-gray-800 max-h-[500px] overflow-y-auto">
-          {feed.length === 0 ? (
-            <div className="text-center py-10 text-muted-foreground">No intelligence entries yet.</div>
-          ) : feed.map((entry: any) => (
+          {filteredFeed.length === 0 ? (
+            <div className="text-center py-10 text-muted-foreground">{workspaceFilter !== 'all' ? `No entries routed to ${workspaceFilter.replace(/-/g, ' ')} workspace.` : 'No intelligence entries yet.'}</div>
+          ) : filteredFeed.map((entry: any) => (
             <div key={entry.id} className={`px-4 py-3 hover:bg-card/50 ${entry.dismissed ? 'opacity-40' : ''} ${selectedEntryIds.has(entry.id) ? 'bg-primary/5 border-l-2 border-l-primary' : ''}`}>
               <div className="flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-3">
                 <div className="flex items-start gap-2.5 min-w-0 w-full sm:w-auto">
@@ -273,6 +326,27 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
                       {entry.location && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><MapPin size={9} />{entry.location}</span>}
                       <span className="text-[10px] text-muted-foreground">{timeAgo(Number(entry.created_at))}</span>
                     </div>
+                    {/* AI Auto-Classification Indicators */}
+                    {entry.ai_workspace && (
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <span className="text-[9px] bg-blue-900/30 text-blue-300 px-1.5 py-0.5 rounded flex items-center gap-1">
+                          <Target size={8} /> {entry.ai_workspace.replace(/-/g, ' ')}
+                        </span>
+                        {entry.ai_category && (
+                          <span className="text-[9px] bg-purple-900/30 text-purple-300 px-1.5 py-0.5 rounded">
+                            {entry.ai_category}
+                          </span>
+                        )}
+                        {entry.ai_confidence != null && (
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded ${entry.ai_confidence >= 80 ? 'bg-green-900/30 text-green-300' : entry.ai_confidence >= 50 ? 'bg-yellow-900/30 text-yellow-300' : 'bg-gray-800 text-gray-400'}`}>
+                            {entry.ai_confidence}% conf
+                          </span>
+                        )}
+                        {Array.isArray(entry.ai_tags) && entry.ai_tags.slice(0, 3).map((tag: string, i: number) => (
+                          <span key={i} className="text-[9px] bg-card text-muted-foreground px-1.5 py-0.5 rounded">#{tag}</span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="flex gap-1.5 flex-shrink-0 mt-2 sm:mt-1 flex-wrap pl-7 sm:pl-0">

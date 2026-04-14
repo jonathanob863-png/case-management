@@ -1493,4 +1493,83 @@ export const razorRouter = router({
       ) as any[];
       return monitorCases.length > 0 ? { ...monitorCases[0], isApproxMatch: true, candidates: monitorCases } : null;
     }),
+
+  // ── OSINT Auto-Classification ─────────────────────────────────────────────
+
+  /** Re-classify a single OSINT entry (manual override trigger) */
+  reclassifyEntry: protectedProcedure
+    .input(z.object({ entryId: z.number() }))
+    .mutation(async ({ input }) => {
+      const { classifyOsintEntry: classify, persistClassification: persist } = await import("../services/osintClassifier");
+      const rows = await rawQuery(
+        "SELECT id, title, summary, monitor_id, region, source FROM razor_osint_entries WHERE id = ?",
+        [input.entryId]
+      ) as any[];
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Entry not found" });
+      const entry = rows[0];
+      const result = await classify(entry.title, entry.summary ?? "", entry.monitor_id, entry.region, entry.source);
+      await persist(entry.id, result);
+      return result;
+    }),
+
+  /** Batch classify unclassified entries */
+  batchClassify: protectedProcedure
+    .input(z.object({ limit: z.number().min(1).max(200).default(50) }))
+    .mutation(async ({ input }) => {
+      const { batchClassify: batch } = await import("../services/osintClassifier");
+      return batch(input.limit);
+    }),
+
+  /** Get classification statistics */
+  classificationStats: protectedProcedure.query(async () => {
+    const { getClassificationStats } = await import("../services/osintClassifier");
+    return getClassificationStats();
+  }),
+
+  /** List entries filtered by AI workspace routing */
+  listByWorkspace: protectedProcedure
+    .input(z.object({
+      workspace: z.string().max(100),
+      limit: z.number().default(50),
+      offset: z.number().default(0),
+      minConfidence: z.number().default(0),
+    }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery(
+        `SELECT id, monitor_id, title, summary, severity, region, source, source_url,
+                ai_category, ai_severity, ai_confidence, ai_reasoning, ai_workspace, ai_tags, classified_at, created_at
+         FROM razor_osint_entries
+         WHERE ai_workspace = ? AND (ai_confidence >= ? OR ai_confidence IS NULL) AND dismissed = 0
+         ORDER BY created_at DESC
+         LIMIT ? OFFSET ?`,
+        [input.workspace, input.minConfidence, input.limit, input.offset]
+      ) as any[];
+      const [countRow] = await rawQuery(
+        "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE ai_workspace = ? AND dismissed = 0",
+        [input.workspace]
+      ) as any[];
+      return { items: rows, total: Number(countRow?.cnt ?? 0) };
+    }),
+
+  /** Override AI classification manually */
+  overrideClassification: protectedProcedure
+    .input(z.object({
+      entryId: z.number(),
+      category: z.string().max(100).optional(),
+      severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+      workspace: z.string().max(100).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const sets: string[] = [];
+      const params: any[] = [];
+      if (input.category) { sets.push("ai_category = ?"); params.push(input.category); }
+      if (input.severity) { sets.push("ai_severity = ?"); params.push(input.severity); sets.push("severity = ?"); params.push(input.severity); }
+      if (input.workspace) { sets.push("ai_workspace = ?"); params.push(input.workspace); }
+      if (sets.length === 0) throw new TRPCError({ code: "BAD_REQUEST", message: "No fields to update" });
+      sets.push("ai_reasoning = ?"); params.push("Manually overridden by analyst");
+      sets.push("classified_at = ?"); params.push(Date.now());
+      params.push(input.entryId);
+      await rawExecute(`UPDATE razor_osint_entries SET ${sets.join(", ")} WHERE id = ?`, params);
+      return { success: true };
+    }),
 });

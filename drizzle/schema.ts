@@ -2626,6 +2626,14 @@ export const razorOsintEntries = mysqlTable("razor_osint_entries", {
   analyst: varchar("analyst", { length: 200 }),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
   tenantId: int("tenantId"),
+  // AI auto-classification fields
+  aiCategory: varchar("ai_category", { length: 100 }),
+  aiSeverity: varchar("ai_severity", { length: 20 }),
+  aiConfidence: int("ai_confidence"),
+  aiReasoning: text("ai_reasoning"),
+  aiWorkspace: varchar("ai_workspace", { length: 100 }),
+  aiTags: json("ai_tags"),
+  classifiedAt: bigint("classified_at", { mode: "number" }),
 }, (t) => [
   index("idx_razor_osint_severity").on(t.severity),
   index("idx_razor_osint_created").on(t.createdAt),
@@ -2633,6 +2641,9 @@ export const razorOsintEntries = mysqlTable("razor_osint_entries", {
   index("idx_razor_osint_escalated").on(t.escalated),
   index("idx_razor_osint_ts").on(t.tenantId, t.severity),
   index("idx_razor_osint_tc").on(t.tenantId, t.createdAt),
+  index("idx_razor_ai_workspace").on(t.aiWorkspace),
+  index("idx_razor_ai_category").on(t.aiCategory),
+  index("idx_razor_classified").on(t.classifiedAt),
 ]);
 
 export const razorWatchlist = mysqlTable("razor_watchlist", {

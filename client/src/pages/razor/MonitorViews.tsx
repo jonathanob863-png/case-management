@@ -328,6 +328,23 @@ export function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: 
                   <span>{timeAgo(Number(e.created_at))}</span>
                   <span>by {e.analyst}</span>
                 </div>
+                {/* AI Auto-Classification */}
+                {e.aiWorkspace && (
+                  <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                    <span className="text-[9px] bg-blue-900/30 text-blue-300 px-1.5 py-0.5 rounded">
+                      → {e.aiWorkspace.replace(/-/g, ' ')}
+                    </span>
+                    {e.aiCategory && <span className="text-[9px] bg-purple-900/30 text-purple-300 px-1.5 py-0.5 rounded">{e.aiCategory}</span>}
+                    {e.aiConfidence != null && (
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded ${Number(e.aiConfidence) >= 80 ? 'bg-green-900/30 text-green-300' : Number(e.aiConfidence) >= 50 ? 'bg-yellow-900/30 text-yellow-300' : 'bg-gray-800 text-gray-400'}`}>
+                        {e.aiConfidence}%
+                      </span>
+                    )}
+                    {Array.isArray(e.aiTags) && e.aiTags.slice(0, 3).map((tag: string, i: number) => (
+                      <span key={i} className="text-[9px] bg-card text-muted-foreground px-1 py-0.5 rounded">#{tag}</span>
+                    ))}
+                  </div>
+                )}
               </div>
               {!e.dismissed && (
                 <div className="flex gap-1.5 flex-shrink-0 flex-wrap justify-end">

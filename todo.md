@@ -4047,3 +4047,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] demoBooking tRPC router already wired with owner notification + drip emails
 - [x] Route already in App.tsx at /book-demo
 - [x] Save checkpoint
+
+## OSINT Auto-Classification (Apr 14 2026)
+- [x] Audit current RSS/OSINT ingestion pipeline and data model
+- [x] Build LLM classification service (severity, category, workspace routing, tags, reasoning)
+- [x] Integrate classifier into OSINT feed ingestion (auto-tag on ingest)
+- [x] Add classification indicators and filtering on RAZOR OSINT feed UI (badges, workspace filter)
+- [x] Add manual re-classify and batch classify endpoints for analysts
+- [x] Write vitest tests for classification service (9 tests passing)
+- [x] Save checkpoint
