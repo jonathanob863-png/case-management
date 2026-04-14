@@ -4039,3 +4039,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update DemoMode.tsx — full rewrite with all 9 workspaces, workflows, features, and premium copy
 - [x] Update WhitePaper.tsx — highlights, chapters, and hero with AI methodology and detection engine
 - [x] Save checkpoint after all updates
+
+## Screenshot Refresh & Book a Demo (Apr 14 2026)
+- [x] Capture fresh screenshots from live platform for all 9 workspaces + CMS + Admin (11 screenshots)
+- [x] Upload screenshots to CDN and update DemoMode.tsx with new URLs
+- [x] BookDemo.tsx already fully built with scheduling form, date/time picker, interest areas
+- [x] demoBooking tRPC router already wired with owner notification + drip emails
+- [x] Route already in App.tsx at /book-demo
+- [x] Save checkpoint
