@@ -4026,3 +4026,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Write vitest tests for playbook engine and router (15 tests passing)
 - [x] Verify full connectivity
 - [x] Run full test suite
+
+## Website Showcase Update — Premium Rewrite (Apr 14 2026)
+- [x] Rewrite Landing.tsx — premium outcome-focused copy, no feature-counting, authority tone
+- [x] Rewrite PlatformFlow.tsx — updated modules and workflow narrative
+- [x] Rewrite HowItWorks.tsx — current architecture and capabilities
+- [x] Update Compare.tsx, FAQ.tsx, CaseStudies.tsx for consistency
+- [x] Save checkpoint after all updates

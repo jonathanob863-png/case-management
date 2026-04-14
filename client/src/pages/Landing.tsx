@@ -7,7 +7,7 @@ import {
   Radar, TrendingUp, Brain, FileSearch, Target,
   Bell, Bot, Crosshair, Building2, Users, Fingerprint,
   BookOpen, Settings, CheckCircle2, Eye, Briefcase, Search,
-  Clock, Database, MessageSquare, Layers
+  Clock, Database, MessageSquare, Layers, Workflow, ScanSearch
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -30,118 +30,118 @@ const SCREENSHOTS: Record<string, string> = {
 };
 
 
-/* ─── Workspaces (10 integrated workspaces) ────────────────────────────────── */
+/* ─── Workspaces ──────────────────────────────────────────────────────────── */
 const WORKSPACES = [
   {
     icon: Briefcase,
     title: "Case Management",
-    description: "End-to-end case lifecycle — supervisor assigns templated work, analyst executes with AI writing assistance, delivers via chat or email, records time, and closes. Reports auto-archive with GDPR retention flagging.",
+    description: "The operational backbone. Supervisors assign templated work, analysts investigate with AI-assisted writing, and reports flow through review, delivery, and auto-archive — with SLA tracking, stage timers, and GDPR retention built in.",
     color: "#3b82f6",
     screenshot: SCREENSHOTS.cases,
-    features: ["AI Report Writer", "Multiple Templates", "Auto-Archive", "Section Management", "Time Tracking", "Review Workflow"],
-    workflow: ["Assign case from template", "Analyst writes with AI assist", "Supervisor reviews & approves", "Deliver to client, close & archive"],
+    features: ["SLA Countdown Timers", "AI Report Writer", "Stage Transition Tracking", "Cadence Scheduling", "Template Checklists", "Shift Handoff Digest"],
+    workflow: ["Assign from template with SLA", "Investigate with AI writing assist", "Review, approve, deliver", "Auto-archive with retention flagging"],
   },
   {
     icon: Radar,
     title: "RAZOR Intelligence",
-    description: "Real-time OSINT monitoring with Sentinel AI auto-classification. Live entries across multiple monitors with severity-based escalation. Alerts go to team chat (Slack/Teams webhooks), keeping intelligence fast and focused.",
+    description: "Continuous open-source monitoring with AI-powered classification. Entries are triaged by severity, matched against watchlists, and escalated to Slack or Teams in real time. Saved searches run on cadence — hourly, daily, or weekly.",
     color: "#ef4444",
     screenshot: SCREENSHOTS.razor,
-    features: ["Sentinel AI Engine", "Live Feed", "Team Escalation", "Watchlists", "Shift Briefs", "Multi-Monitor"],
-    workflow: ["Configure keyword monitors", "AI auto-classifies severity", "Analyst reviews & escalates", "Generate shift brief for handover"],
+    features: ["Sentinel AI Classification", "Saved Search Cadence", "Watchlist Auto-Match", "Shift Briefs", "Slack/Teams Escalation", "Search History"],
+    workflow: ["Configure keyword monitors", "AI classifies and triages", "Analyst reviews and escalates", "Generate shift brief for handover"],
   },
   {
     icon: FileSearch,
     title: "Investigations",
-    description: "Specialised workspaces for HR misconduct, supply chain theft, and background checks. 5 W’s evidence framework, entity graph mapping, country risk registers, and search builder — all connected to case management.",
+    description: "Purpose-built environments for HR misconduct, supply chain risk, background checks, and complex case files. Entity graph mapping, country risk registers, AI-guided investigation playbooks, and OSINT auto-enrichment across every workflow.",
     color: "#f59e0b",
     screenshot: SCREENSHOTS.investigations,
-    features: ["HR Investigations", "Supply Chain", "Entity Graph", "Country Risk", "Search Builder", "Background Checks"],
-    workflow: ["Open investigation by type", "Gather evidence (5 W’s)", "Build entity relationship graph", "Generate AI-assisted report"],
+    features: ["AI Investigation Playbooks", "Entity Graph Mapping", "Background Checks", "OSINT Auto-Enrichment", "Country Risk Registers", "Subject Monitoring"],
+    workflow: ["Select investigation methodology", "AI guides each step", "Auto-enrich with OSINT APIs", "Generate structured report"],
   },
   {
     icon: Shield,
     title: "Executive Protection",
-    description: "Monitor and protect executive digital footprints. Track online risk profiles, social media exposure, data broker listings, and impersonation attempts. AI-generated risk scores with remediation tracking.",
+    description: "Monitor and protect executive digital footprints at scale. Track online risk profiles, data broker exposure, impersonation attempts, and dark web mentions — with AI-generated risk scores, PII gap analysis, and scheduled sentiment reporting.",
     color: "#8b5cf6",
     screenshot: SCREENSHOTS.execProtection,
-    features: ["Risk Profiles", "Threat Monitoring", "Exec Intel Dashboard", "Remediation Tracking", "Risk Scoring", "Takedown Requests"],
-    workflow: ["Build executive profile", "Scan for digital exposure", "Assess AI risk score", "Remediate & report to committee"],
+    features: ["Executive Intelligence Dashboard", "PII Gap Analysis", "Sentiment Reporting", "Impersonation Detection", "Cadence Scheduling", "Approval Workflows"],
+    workflow: ["Build executive profile", "Schedule monitoring cadence", "Analyse PII exposure", "Deliver sentiment report"],
   },
   {
     icon: DollarSign,
     title: "Financial Intelligence",
-    description: "Full financial crime toolkit — automated PEP & sanctions screening, KYC/AML profile management, cryptocurrency tracing, and MLRO-ready reports with AI-assisted narratives and risk scoring.",
+    description: "End-to-end financial crime capability — automated PEP and sanctions screening, KYC/AML profile management, cryptocurrency tracing, and MLRO-ready reports. Detection engine rules flag suspicious patterns before they become incidents.",
     color: "#10b981",
     screenshot: SCREENSHOTS.financial,
-    features: ["Due Diligence Reports", "KYC/AML Hub", "PEP Screening", "Sanctions Checks", "Crypto Investigation", "MLRO Sign-off"],
-    workflow: ["Create due diligence report", "Auto-run PEP & sanctions", "KYC deep dive with AI", "Route to MLRO for sign-off"],
+    features: ["Detection Engine", "KYC/AML Profiles", "PEP & Sanctions Screening", "Crypto Investigation", "Due Diligence Reports", "MLRO Sign-off"],
+    workflow: ["Screen against PEP & sanctions", "Run detection engine rules", "Investigate with KYC deep dive", "Route to MLRO for sign-off"],
   },
   {
     icon: Scale,
     title: "Compliance & Governance",
-    description: "Unified compliance hub — GDPR data protection, ISO 27001 audit tracking, AI model governance with Red Teaming, and MCA/RCSA management control attestation. Full audit trail and evidence management.",
+    description: "Unified compliance across GDPR, ISO 27001, AI governance, and management control attestation. AI Red Teaming tests your own models for prompt injection, bias, and data leakage. Every action is logged, every decision is auditable.",
     color: "#06b6d4",
     screenshot: SCREENSHOTS.compliance,
-    features: ["GDPR Compliance", "ISO 27001 Audit", "AI Governance", "AI Red Teaming", "MCA/RCSA", "Data Retention"],
-    workflow: ["Assess compliance posture", "Run MCA/RCSA attestation", "Track audit findings", "Red Team AI models"],
+    features: ["GDPR Case Gating", "ISO 27001 Audit", "AI Red Teaming", "MCA/RCSA Attestation", "Data Retention Rules", "Periodic Reviews"],
+    workflow: ["Assess compliance posture", "Run MCA/RCSA attestation", "Red Team AI models", "Track findings to closure"],
   },
   {
     icon: Layers,
     title: "Project Dashboard",
-    description: "Kanban-based project management for operational work — T&D, audits, reviews, SOPs, process improvements, compliance, and training. Pre-built templates auto-populate task checklists. Linked to case management.",
+    description: "Kanban-based project management for operational work — audits, reviews, process improvements, and training initiatives. Pre-built templates auto-populate task checklists and link directly to case management for seamless handoff.",
     color: "#f97316",
     screenshot: SCREENSHOTS.projects,
     features: ["Kanban Board", "Timeline View", "Task Templates", "CMS Integration", "Progress Tracking", "Summary Reports"],
-    workflow: ["Create project from template", "Assign tasks to team", "Track progress on Kanban", "Generate summary report"],
+    workflow: ["Create project from template", "Assign tasks to team", "Track on Kanban board", "Generate summary report"],
   },
   {
     icon: BarChart2,
     title: "Operations & Team",
-    description: "Workload distribution, hours tracking, scorecard analytics with regional KPIs, AI-powered weekly recaps, and automated report generation. Built for managers who need visibility across the entire team.",
+    description: "Complete operational visibility — workload distribution, hours tracking, PTO management, scorecard analytics, and AI-powered weekly recaps. Built for managers who need to see the full picture without asking for it.",
     color: "#3b82f6",
     screenshot: SCREENSHOTS.operations,
-    features: ["T&D Dashboard", "Scorecard Analytics", "Hours Capacity", "Report Builder", "Weekly Recap AI", "Coverage Reports"],
-    workflow: ["Assign & track tasks", "Monitor workload distribution", "Generate AI weekly recap", "Review scorecard performance"],
+    features: ["Workload Distribution", "Hours & PTO Tracking", "Scorecard Analytics", "AI Weekly Recap", "Analyst Scheduling", "Coverage Reports"],
+    workflow: ["Assign and track tasks", "Monitor workload balance", "Generate AI weekly recap", "Review scorecard performance"],
   },
   {
     icon: BookOpen,
     title: "Knowledge Base",
-    description: "Comprehensive SOP library, training modules, structured onboarding curriculum, and an AI-powered SOP Bot that answers questions about any procedure. Every module has a corresponding SOP. All downloadable.",
+    description: "Structured onboarding, training modules with quizzes and certifications, a comprehensive SOP library, and an AI-powered assistant that answers questions about any procedure. Every module has a corresponding SOP — all downloadable.",
     color: "#ec4899",
     screenshot: SCREENSHOTS.knowledge,
-    features: ["SOP Bot (AI)", "Training Centre", "Platform Docs", "Help Centre", "Onboarding Curriculum", "Video Library"],
-    workflow: ["Onboard new analysts", "Reference SOPs", "Ask AI for guidance", "Complete training modules"],
+    features: ["AI SOP Assistant", "Training & Quizzes", "Certifications", "Onboarding Curriculum", "Platform Documentation", "Video Library"],
+    workflow: ["Onboard new analysts", "Complete training modules", "Pass quizzes for certification", "Reference SOPs on demand"],
   },
   {
     icon: Settings,
     title: "Admin & Platform",
-    description: "Multi-tenant administration with user roles, AI provider configuration, system health monitoring, identity governance (IAM/JML), security logging, and SaaS client management with white-label configurator.",
+    description: "Multi-tenant administration with role-based access, AI provider configuration, system health monitoring, identity governance, API usage analytics, and SaaS client management. Full control over who sees what, and how the platform behaves.",
     color: "#64748b",
-    features: ["Multi-Tenant Mgmt", "Identity Governance", "System Health", "Security Log", "SaaS Clients", "White-Label Config"],
-    workflow: ["Manage client tenants", "Configure AI providers", "Monitor system health", "Audit security events"],
+    features: ["Identity Governance", "API Health & Analytics", "System Health Monitor", "Security Audit Log", "SaaS Client Management", "Platform Configuration"],
+    workflow: ["Manage client tenants", "Configure AI providers", "Monitor API health", "Audit security events"],
   },
 ];
 
 /* ─── Platform-Wide Capabilities ───────────────────────────────────────────── */
 const CAPABILITIES = [
-  { icon: Bot,          title: "Floating AI Assistant",    desc: "Available on every page — ask about SOPs, navigate the platform, or report bugs. Powered by the same LLM as the report writer." },
-  { icon: Brain,        title: "AI Writing Assistant",     desc: "Draft, improve, and summarise report sections with AI. Built into every template. Grammar and spelling checks included." },
-  { icon: Crosshair,    title: "AI Red Teaming",           desc: "8 adversarial scenarios test AI models for prompt injection, data exfiltration, jailbreak, PII leakage, bias, and hallucination." },
-  { icon: Building2,    title: "Multi-Tenant Architecture",desc: "Every table has tenant isolation. Manage multiple client deployments with per-tenant billing, AI limits, and workspace config." },
-  { icon: Lock,         title: "Auto-Archive & Retention", desc: "When cases close, reports archive automatically. GDPR data retention rules flag deletion dates. Full compliance audit trail." },
-  { icon: Activity,     title: "195+ Activity Log Entries", desc: "Every action tracked: logins, case updates, report edits, escalations, configuration changes. Full security audit trail." },
-  { icon: Target,       title: "Automated Escalation",     desc: "Severity-based triage with in-app notifications, Slack/Teams webhooks, and configurable assignment workflows." },
-  { icon: Globe,        title: "Global Coverage",          desc: "Multi-region support with localised public holidays, country risk registers, and geo-intelligence across EMEA, APAC, AMER." },
+  { icon: Bot,          title: "AI Assistant",              desc: "Available on every page. Ask about procedures, navigate the platform, draft reports, or flag issues — all from a single conversational interface." },
+  { icon: Brain,        title: "AI Writing Engine",         desc: "Draft, improve, and summarise report sections inline. Built into every template and case workflow. Grammar, spelling, and tone — handled." },
+  { icon: ScanSearch,   title: "OSINT Auto-Enrichment",    desc: "Investigation playbooks automatically query relevant APIs at each step — domain intelligence, threat feeds, corporate registries, and more." },
+  { icon: Crosshair,    title: "AI Red Teaming",            desc: "Adversarial scenarios test AI models for prompt injection, data exfiltration, jailbreak, PII leakage, bias, and hallucination — before they reach production." },
+  { icon: Workflow,      title: "Detection Engine",          desc: "Configurable rules flag suspicious patterns across financial transactions, AML triggers, and fraud indicators — automatically routing alerts to the right team." },
+  { icon: Lock,         title: "Auto-Archive & Retention",  desc: "When cases close, reports archive automatically. GDPR retention rules flag deletion dates. Full compliance audit trail from first action to final disposition." },
+  { icon: Building2,    title: "Multi-Tenant Architecture", desc: "Every table is tenant-isolated. Manage multiple client deployments with per-tenant configuration, AI limits, and workspace access controls." },
+  { icon: Globe,        title: "Global Operations",         desc: "Multi-region support with localised public holidays, country risk intelligence, and geo-aware scheduling across EMEA, APAC, AMER, and LATAM." },
 ];
 
-/* ─── Stats ────────────────────────────────────────────────────────────────── */
+/* ─── Stats — outcome-focused, not number-heavy ───────────────────────────── */
 const STATS = [
-  { value: "10",   label: "Workspaces" },
-  { value: "AI",   label: "Powered Analysis" },
-  { value: "E2E",  label: "Case Lifecycle" },
-  { value: "24/7", label: "Monitoring" },
-  { value: "100%", label: "Auditable" },
+  { value: "Unified",  label: "Platform" },
+  { value: "AI",       label: "Powered" },
+  { value: "E2E",      label: "Case Lifecycle" },
+  { value: "24/7",     label: "Monitoring" },
+  { value: "Auditable", label: "By Design" },
 ];
 
 /* ─── Built For ────────────────────────────────────────────────────────────── */
@@ -234,10 +234,10 @@ export default function Landing() {
           <a href="#platform" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Platform</a>
           <a href="#workspaces" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Workspaces</a>
           <a href="#capabilities" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Capabilities</a>
-          <button onClick={() => setLocation("/platform-flow")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Platform Flow</button>
+          <button onClick={() => setLocation("/platform-flow")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Architecture</button>
           <a href="#contact" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Contact</a>
           <button onClick={() => setLocation("/case-studies")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Case Studies</button>
-          <button onClick={() => setLocation("/roi-calculator")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>ROI Calculator</button>
+          <button onClick={() => setLocation("/roi-calculator")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>ROI</button>
           <button onClick={() => setLocation("/partners")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Partners</button>
         </nav>
 
@@ -294,7 +294,7 @@ export default function Landing() {
             style={{ background: "rgba(5,150,105,0.08)", border: "1px solid rgba(5,150,105,0.2)", color: "#34d399" }}
           >
             <Zap className="w-3 h-3" />
-            Unified Intelligence Operations Platform
+            Intelligence Operations Platform
           </div>
 
           <h1
@@ -302,21 +302,21 @@ export default function Landing() {
             style={{ fontFamily: "'Playfair Display', serif" }}
           >
             <span style={{ color: "#f1f5f9" }}>
-              Real-Time Intelligence.
+              From First Signal
             </span>
             <br />
             <span style={{ color: "#f1f5f9" }}>
-              Decisive
-            </span>{" "}
+              to Decisive{" "}
+            </span>
             <span style={{ background: "linear-gradient(90deg, #10b981, #f59e0b)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
               Action.
             </span>
           </h1>
 
           <p className="text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-12" style={{ color: "#94a3b8" }}>
-            TriveraCore is the unified operations platform for intelligence, investigations,
-            executive protection, financial crime, and compliance teams. From first signal to
-            risk-prioritised action — with AI assistance at every step.
+            TriveraCore unifies intelligence collection, investigation, financial crime,
+            executive protection, and compliance into a single operational platform —
+            with AI assistance at every step of the workflow.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
@@ -381,7 +381,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── 9 Workspaces ───────────────────────────────────────────────────── */}
+      {/* ── Workspaces ─────────────────────────────────────────────────────── */}
       <section id="workspaces" className="py-24 px-6 sm:px-12" style={{ background: "#f8fafc" }}>
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
@@ -389,12 +389,12 @@ export default function Landing() {
               WORKSPACES
             </p>
             <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
-              Ten integrated workspaces.
+              Purpose-built environments.
               <br />
-              One platform.
+              One unified platform.
             </h2>
             <p className="text-base max-w-xl mx-auto" style={{ color: "#64748b" }}>
-              Each workspace is a self-contained environment with its own tools, reports, AI assistance, and search — purpose-built for how your team actually works. Click any workspace to see the detail.
+              Each workspace is a self-contained operating environment with its own tools, AI assistance, and reporting — designed around how your team actually works.
             </p>
           </div>
 
@@ -415,63 +415,55 @@ export default function Landing() {
                   <div className="flex items-start justify-between mb-5">
                     <div
                       className="w-11 h-11 rounded-xl flex items-center justify-center"
-                      style={{ background: `${ws.color}12`, border: `1px solid ${ws.color}25` }}
+                      style={{ background: `${ws.color}10`, border: `1px solid ${ws.color}25` }}
                     >
                       <Icon className="w-5 h-5" style={{ color: ws.color }} />
                     </div>
                     <ChevronRight
                       className="w-4 h-4 transition-transform duration-200"
-                      style={{
-                        color: "#94a3b8",
-                        transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)",
-                      }}
+                      style={{ color: "#94a3b8", transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)" }}
                     />
                   </div>
-                  <h3 className="text-lg font-bold mb-3" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
+
+                  <h3 className="text-base font-bold mb-2" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
                     {ws.title}
                   </h3>
-                  <p className="text-sm leading-relaxed mb-5" style={{ color: "#64748b" }}>
+                  <p className="text-xs leading-relaxed mb-4" style={{ color: "#64748b" }}>
                     {ws.description}
                   </p>
 
-                  {/* Feature tags */}
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {ws.features.map(f => (
-                      <span
-                        key={f}
-                        className="text-xs px-2.5 py-1 rounded-full font-medium"
-                        style={{ background: `${ws.color}0a`, color: ws.color, border: `1px solid ${ws.color}20` }}
-                      >
-                        {f}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Expanded: workflow + screenshot */}
                   {isExpanded && (
-                    <div className="mt-4 pt-4" style={{ borderTop: "1px solid #e2e8f0" }}>
-                      <p className="text-xs font-semibold tracking-wide mb-3" style={{ color: ws.color }}>
-                        WORKFLOW
-                      </p>
-                      <div className="space-y-2 mb-4">
-                        {ws.workflow.map((step, i) => (
-                          <div key={i} className="flex items-start gap-2">
-                            <div
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5"
-                              style={{ background: `${ws.color}15`, color: ws.color }}
-                            >
-                              {i + 1}
-                            </div>
-                            <span className="text-xs" style={{ color: "#475569" }}>{step}</span>
-                          </div>
-                        ))}
-                      </div>
+                    <div className="pt-4" style={{ borderTop: "1px solid #f1f5f9" }}>
                       {ws.screenshot && (
-                        <div className="rounded-lg overflow-hidden border" style={{ borderColor: "#e2e8f0" }}>
-                          <img src={ws.screenshot} alt={ws.title} className="w-full object-cover" style={{ maxHeight: 200 }} />
+                        <div className="rounded-xl overflow-hidden mb-5" style={{ border: "1px solid #e2e8f0" }}>
+                          <img src={ws.screenshot} alt={ws.title} className="w-full h-auto" loading="lazy" />
                         </div>
                       )}
 
+                      <div className="mb-4">
+                        <p className="text-[10px] font-semibold tracking-[0.15em] mb-2" style={{ color: "#94a3b8" }}>KEY CAPABILITIES</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {ws.features.map(f => (
+                            <span key={f} className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ background: `${ws.color}08`, color: ws.color, border: `1px solid ${ws.color}20` }}>
+                              {f}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-[10px] font-semibold tracking-[0.15em] mb-2" style={{ color: "#94a3b8" }}>WORKFLOW</p>
+                        <div className="space-y-1.5">
+                          {ws.workflow.map((step, i) => (
+                            <div key={i} className="flex items-center gap-2">
+                              <div className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold" style={{ background: `${ws.color}15`, color: ws.color }}>
+                                {i + 1}
+                              </div>
+                              <span className="text-[11px]" style={{ color: "#475569" }}>{step}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -481,22 +473,8 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── Platform Statement ──────────────────────────────────────────────── */}
-      <section id="platform" className="py-24 px-6 sm:px-12" style={{ background: "#0a0f1a" }}>
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="w-1 h-10 mx-auto mb-8 rounded-full" style={{ background: "linear-gradient(to bottom, #10b981, #f59e0b)" }} />
-          <h2
-            className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-relaxed"
-            style={{ fontFamily: "'Playfair Display', serif", color: "#e2e8f0" }}
-          >
-            From the operations centre to the boardroom — TriveraCore delivers the intelligence
-            infrastructure your team needs to protect what matters most.
-          </h2>
-        </div>
-      </section>
-
-      {/* ── How It Works (Depth Section) ───────────────────────────────────── */}
-      <section id="depth" className="py-24 px-6 sm:px-12" style={{ background: "#ffffff" }}>
+      {/* ── How It Works — Three Layers ────────────────────────────────────── */}
+      <section id="platform" className="py-24 px-6 sm:px-12" style={{ background: "#ffffff" }}>
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
             <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
@@ -506,7 +484,7 @@ export default function Landing() {
               Three layers of operational depth
             </h2>
             <p className="text-base max-w-xl mx-auto" style={{ color: "#64748b" }}>
-              TriveraCore isn't a single tool — it's three interconnected layers that work together.
+              TriveraCore operates across three interconnected layers — each feeding the next, so intelligence flows from collection through investigation to governance without leaving the platform.
             </p>
           </div>
 
@@ -517,13 +495,13 @@ export default function Landing() {
                 <Eye className="w-6 h-6" style={{ color: "#ef4444" }} />
               </div>
               <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
-                Layer 1: Collect
+                Collect
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
-                RAZOR monitors 9 OSINT feeds continuously. Sentinel AI classifies every entry by severity and category. Watchlists auto-flag persons of interest. The system never sleeps.
+                RAZOR monitors open-source feeds continuously. Sentinel AI classifies every entry by severity and category. Watchlists auto-flag persons of interest. Detection engine rules surface suspicious patterns before they become incidents.
               </p>
               <div className="space-y-2">
-                {["OSINT Feed Ingestion", "AI Threat Classification", "Watchlist Matching", "Geo-Intelligence"].map(item => (
+                {["OSINT Feed Ingestion", "AI Threat Classification", "Watchlist & Detection Rules", "Saved Search Cadence"].map(item => (
                   <div key={item} className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "#ef4444" }} />
                     <span className="text-xs" style={{ color: "#475569" }}>{item}</span>
@@ -538,13 +516,13 @@ export default function Landing() {
                 <Search className="w-6 h-6" style={{ color: "#3b82f6" }} />
               </div>
               <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
-                Layer 2: Investigate
+                Investigate
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
-                Cases are assigned from templates. Analysts use AI writing assistance, entity graphs, PEP/sanctions screening, and search builders to produce investigation reports. Every section has AI draft, improve, and summarise.
+                Cases are assigned from templates with SLA tracking. Analysts use AI writing assistance, investigation playbooks with OSINT auto-enrichment, entity graphs, and PEP/sanctions screening to produce structured reports.
               </p>
               <div className="space-y-2">
-                {["Templated Case Workflow", "AI Report Writing", "Entity Relationship Mapping", "PEP & Sanctions Screening"].map(item => (
+                {["AI-Guided Playbooks", "OSINT Auto-Enrichment", "Entity Relationship Mapping", "PEP & Sanctions Screening"].map(item => (
                   <div key={item} className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "#3b82f6" }} />
                     <span className="text-xs" style={{ color: "#475569" }}>{item}</span>
@@ -559,13 +537,13 @@ export default function Landing() {
                 <Shield className="w-6 h-6" style={{ color: "#10b981" }} />
               </div>
               <h3 className="text-xl font-bold mb-3" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
-                Layer 3: Govern
+                Govern
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
-                GDPR compliance, ISO 27001 audits, AI Red Teaming, and MCA/RCSA attestation ensure every action is tracked, every model is tested, and every report is archived with retention flagging.
+                GDPR case gating restricts sensitive work to approved analysts. ISO 27001 audits track findings to closure. AI Red Teaming validates model safety. MCA/RCSA attestation ensures management controls are tested and documented.
               </p>
               <div className="space-y-2">
-                {["GDPR Data Retention", "ISO 27001 Audit Trail", "AI Red Teaming (8 Scenarios)", "MCA/RCSA Attestation"].map(item => (
+                {["GDPR Case Gating & Retention", "ISO 27001 Audit Trail", "AI Red Teaming", "MCA/RCSA Attestation"].map(item => (
                   <div key={item} className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "#10b981" }} />
                     <span className="text-xs" style={{ color: "#475569" }}>{item}</span>
@@ -588,7 +566,7 @@ export default function Landing() {
               Built into every workspace
             </h2>
             <p className="text-base max-w-xl mx-auto" style={{ color: "#64748b" }}>
-              These capabilities work across all 9 workspaces — not bolted on, but deeply integrated.
+              These capabilities work across the entire platform — not bolted on, but deeply integrated into every workflow.
             </p>
           </div>
 
@@ -649,7 +627,7 @@ export default function Landing() {
                 </div>
               </div>
               <blockquote className="text-sm leading-relaxed mb-6" style={{ color: "#475569", fontStyle: "italic" }}>
-                &ldquo;Before TriveraCore, our analysts juggled five different platforms. Now everything flows through one system — from OSINT collection to final report delivery. We&rsquo;ve increased throughput by 75% without adding headcount.&rdquo;
+                &ldquo;Before TriveraCore, our analysts juggled five different platforms. Now everything flows through one system — from OSINT collection to final report delivery. The investigation playbooks alone transformed how we onboard new analysts.&rdquo;
               </blockquote>
               <div className="flex gap-6">
                 <div><div className="text-xl font-bold" style={{ color: "#f59e0b" }}>60%</div><div className="text-xs" style={{ color: "#94a3b8" }}>Faster Delivery</div></div>
@@ -666,11 +644,11 @@ export default function Landing() {
       <section className="py-24 px-6 sm:px-12" style={{ background: "#f8fafc" }}>
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-bold mb-6" style={{ fontFamily: "'Playfair Display', serif", color: "#0f172a" }}>
-            Ready to transform your operations?
+            Ready to unify your operations?
           </h2>
           <p className="text-base mb-10" style={{ color: "#64748b" }}>
-            From signal detection to case closure — AI-powered intelligence, investigations,
-            compliance, and executive protection in one unified platform.
+            From signal detection to case closure — intelligence, investigations, financial crime,
+            compliance, and executive protection in one platform.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
             <button
@@ -851,7 +829,7 @@ export default function Landing() {
                 <ul className="space-y-2">
                   <li><a href="#workspaces" className="text-xs" style={{ color: "#64748b" }}>Workspaces</a></li>
                   <li><a href="#capabilities" className="text-xs" style={{ color: "#64748b" }}>Capabilities</a></li>
-                  <li><button onClick={() => setLocation("/platform-flow")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Platform Flow</button></li>
+                  <li><button onClick={() => setLocation("/platform-flow")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Architecture</button></li>
                   <li><button onClick={() => setLocation("/demo")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Interactive Demo</button></li>
                   <li><button onClick={() => setLocation("/case-studies")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Case Studies</button></li>
                   <li><button onClick={() => setLocation("/roi-calculator")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>ROI Calculator</button></li>

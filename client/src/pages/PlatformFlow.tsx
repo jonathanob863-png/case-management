@@ -4,9 +4,10 @@ import {
   ArrowRight, ArrowLeft, Briefcase, Radar, FileSearch, Shield, DollarSign,
   Scale, BarChart2, BookOpen, Settings, Bot, Brain, Lock, Globe,
   Activity, Target, Building2, Crosshair, Users, ChevronRight,
-  Zap, Network, GitBranch, ArrowDown, ArrowUpRight, CircleDot
+  Zap, Network, GitBranch, ArrowDown, ArrowUpRight, CircleDot,
+  ScanSearch, Workflow, Layers, Bell, Fingerprint
 } from "lucide-react";
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback } from "react";
 
 /* ─── Platform Modules ────────────────────────────────────────────────────── */
 const CORE_MODULES = {
@@ -15,8 +16,8 @@ const CORE_MODULES = {
     label: "Signal Detection",
     icon: Radar,
     color: "#ef4444",
-    description: "RAZOR Intelligence monitors OSINT feeds 24/7. Sentinel AI auto-classifies every entry by severity. Watchlists flag persons of interest. Shift briefs hand over context between teams.",
-    outputs: ["cases", "investigations", "exec_protection"],
+    description: "RAZOR Intelligence monitors open-source feeds continuously. Sentinel AI classifies every entry by severity and category. Watchlists auto-flag persons of interest. Detection engine rules surface suspicious patterns. Saved searches run on cadence — hourly, daily, or weekly — with shift briefs for seamless handover.",
+    outputs: ["cases", "investigations", "exec_protection", "financial"],
     layer: 0,
   },
   service_request: {
@@ -24,8 +25,17 @@ const CORE_MODULES = {
     label: "Service Request",
     icon: Zap,
     color: "#f59e0b",
-    description: "External or internal requests arrive through the Request Portal. GDPR checks, approval workflows, and auto-assignment route work to the right team with full audit trail.",
+    description: "External or internal requests arrive through the Request Portal. GDPR consent checks, approval workflows, and intelligent auto-assignment route work to the right team — with full audit trail from intake to closure.",
     outputs: ["cases"],
+    layer: 0,
+  },
+  detection: {
+    id: "detection",
+    label: "Detection Engine",
+    icon: Workflow,
+    color: "#f97316",
+    description: "Configurable rules flag suspicious patterns across financial transactions, AML triggers, and fraud indicators. Alerts route automatically to the right workspace — financial crime, compliance, or investigations — based on severity and rule category.",
+    outputs: ["cases", "financial", "compliance"],
     layer: 0,
   },
   cases: {
@@ -33,8 +43,8 @@ const CORE_MODULES = {
     label: "Case Management",
     icon: Briefcase,
     color: "#3b82f6",
-    description: "End-to-end case lifecycle. Supervisors assign templated work, analysts execute with AI writing assistance, deliver via chat or email, record time, and close. Reports auto-archive with GDPR retention flagging.",
-    outputs: ["investigations", "financial", "exec_protection", "compliance", "projects"],
+    description: "The operational backbone. Supervisors assign from templated workflows with SLA tracking and stage timers. Analysts investigate with AI writing assistance, deliver reports via chat or email, and close. Auto-archive with GDPR retention flagging. Cadence scheduling handles recurring work automatically.",
+    outputs: ["investigations", "financial", "exec_protection", "compliance", "projects", "reporting"],
     layer: 1,
   },
   investigations: {
@@ -42,7 +52,7 @@ const CORE_MODULES = {
     label: "Investigations",
     icon: FileSearch,
     color: "#f59e0b",
-    description: "Specialised workspaces for HR misconduct, supply chain, and background checks. 5 W's evidence framework, entity graph mapping, country risk registers, and AI-assisted report generation.",
+    description: "Purpose-built environments for HR misconduct, supply chain risk, background checks, and complex case files. AI-guided investigation playbooks walk analysts through methodology step by step — with OSINT auto-enrichment querying relevant APIs at each stage. Entity graph mapping, country risk registers, and structured report generation.",
     outputs: ["compliance", "reporting"],
     layer: 2,
   },
@@ -51,7 +61,7 @@ const CORE_MODULES = {
     label: "Financial Intelligence",
     icon: DollarSign,
     color: "#10b981",
-    description: "Automated PEP & sanctions screening, KYC/AML profiles, cryptocurrency tracing, and MLRO-ready reports with AI-assisted narratives and risk scoring.",
+    description: "End-to-end financial crime capability. Automated PEP and sanctions screening, KYC/AML profile management, cryptocurrency tracing with wallet analysis, and MLRO-ready reports. Detection engine rules feed directly into investigation workflows. Due diligence reports generate with AI assistance.",
     outputs: ["compliance", "reporting"],
     layer: 2,
   },
@@ -60,7 +70,7 @@ const CORE_MODULES = {
     label: "Executive Protection",
     icon: Shield,
     color: "#8b5cf6",
-    description: "Monitor executive digital footprints. Track online risk profiles, social media exposure, data broker listings, and impersonation attempts. AI-generated risk scores with remediation tracking.",
+    description: "Monitor and protect executive digital footprints at scale. Track online risk profiles, data broker exposure, impersonation attempts, and dark web mentions. AI-generated risk scores, PII gap analysis, and scheduled sentiment reporting with approval workflows.",
     outputs: ["compliance", "reporting"],
     layer: 2,
   },
@@ -69,7 +79,7 @@ const CORE_MODULES = {
     label: "Project Dashboard",
     icon: GitBranch,
     color: "#06b6d4",
-    description: "Operational project management with Kanban board. Pre-built templates for T&D, Audits, Reviews, SOPs, Process Improvements, Compliance, and Training. Cases auto-populate projects.",
+    description: "Kanban-based project management for operational work — audits, reviews, process improvements, and training initiatives. Pre-built templates auto-populate task checklists and link directly to case management for seamless handoff.",
     outputs: ["reporting"],
     layer: 2,
   },
@@ -78,7 +88,7 @@ const CORE_MODULES = {
     label: "Compliance & Governance",
     icon: Scale,
     color: "#06b6d4",
-    description: "GDPR data protection, ISO 27001 audit tracking, AI model governance with Red Teaming, and MCA/RCSA management control attestation. Every action is tracked and auditable.",
+    description: "Unified compliance across GDPR, ISO 27001, AI governance, and management control attestation. AI Red Teaming tests models for prompt injection, bias, data leakage, and jailbreak. MCA/RCSA attestation ensures management controls are tested and documented. Every action is logged, every decision is auditable.",
     outputs: ["reporting"],
     layer: 3,
   },
@@ -87,7 +97,7 @@ const CORE_MODULES = {
     label: "Operations & Reporting",
     icon: BarChart2,
     color: "#3b82f6",
-    description: "Workload distribution, hours tracking, scorecard analytics, AI-powered weekly recaps, and automated report generation. Built for managers who need visibility across all workspaces.",
+    description: "Complete operational visibility. Workload distribution, hours tracking, PTO management, scorecard analytics, and AI-powered weekly recaps with Google Slides export. Automated report generation, quarterly review reports, and coverage analysis — built for managers who need the full picture without asking for it.",
     outputs: ["knowledge"],
     layer: 3,
   },
@@ -96,7 +106,7 @@ const CORE_MODULES = {
     label: "Knowledge & Training",
     icon: BookOpen,
     color: "#ec4899",
-    description: "SOPs, training modules, onboarding curriculum, and AI-powered SOP Bot. Every module has a corresponding SOP. All downloadable. The knowledge base feeds back into every workspace.",
+    description: "Structured onboarding, training modules with quizzes and certifications, a comprehensive SOP library, and an AI-powered assistant that answers questions about any procedure. Platform documentation, video library, and guided curriculum — the knowledge base feeds back into every workspace.",
     outputs: [],
     layer: 4,
   },
@@ -104,20 +114,20 @@ const CORE_MODULES = {
 
 /* ─── Cross-cutting capabilities ──────────────────────────────────────────── */
 const CROSS_CUTTING = [
-  { icon: Bot, label: "AI Assistant", desc: "Available on every page for guidance, writing, and navigation" },
-  { icon: Brain, label: "AI Writing", desc: "Draft, improve, summarise report sections with pluggable LLM" },
-  { icon: Lock, label: "Auto-Archive", desc: "Cases close → reports archive → GDPR retention flags deletion dates" },
-  { icon: Activity, label: "Audit Trail", desc: "Every action tracked: logins, edits, escalations, config changes" },
-  { icon: Building2, label: "Multi-Tenant", desc: "Tenant isolation, per-client billing, AI limits, workspace config" },
-  { icon: Globe, label: "Global Coverage", desc: "Multi-region with localised holidays, country risk, geo-intelligence" },
-  { icon: Crosshair, label: "AI Red Teaming", desc: "8 adversarial scenarios test AI models for security vulnerabilities" },
-  { icon: Target, label: "Escalation Engine", desc: "Severity-based triage with in-app, Slack, and Teams notifications" },
+  { icon: Bot, label: "AI Assistant", desc: "Conversational guidance, writing, and navigation — available on every page" },
+  { icon: Brain, label: "AI Writing Engine", desc: "Draft, improve, and summarise report sections inline across every workflow" },
+  { icon: ScanSearch, label: "OSINT Enrichment", desc: "Investigation playbooks auto-query relevant APIs at each methodology step" },
+  { icon: Crosshair, label: "AI Red Teaming", desc: "Adversarial scenarios test AI models for security vulnerabilities before production" },
+  { icon: Lock, label: "Auto-Archive", desc: "Cases close, reports archive, GDPR retention flags deletion dates automatically" },
+  { icon: Activity, label: "Audit Trail", desc: "Every action tracked — logins, edits, escalations, and configuration changes" },
+  { icon: Building2, label: "Multi-Tenant", desc: "Tenant isolation with per-client configuration, AI limits, and workspace controls" },
+  { icon: Globe, label: "Global Operations", desc: "Multi-region with localised holidays, country risk intelligence, and geo-scheduling" },
 ];
 
 /* ─── Layer labels ────────────────────────────────────────────────────────── */
 const LAYER_LABELS = [
   "Intake & Detection",
-  "Case Assignment",
+  "Case Assignment & Orchestration",
   "Investigation & Analysis",
   "Governance & Reporting",
   "Knowledge & Continuous Improvement",
@@ -141,7 +151,6 @@ export default function PlatformFlow() {
     if (moduleKey === hoveredModule) return true;
     const hovered = CORE_MODULES[hoveredModule];
     if ((hovered.outputs as string[]).includes(moduleKey)) return true;
-    // Check if this module outputs to hovered
     const mod = CORE_MODULES[moduleKey];
     if ((mod.outputs as string[]).includes(hoveredModule)) return true;
     return false;
@@ -175,11 +184,11 @@ export default function PlatformFlow() {
           <Network className="w-3 h-3" />
           Platform Architecture
         </div>
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4" style={{ color: "#f1f5f9" }}>
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4" style={{ color: "#f1f5f9", fontFamily: "'Playfair Display', serif" }}>
           How TriveraCore Works
         </h1>
         <p className="text-base max-w-2xl mx-auto" style={{ color: "#94a3b8" }}>
-          From signal detection to knowledge management — every module connects to create a unified intelligence operations flow. Click any module to explore.
+          Intelligence flows from signal detection through investigation to governance — every module connects to create a unified operational pipeline. Click any module to explore.
         </p>
       </section>
 
@@ -329,11 +338,11 @@ export default function PlatformFlow() {
             <p className="text-xs font-semibold tracking-[0.2em] mb-3" style={{ color: "#10b981" }}>
               PLATFORM-WIDE
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold mb-3" style={{ color: "#f1f5f9" }}>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3" style={{ color: "#f1f5f9", fontFamily: "'Playfair Display', serif" }}>
               Cross-Cutting Capabilities
             </h2>
             <p className="text-sm max-w-xl mx-auto" style={{ color: "#64748b" }}>
-              These capabilities are embedded across every layer — not bolted on, but deeply integrated into the platform fabric.
+              Embedded across every layer — not bolted on, but deeply integrated into the platform fabric.
             </p>
           </div>
 
@@ -358,7 +367,7 @@ export default function PlatformFlow() {
       {/* CTA */}
       <section className="px-6 sm:px-12 pb-20">
         <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold mb-4" style={{ color: "#f1f5f9" }}>
+          <h2 className="text-2xl sm:text-3xl font-bold mb-4" style={{ color: "#f1f5f9", fontFamily: "'Playfair Display', serif" }}>
             See it in action
           </h2>
           <p className="text-sm mb-8" style={{ color: "#94a3b8" }}>

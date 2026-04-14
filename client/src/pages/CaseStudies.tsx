@@ -34,7 +34,7 @@ const CASE_STUDIES = [
     },
     solution: {
       heading: "The Solution",
-      text: "Meridian deployed TriveraCore Enterprise tier, consolidating all five platforms into a single environment. The implementation was completed in 6 weeks, including data migration from Kaseware (1,200 historical cases), World-Check integration via API, and onboarding of 35 users across intelligence, compliance, and executive protection teams.",
+      text: "Meridian deployed TriveraCore Enterprise tier, consolidating all five platforms into a single environment. The implementation was completed in 6 weeks, including data migration from Kaseware, World-Check integration via API, and onboarding across intelligence, compliance, and executive protection teams. AI-guided investigation playbooks and detection engine rules were configured during Week 3, with OSINT auto-enrichment active from day one.",
       highlights: [
         { label: "Deployment Time", value: "6 weeks", icon: Clock },
         { label: "Users Onboarded", value: "35", icon: Users },
@@ -54,11 +54,11 @@ const CASE_STUDIES = [
       ]
     },
     quote: {
-      text: "We went from five disconnected tools and constant context-switching to a single platform where intelligence flows directly into cases, cases feed compliance records, and everything has an audit trail. The AI analyst triage alone saves our team 12 hours a week.",
+      text: "We went from five disconnected tools and constant context-switching to a single platform where intelligence flows directly into cases, detection rules flag suspicious patterns automatically, and investigation playbooks guide analysts through methodology with OSINT enrichment at every step. The AI analyst triage alone saves our team 12 hours a week.",
       author: "Director of Corporate Intelligence",
       role: "Meridian Capital Group"
     },
-    workspacesUsed: ["Case Management", "RAZOR Intelligence", "Compliance Hub", "Financial Intelligence", "Executive Protection"],
+    workspacesUsed: ["Case Management", "RAZOR Intelligence", "Compliance Hub", "Financial Intelligence", "Executive Protection", "Investigation Playbooks"],
     tier: "Enterprise",
     teamSize: "35 users"
   },
@@ -83,7 +83,7 @@ const CASE_STUDIES = [
     },
     solution: {
       heading: "The Solution",
-      text: "Sentinel deployed TriveraCore Intelligence tier with the full AI analyst suite. The implementation focused on three priorities: automating the report generation pipeline (AI-assisted drafting with branded templates), connecting OSINT monitoring directly to case creation (RAZOR-to-CMS escalation), and establishing a client delivery portal with stakeholder access links and read receipts.",
+      text: "Sentinel deployed TriveraCore Intelligence tier with the full AI analyst suite. The implementation focused on three priorities: automating the report generation pipeline with AI-assisted drafting and branded templates, connecting OSINT monitoring directly to case creation with detection engine rules and RAZOR-to-CMS escalation, and deploying AI-guided investigation playbooks with automatic OSINT enrichment for due diligence and financial crime workflows.",
       highlights: [
         { label: "Deployment Time", value: "4 weeks", icon: Clock },
         { label: "Users Onboarded", value: "45", icon: Users },
@@ -103,7 +103,7 @@ const CASE_STUDIES = [
       ]
     },
     quote: {
-      text: "TriveraCore transformed how we deliver intelligence. The AI report writer handles first drafts in minutes instead of hours, RAZOR feeds directly into our case pipeline, and clients can access their reports through a branded portal instead of chasing email attachments. We've increased throughput by 75% without adding headcount.",
+      text: "TriveraCore transformed how we deliver intelligence. The investigation playbooks guide our junior analysts through methodology step by step with OSINT enrichment happening automatically — what used to take a senior analyst half a day now takes two hours. The AI report writer handles first drafts in minutes, RAZOR feeds directly into our case pipeline, and detection rules flag patterns we used to miss entirely.",
       author: "Managing Director",
       role: "Sentinel Risk Advisory"
     },

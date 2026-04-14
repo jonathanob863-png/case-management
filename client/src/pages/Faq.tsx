@@ -37,7 +37,7 @@ const FAQ_CATEGORIES: FaqCategory[] = [
     items: [
       {
         q: "What is TriveraCore?",
-        a: "TriveraCore is a unified intelligence operations platform that combines OSINT monitoring, case management, investigations, executive protection, financial intelligence, compliance governance, and team operations into a single system. It replaces 6+ separate enterprise tools (Dataminr, Kaseware, ServiceNow GRC, Recorded Future, World-Check, DigitalStakeout) with one integrated platform — with AI assistance built into every workspace.",
+        a: "TriveraCore is a unified intelligence operations platform that combines continuous OSINT monitoring, case management, AI-guided investigations, executive protection, financial crime intelligence, compliance governance, and team operations into a single system. It replaces the need for separate enterprise tools — Dataminr for alerts, Kaseware for cases, ServiceNow for GRC, Recorded Future for threat intel, World-Check for screening — with one integrated platform where AI assistance, investigation playbooks, and OSINT enrichment are built into every workflow.",
       },
       {
         q: "Who is TriveraCore built for?",
@@ -45,11 +45,11 @@ const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         q: "How many workspaces does TriveraCore include?",
-        a: "TriveraCore includes 10 integrated workspaces: Case Management, RAZOR Intelligence (OSINT monitoring), Investigations (HR, supply chain, background checks), Executive Protection, Financial Intelligence (KYC/AML/PEP screening), Compliance & Governance (GDPR, ISO 27001, AI Red Teaming), Project Dashboard, Operations & Team, Knowledge Base (SOPs + AI Bot), and Admin & Platform (multi-tenant management).",
+        a: "TriveraCore includes nine purpose-built workspaces plus persistent Case Management: RAZOR Intelligence for continuous OSINT monitoring with Sentinel AI classification and detection engine rules; Investigations for HR misconduct, supply chain risk, and background checks with AI-guided methodology playbooks; Executive Protection for digital footprint monitoring and risk scoring; Financial Intelligence for KYC/AML screening, cryptocurrency tracing, and MLRO reporting; Compliance & Governance for GDPR, ISO 27001, AI Red Teaming, and MCA/RCSA attestation; Project Dashboard for operational work; Operations & Team for workload, hours, PTO, and weekly recaps; Knowledge Base with SOP library, training modules, and AI-powered assistant; and Admin for multi-tenant management.",
       },
       {
         q: "What makes TriveraCore different from buying separate tools?",
-        a: "Three things: First, data flows between workspaces — a RAZOR intelligence alert can become a case, which triggers a compliance review, all without re-entering data. Second, you get a single audit trail across all activities (195+ tracked event types). Third, you save 20–30% compared to licensing each tool separately, while eliminating integration headaches and multiple vendor relationships.",
+        a: "Three things. First, data flows between workspaces — a RAZOR intelligence alert triggers a detection rule, which opens a case, which launches an AI-guided investigation playbook with automatic OSINT enrichment at each step, all without re-entering data. Second, you get a single audit trail across all activities. Third, you eliminate integration headaches, multiple vendor relationships, and the overhead of training teams on separate systems.",
       },
     ],
   },
@@ -95,7 +95,7 @@ const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         q: "What compliance frameworks does TriveraCore support?",
-        a: "The Compliance & Governance workspace supports GDPR data protection, ISO 27001 audit tracking, AI model governance with Red Teaming (8 adversarial scenarios), and MCA/RCSA management control attestation. The platform also considers NIST, SOX, and ITIL frameworks for audit purposes.",
+        a: "The Compliance & Governance workspace supports GDPR data protection with case gating and auto-retention flagging, ISO 27001 audit tracking, AI model governance with Red Teaming across adversarial scenarios (prompt injection, bias, data leakage, jailbreak), and MCA/RCSA management control attestation. The platform also considers NIST, SOX, and ITIL frameworks for audit purposes.",
       },
       {
         q: "Do you support Single Sign-On (SSO)?",
@@ -112,7 +112,7 @@ const FAQ_CATEGORIES: FaqCategory[] = [
     items: [
       {
         q: "What integrations are available?",
-        a: "TriveraCore integrates with Slack and Microsoft Teams (webhook-based escalation alerts), email systems (SMTP for notifications and report delivery), Google Workspace (Slides export for weekly recaps), and various OSINT feeds. The RAZOR workspace monitors 9+ configurable feed sources. API access is available for custom integrations on Enterprise and Intelligence tiers.",
+        a: "TriveraCore integrates with Slack and Microsoft Teams for escalation alerts, email systems for notifications and report delivery, and Google Workspace for Slides export of weekly recaps. The RAZOR workspace monitors configurable feed sources with Sentinel AI classification. Investigation playbooks auto-query relevant OSINT APIs at each methodology step — domain intelligence, corporate registries, threat feeds, and cryptocurrency tracing are all built in. API access is available for custom integrations on Enterprise and Intelligence tiers.",
       },
       {
         q: "Can TriveraCore connect to our existing case management system?",
@@ -120,7 +120,7 @@ const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         q: "Does TriveraCore support sanctions and PEP screening databases?",
-        a: "Yes. The Financial Intelligence workspace includes automated PEP and sanctions screening, KYC/AML profile management, and MLRO-ready reporting. The screening engine checks against major global watchlists and can be configured for your specific regulatory requirements.",
+        a: "Yes. The Financial Intelligence workspace includes automated PEP and sanctions screening, KYC/AML profile management, cryptocurrency wallet tracing, detection engine rules for AML triggers and fraud indicators, and MLRO-ready reporting. The screening engine checks against major global watchlists and can be configured for your specific regulatory requirements.",
       },
     ],
   },
@@ -166,7 +166,7 @@ const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         q: "Is there an AI assistant built in?",
-        a: "Yes. TriveraCore includes a floating AI assistant available on every page. It can answer questions about SOPs and procedures, help navigate the platform, assist with report writing (draft, improve, summarise), check grammar and spelling, and direct users to the right workspace for their task. The same AI powers the report writing assistant built into every template.",
+        a: "Yes. TriveraCore includes a floating AI assistant available on every page. It answers questions about SOPs and procedures, helps navigate the platform, assists with report writing, and directs users to the right workspace. Beyond the assistant, AI is embedded throughout: Sentinel AI classifies intelligence items, detection engine rules flag suspicious patterns, investigation playbooks provide step-by-step AI guidance with OSINT auto-enrichment, the writing engine drafts and improves report sections, and the three-tier AI analyst suite (L1 triage, L2 investigation, L3 advisory) operates autonomously on every case.",
       },
       {
         q: "How do you handle feature requests?",
