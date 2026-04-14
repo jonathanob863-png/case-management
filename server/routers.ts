@@ -99,6 +99,7 @@ import { notificationCenterRouter } from "./routers/notificationCenter";
 import { userPreferencesRouter } from "./routers/userPreferences";
 import { xyopsRouter } from "./routers/xyopsRouter";
 import { publicApisRouter } from "./routers/publicApis";
+import { playbooksRouter } from "./routers/playbooks";
 import { stripeRouter } from "./stripeIntegration";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
@@ -3886,6 +3887,7 @@ export const appRouter = router({
   userPreferences: userPreferencesRouter,
   xyops: xyopsRouter,
   publicApis: publicApisRouter,
+  playbooks: playbooksRouter,
 });
 export type AppRouter = typeof appRouter;
 

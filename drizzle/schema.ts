@@ -2029,34 +2029,7 @@ export const digitalFootprintScans = mysqlTable("digital_footprint_scans", {
 export type DigitalFootprintScan = typeof digitalFootprintScans.$inferSelect;
 export type InsertDigitalFootprintScan = typeof digitalFootprintScans.$inferInsert;
 
-// ─── PLAYBOOK TEMPLATES ─────────────────────────────────────────────────────
-export const playbookTemplates = mysqlTable("playbook_templates", {
-  id: int("id").autoincrement().primaryKey(),
-  title: varchar("title", { length: 512 }).notNull(),
-  category: mysqlEnum("category", [
-    "data_breach", "insider_threat", "executive_threat", "fraud_investigation",
-    "sanctions_hit", "cyber_incident", "physical_security", "supply_chain", "other"
-  ]).default("other").notNull(),
-  /** MITRE ATT&CK technique IDs (comma-separated) */
-  mitreAttackIds: text("mitreAttackIds"),
-  /** Step-by-step procedure as JSON array */
-  steps: json("steps"),
-  /** Linked case template ID */
-  caseTemplateId: int("caseTemplateId"),
-  /** SLA milestones as JSON */
-  slaMilestones: json("slaMilestones"),
-  /** Checklist items as JSON */
-  checklist: json("checklist"),
-  /** Description / overview */
-  description: text("description"),
-  /** Who created this playbook */
-  createdBy: varchar("createdBy", { length: 256 }),
-  isActive: boolean("isActive").default(true),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type PlaybookTemplate = typeof playbookTemplates.$inferSelect;
-export type InsertPlaybookTemplate = typeof playbookTemplates.$inferInsert;
+// ─── PLAYBOOK TEMPLATES (enriched definition at end of file) ────────────────
 
 // ─── UNIFIED TEMPLATE SYSTEM (Copy-on-Write) ────────────────────────────────
 // platform_templates: master/system templates that ship with the platform.
@@ -3097,3 +3070,68 @@ export const apiUsageLog = mysqlTable("api_usage_log", {
 ]);
 export type ApiUsageLogRow = typeof apiUsageLog.$inferSelect;
 export type InsertApiUsageLogRow = typeof apiUsageLog.$inferInsert;
+
+
+// ── Investigation Playbooks ──────────────────────────────────────────
+
+export type PlaybookStep = {
+  name: string;
+  description: string;
+  objectives: string[];
+  tools: string[];
+  apiCalls: string[];
+  checklistItems: string[];
+  outputFormat: string;
+};
+
+export const playbookTemplates = mysqlTable("playbook_templates", {
+  id: int("id").primaryKey().autoincrement(),
+  name: varchar("name", { length: 200 }).notNull(),
+  category: varchar("category", { length: 100 }).notNull(),
+  description: text("description").notNull(),
+  icon: varchar("icon", { length: 50 }).default("Shield"),
+  difficulty: varchar("difficulty", { length: 20 }).default("intermediate"),
+  estimatedMinutes: int("estimatedMinutes").default(60),
+  steps: json("steps").$type<PlaybookStep[]>().notNull(),
+  apiSources: json("apiSources").$type<string[]>().default([]),
+  tags: json("tags").$type<string[]>().default([]),
+  isBuiltIn: boolean("isBuiltIn").default(true),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type PlaybookTemplate = typeof playbookTemplates.$inferSelect;
+export type InsertPlaybookTemplate = typeof playbookTemplates.$inferInsert;
+
+export const playbookSessions = mysqlTable("playbook_sessions", {
+  id: int("id").primaryKey().autoincrement(),
+  userId: int("userId").notNull(),
+  templateId: int("templateId").notNull(),
+  title: varchar("title", { length: 300 }).notNull(),
+  targetSubject: varchar("targetSubject", { length: 500 }),
+  status: varchar("status", { length: 30 }).default("in_progress"),
+  currentStepIndex: int("currentStepIndex").default(0),
+  findings: json("findings").$type<Record<string, unknown>>().default({}),
+  metadata: json("metadata").$type<Record<string, unknown>>().default({}),
+  startedAt: timestamp("startedAt").defaultNow(),
+  completedAt: timestamp("completedAt"),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+export type PlaybookSession = typeof playbookSessions.$inferSelect;
+export type InsertPlaybookSession = typeof playbookSessions.$inferInsert;
+
+export const playbookStepResults = mysqlTable("playbook_step_results", {
+  id: int("id").primaryKey().autoincrement(),
+  sessionId: int("sessionId").notNull(),
+  stepIndex: int("stepIndex").notNull(),
+  stepName: varchar("stepName", { length: 200 }).notNull(),
+  status: varchar("status", { length: 30 }).default("pending"),
+  aiGuidance: text("aiGuidance"),
+  userNotes: text("userNotes"),
+  apiResults: json("apiResults").$type<Record<string, unknown>>().default({}),
+  evidenceLinks: json("evidenceLinks").$type<string[]>().default([]),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow(),
+});
+export type PlaybookStepResult = typeof playbookStepResults.$inferSelect;
+export type InsertPlaybookStepResult = typeof playbookStepResults.$inferInsert;

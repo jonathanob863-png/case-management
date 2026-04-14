@@ -3994,3 +3994,35 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Verify all workspace pages render without console errors
 - [x] Run full test suite — 1020 tests pass (46 files)
 - [x] TypeScript compilation clean (0 errors, LSP + TSC both clean)
+
+
+## Investigation Playbooks Feature (antigravity-awesome-skills adaptation)
+
+### Database & Schema
+- [x] Create playbook_templates table (id, name, category, description, steps JSON, api_sources, created_at)
+- [x] Create playbook_sessions table (id, user_id, template_id, status, current_step, findings JSON, started_at, completed_at)
+- [x] Create playbook_step_results table (id, session_id, step_index, status, ai_guidance, user_notes, api_results JSON, completed_at)
+- [x] Push DB migration
+
+### Service Layer
+- [x] Create server/services/playbookEngine.ts with 9 methodology templates
+- [x] Build LLM-guided step execution using invokeLLM
+- [x] Wire existing publicApis functions as auto-enrichment sources per step
+
+### tRPC Router
+- [x] Create server/routers/playbooks.ts with CRUD procedures
+- [x] Add listTemplates, startSession, getSession, advanceStep, completeSession procedures
+- [x] Add generateStepGuidance procedure (LLM-powered)
+- [x] Add executeStepEnrichment procedure (auto-calls relevant APIs)
+- [x] Wire router into appRouter
+
+### Frontend
+- [x] Create InvestigationPlaybooks.tsx page — template gallery + active sessions
+- [x] Build PlaybookSession.tsx page — guided step-by-step workflow UI (integrated into InvestigationPlaybooks.tsx)
+- [x] Add step progress indicator, AI guidance panel, API results panel, user notes editor
+- [x] Wire route and sidebar nav link
+
+### Testing & Review
+- [x] Write vitest tests for playbook engine and router (15 tests passing)
+- [x] Verify full connectivity
+- [x] Run full test suite

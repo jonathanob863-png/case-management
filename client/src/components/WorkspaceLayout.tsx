@@ -250,6 +250,7 @@ const WORKSPACES: WorkspaceDef[] = [
       { icon: Activity,     label: "Webhook Dashboard",     path: "/webhook-dashboard" },
       { icon: FileText,     label: "Due Diligence Report",          path: "/ddrs-report" },
       { icon: FileText,     label: "Risk Assessment",      path: "/risk-assessment" },
+      { icon: BookOpen,     label: "Investigation Playbooks", path: "/investigation-playbooks" },
     ],
   },
   {
