@@ -220,13 +220,14 @@ export const playbooksRouter = router({
         .map((r) => `Step ${r.stepIndex + 1} (${r.stepName}): ${r.userNotes || "Completed"}`)
         .join("\n");
 
-      // Generate AI guidance
+      // Generate AI guidance with chain-of-thought narration
       const prompt = `You are an expert investigation analyst guiding a user through a structured investigation playbook.
+Use visible chain-of-thought reasoning — show your analytical thinking process so the analyst can learn from your approach.
 
 PLAYBOOK: ${tpl.name}
 INVESTIGATION TARGET: ${session.targetSubject || "Not specified"}
 
-CURRENT STEP: ${step.name}
+CURRENT STEP: ${step.name} (Step ${input.stepIndex + 1} of ${steps.length})
 STEP DESCRIPTION: ${step.description}
 
 OBJECTIVES:
@@ -242,12 +243,25 @@ ${previousContext ? `PREVIOUS FINDINGS:\n${previousContext}` : "This is the firs
 AVAILABLE TOOLS: ${step.tools.join(", ")}
 AVAILABLE API ENRICHMENT: ${step.apiCalls.join(", ") || "None for this step"}
 
-Provide detailed, actionable guidance for completing this step. Include:
-1. A step-by-step walkthrough of what the analyst should do
-2. Specific questions to investigate
-3. What to look for and red flags to watch for
-4. How to document findings
-5. When to escalate or flag concerns
+Structure your response using this chain-of-thought format:
+
+## Thinking
+Explain your analytical reasoning — what you know, what you need to find out, and why this step matters in the broader investigation.
+
+## Hypothesis
+State 2-3 working hypotheses about what you expect to find based on the target and previous findings.
+
+## Evidence Needed
+List the specific data points, documents, or API results needed to confirm or refute each hypothesis.
+
+## Action Plan
+Provide a numbered step-by-step walkthrough of what the analyst should do, in priority order.
+
+## Red Flags
+Identify specific warning signs, anomalies, or patterns that should trigger escalation.
+
+## Documentation Guide
+Explain exactly how to record findings for this step in the expected output format.
 
 Be specific to the target "${session.targetSubject || "the subject"}" and reference the available API enrichment sources where applicable.`;
 
@@ -277,6 +291,111 @@ Be specific to the target "${session.targetSubject || "the subject"}" and refere
         );
 
       return { guidance, step, apiCalls: step.apiCalls || [] };
+    }),
+
+  // ── Batch Enrich Step (Parallel OSINT) ───────────────────────────
+  batchEnrichStep: protectedProcedure
+    .input(
+      z.object({
+        sessionId: z.number(),
+        stepIndex: z.number(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+
+      const [session] = await db
+        .select()
+        .from(playbookSessions)
+        .where(
+          and(
+            eq(playbookSessions.id, input.sessionId),
+            eq(playbookSessions.userId, ctx.user.id)
+          )
+        )
+        .limit(1);
+      if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Session not found" });
+
+      const [tpl] = await db
+        .select()
+        .from(playbookTemplates)
+        .where(eq(playbookTemplates.id, session.templateId))
+        .limit(1);
+      if (!tpl) throw new TRPCError({ code: "NOT_FOUND", message: "Template not found" });
+
+      const steps = (tpl.steps as any[]) || [];
+      const step = steps[input.stepIndex];
+      if (!step) throw new TRPCError({ code: "NOT_FOUND", message: "Step not found" });
+
+      const apiCalls: string[] = step.apiCalls || [];
+      if (apiCalls.length === 0) return { results: {}, errors: {} };
+
+      const subject = session.targetSubject || "";
+      const metadata = (session.metadata as Record<string, unknown>) || {};
+
+      // Run all API calls in parallel using Promise.allSettled
+      const enrichmentPromises = apiCalls.map(async (apiCall) => {
+        const params = getEnrichmentInputForApi(apiCall, subject, metadata);
+        if (!params) return { apiCall, error: "Missing parameters", data: null };
+
+        const apiFn = (publicApis as any)[apiCall];
+        if (!apiFn) return { apiCall, error: `Unknown API: ${apiCall}`, data: null };
+
+        try {
+          const data = await apiFn(params);
+          return { apiCall, error: null, data };
+        } catch (e: any) {
+          return { apiCall, error: e.message || "API call failed", data: null };
+        }
+      });
+
+      const settled = await Promise.allSettled(enrichmentPromises);
+
+      const results: Record<string, unknown> = {};
+      const errors: Record<string, string> = {};
+
+      settled.forEach((result) => {
+        if (result.status === "fulfilled" && result.value) {
+          const { apiCall, error, data } = result.value;
+          if (data) results[apiCall] = data;
+          if (error) errors[apiCall] = error;
+        } else if (result.status === "rejected") {
+          errors["unknown"] = result.reason?.message || "Unknown error";
+        }
+      });
+
+      // Store all results in step
+      const [stepResult] = await db
+        .select()
+        .from(playbookStepResults)
+        .where(
+          and(
+            eq(playbookStepResults.sessionId, input.sessionId),
+            eq(playbookStepResults.stepIndex, input.stepIndex)
+          )
+        )
+        .limit(1);
+
+      const existingResults = (stepResult?.apiResults as Record<string, unknown>) || {};
+      Object.assign(existingResults, results);
+
+      await db
+        .update(playbookStepResults)
+        .set({ apiResults: existingResults })
+        .where(
+          and(
+            eq(playbookStepResults.sessionId, input.sessionId),
+            eq(playbookStepResults.stepIndex, input.stepIndex)
+          )
+        );
+
+      return {
+        results,
+        errors,
+        totalCalls: apiCalls.length,
+        successful: Object.keys(results).length,
+        failed: Object.keys(errors).length,
+      };
     }),
 
   // ── Auto-Enrich Step ─────────────────────────────────────────────

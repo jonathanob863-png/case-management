@@ -64,8 +64,12 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
   let errors = 0;
 
   // Get all active feed sources from DB
+  // Select feeds that are due for polling based on their adaptive interval
+  // Falls back to fetch_interval_mins if adaptive_interval_mins is not yet set
   const rows = await rawQuery(
-    "SELECT * FROM rss_feed_sources WHERE is_active = 1"
+    `SELECT * FROM rss_feed_sources WHERE is_active = 1 
+     AND (last_polled_at IS NULL 
+       OR TIMESTAMPDIFF(MINUTE, last_polled_at, NOW()) >= COALESCE(adaptive_interval_mins, fetch_interval_mins, 60))`
   ) as any[];
 
   for (const feed of rows) {
@@ -182,11 +186,38 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
         } catch { /* non-fatal */ }
       }
 
-      // Update feed source stats and record success in circuit breaker
+      // Update feed source stats, adaptive polling metrics, and record success
       recordFeedSuccess(feedUrl);
+      const prevPollCount = Number(feed.poll_count || 0);
+      const prevAvg = Number(feed.avg_items_per_poll || 0);
+      const newPollCount = prevPollCount + 1;
+      // Exponential moving average of items per poll
+      const newAvg = prevPollCount === 0 ? newCount : (prevAvg * 0.7 + newCount * 0.3);
+      // Activity score: 0.0 (dormant) to 1.0 (very active)
+      const activityScore = Math.min(1.0, Math.max(0.0, newAvg / 5));
+      // Adaptive interval: active feeds poll more often (15min), dormant feeds less (240min)
+      const baseInterval = Number(feed.fetch_interval_mins || 60);
+      const adaptiveInterval = activityScore > 0.6
+        ? Math.max(15, Math.round(baseInterval * 0.5))
+        : activityScore > 0.2
+          ? baseInterval
+          : Math.min(240, Math.round(baseInterval * 2));
+
       await rawExecute(
-        `UPDATE rss_feed_sources SET last_polled_at = NOW(), last_entry_count = ?, total_entries_created = total_entries_created + ?, error_count = 0, last_error = NULL, updated_at = NOW() WHERE id = ?`,
-        [items.length, newCount, feed.id]
+        `UPDATE rss_feed_sources SET 
+          last_polled_at = NOW(), 
+          last_entry_count = ?, 
+          total_entries_created = total_entries_created + ?, 
+          error_count = 0, 
+          last_error = NULL, 
+          poll_count = ?,
+          avg_items_per_poll = ?,
+          activity_score = ?,
+          adaptive_interval_mins = ?,
+          ${newCount > 0 ? 'last_new_item_at = NOW(),' : ''}
+          updated_at = NOW() 
+        WHERE id = ?`,
+        [items.length, newCount, newPollCount, newAvg, activityScore, adaptiveInterval, feed.id]
       );
     } catch (feedErr: any) {
       errors++;

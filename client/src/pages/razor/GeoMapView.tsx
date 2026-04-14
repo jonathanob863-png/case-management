@@ -1,7 +1,7 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { MapView } from "@/components/Map";
-import { MapPin, Filter, Globe, X, ExternalLink, AlertTriangle } from "lucide-react";
+import { MapPin, Filter, Globe, X, ExternalLink, AlertTriangle, Layers, Plane, Flame, Wifi, Activity, Map as MapIcon } from "lucide-react";
 import { useRegions } from "@/hooks/useRegions";
 import { SEVERITY_COLORS, REGION_COLORS } from "./constants";
 
@@ -12,27 +12,108 @@ const SEVERITY_MARKER_COLORS: Record<string, string> = {
   low: "#6b7280",
 };
 
+// Layer marker colors
+const LAYER_COLORS = {
+  earthquakes: "#a855f7",  // purple
+  fires: "#ef4444",        // red-orange
+  aviation: "#38bdf8",     // sky blue
+  outages: "#f59e0b",      // amber
+};
+
+// Map style presets
+const MAP_STYLES: Record<string, { label: string; icon: string; styles: google.maps.MapTypeStyle[] }> = {
+  dark: {
+    label: "Dark",
+    icon: "🌙",
+    styles: [
+      { elementType: "geometry", stylers: [{ color: "#1a1f2e" }] },
+      { elementType: "labels.text.stroke", stylers: [{ color: "#1a1f2e" }] },
+      { elementType: "labels.text.fill", stylers: [{ color: "#6b7280" }] },
+      { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#374151" }] },
+      { featureType: "road", elementType: "geometry", stylers: [{ color: "#2d3748" }] },
+      { featureType: "water", elementType: "geometry", stylers: [{ color: "#0f172a" }] },
+      { featureType: "poi", stylers: [{ visibility: "off" }] },
+    ],
+  },
+  satellite: {
+    label: "Satellite",
+    icon: "🛰️",
+    styles: [],
+  },
+  terrain: {
+    label: "Terrain",
+    icon: "🏔️",
+    styles: [
+      { featureType: "poi", stylers: [{ visibility: "off" }] },
+      { elementType: "labels.text.fill", stylers: [{ color: "#4b5563" }] },
+    ],
+  },
+  light: {
+    label: "Light",
+    icon: "☀️",
+    styles: [
+      { elementType: "geometry", stylers: [{ color: "#f3f4f6" }] },
+      { elementType: "labels.text.fill", stylers: [{ color: "#374151" }] },
+      { featureType: "water", elementType: "geometry", stylers: [{ color: "#dbeafe" }] },
+      { featureType: "poi", stylers: [{ visibility: "off" }] },
+    ],
+  },
+};
+
 export default function GeoMapView({ feed }: { feed: any[] }) {
   const { regions: REGIONS } = useRegions();
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<any[]>([]);
+  const layerMarkersRef = useRef<Record<string, any[]>>({ earthquakes: [], fires: [], aviation: [], outages: [] });
   const choroplethRef = useRef<google.maps.Polygon[]>([]);
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
+
+  // Filters
   const [filterSeverity, setFilterSeverity] = useState<string>("all");
   const [filterRegion, setFilterRegion] = useState<string>("all");
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [filterDateRange, setFilterDateRange] = useState<string>("all");
+
+  // Overlays
   const [showChoropleth, setShowChoropleth] = useState(false);
   const [choroplethCountry, setChoroplethCountry] = useState<any>(null);
   const [selectedEntry, setSelectedEntry] = useState<any>(null);
 
+  // Live data layers
+  const [activeLayers, setActiveLayers] = useState<Record<string, boolean>>({
+    earthquakes: false,
+    fires: false,
+    aviation: false,
+    outages: false,
+  });
+  const [showLayerPanel, setShowLayerPanel] = useState(false);
+
+  // Map style
+  const [mapStyle, setMapStyle] = useState<string>("dark");
+
+  // Data queries — only fetch when layer is active
+  const { data: earthquakeData } = trpc.geoLayers.earthquakes.useQuery(
+    { minMagnitude: 2.5, period: "day" },
+    { enabled: activeLayers.earthquakes, staleTime: 300000, refetchInterval: 300000 }
+  );
+  const { data: fireData } = trpc.geoLayers.fires.useQuery(
+    { hours: 24 },
+    { enabled: activeLayers.fires, staleTime: 300000, refetchInterval: 300000 }
+  );
+  const { data: aviationData } = trpc.geoLayers.aviation.useQuery(
+    {},
+    { enabled: activeLayers.aviation, staleTime: 60000, refetchInterval: 60000 }
+  );
+  const { data: outageData } = trpc.geoLayers.outages.useQuery(
+    undefined,
+    { enabled: activeLayers.outages, staleTime: 300000, refetchInterval: 300000 }
+  );
+
   const { data: countryRisks = [] } = trpc.countryRisk.list.useQuery({}, { staleTime: 300000 });
 
   const categories = Array.from(new Set(feed.filter(e => e.category).map(e => e.category))).sort();
-
   const geoEntries = feed.filter((e: any) => e.lat && e.lng);
   const noGeoCount = feed.length - geoEntries.length;
-
   const dateRangeMs: Record<string, number> = { "24h": 86400000, "7d": 604800000, "30d": 2592000000 };
 
   const filteredEntries = geoEntries.filter((e: any) => {
@@ -51,6 +132,12 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
     markersRef.current = [];
   };
 
+  const clearLayerMarkers = (layer: string) => {
+    (layerMarkersRef.current[layer] ?? []).forEach((m: any) => { try { m.map = null; } catch {} });
+    layerMarkersRef.current[layer] = [];
+  };
+
+  // ── Plot OSINT markers ──────────────────────────────────────────────
   const plotMarkers = useCallback((map: google.maps.Map) => {
     clearMarkers();
     if (infoWindowRef.current) infoWindowRef.current.close();
@@ -97,27 +184,150 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
     });
   }, [filteredEntries]);
 
+  // ── Plot layer-specific markers ─────────────────────────────────────
+  const plotLayerMarkers = useCallback((map: google.maps.Map, layer: string, points: any[], color: string) => {
+    clearLayerMarkers(layer);
+
+    points.forEach((pt: any) => {
+      const pinEl = document.createElement("div");
+
+      if (layer === "earthquakes") {
+        const size = Math.max(8, Math.min(24, (pt.magnitude ?? 3) * 4));
+        pinEl.style.cssText = `
+          width: ${size}px; height: ${size}px; border-radius: 50%;
+          background: ${color}; opacity: 0.7;
+          border: 1.5px solid rgba(255,255,255,0.5);
+          box-shadow: 0 0 ${size}px ${color}60;
+          cursor: pointer;
+        `;
+      } else if (layer === "fires") {
+        pinEl.style.cssText = `
+          width: 8px; height: 8px; border-radius: 50%;
+          background: #ff6b35; opacity: 0.8;
+          box-shadow: 0 0 6px #ff6b3580;
+          cursor: pointer;
+        `;
+      } else if (layer === "aviation") {
+        const heading = pt.extra?.heading ?? 0;
+        pinEl.style.cssText = `
+          width: 10px; height: 10px;
+          background: ${color};
+          clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+          transform: rotate(${heading}deg);
+          opacity: 0.85;
+          cursor: pointer;
+        `;
+      } else if (layer === "outages") {
+        const severity = pt.magnitude ?? 0.5;
+        const size = Math.max(16, Math.min(32, severity * 40));
+        pinEl.style.cssText = `
+          width: ${size}px; height: ${size}px; border-radius: 50%;
+          background: ${color}; opacity: ${0.3 + severity * 0.5};
+          border: 2px dashed rgba(255,255,255,0.4);
+          cursor: pointer;
+        `;
+      }
+
+      const marker = new google.maps.marker.AdvancedMarkerElement({
+        map,
+        position: { lat: pt.lat, lng: pt.lng },
+        title: pt.title,
+        content: pinEl,
+      });
+
+      marker.addListener("click", () => {
+        if (!infoWindowRef.current) infoWindowRef.current = new google.maps.InfoWindow();
+        const sourceLabel = layer === "earthquakes" ? "USGS" : layer === "fires" ? "NASA FIRMS" : layer === "aviation" ? "OpenSky" : "IODA";
+        infoWindowRef.current.setContent(`
+          <div style="font-family:sans-serif;max-width:280px;padding:4px">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:${color};margin-bottom:3px;letter-spacing:0.5px">${sourceLabel} · ${layer.toUpperCase()}</div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:3px">${pt.title}</div>
+            <div style="font-size:11px;color:#888;margin-bottom:3px">${pt.detail}</div>
+            ${pt.timestamp ? `<div style="font-size:10px;color:#666">${new Date(pt.timestamp).toLocaleString()}</div>` : ""}
+            ${pt.extra?.url ? `<a href="${pt.extra.url}" target="_blank" style="font-size:10px;color:${color}">View details →</a>` : ""}
+          </div>
+        `);
+        infoWindowRef.current.open({ map, anchor: marker });
+      });
+
+      layerMarkersRef.current[layer].push(marker);
+    });
+  }, []);
+
+  // ── Map ready handler ───────────────────────────────────────────────
   const handleMapReady = useCallback((map: google.maps.Map) => {
     mapRef.current = map;
-    map.setOptions({
-      styles: [
-        { elementType: "geometry", stylers: [{ color: "#1a1f2e" }] },
-        { elementType: "labels.text.stroke", stylers: [{ color: "#1a1f2e" }] },
-        { elementType: "labels.text.fill", stylers: [{ color: "#6b7280" }] },
-        { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#374151" }] },
-        { featureType: "road", elementType: "geometry", stylers: [{ color: "#2d3748" }] },
-        { featureType: "water", elementType: "geometry", stylers: [{ color: "#0f172a" }] },
-        { featureType: "poi", stylers: [{ visibility: "off" }] },
-      ],
-    });
+    const style = MAP_STYLES[mapStyle];
+    if (mapStyle === "satellite") {
+      map.setMapTypeId("hybrid");
+    } else if (mapStyle === "terrain") {
+      map.setMapTypeId("terrain");
+      map.setOptions({ styles: style.styles });
+    } else {
+      map.setMapTypeId("roadmap");
+      map.setOptions({ styles: style.styles });
+    }
     plotMarkers(map);
-  }, [plotMarkers]);
+  }, [plotMarkers, mapStyle]);
 
+  // Re-plot OSINT markers on filter change
   useEffect(() => {
     if (mapRef.current) plotMarkers(mapRef.current);
   }, [filteredEntries.length, filterSeverity, filterRegion, filterCategory, filterDateRange, plotMarkers]);
 
-  // Country Risk Choropleth
+  // Apply map style changes
+  useEffect(() => {
+    if (!mapRef.current) return;
+    const style = MAP_STYLES[mapStyle];
+    if (mapStyle === "satellite") {
+      mapRef.current.setMapTypeId("hybrid");
+    } else if (mapStyle === "terrain") {
+      mapRef.current.setMapTypeId("terrain");
+      mapRef.current.setOptions({ styles: style.styles });
+    } else {
+      mapRef.current.setMapTypeId("roadmap");
+      mapRef.current.setOptions({ styles: style.styles });
+    }
+  }, [mapStyle]);
+
+  // ── Layer data effects ──────────────────────────────────────────────
+  useEffect(() => {
+    if (!mapRef.current) return;
+    if (activeLayers.earthquakes && earthquakeData?.points?.length) {
+      plotLayerMarkers(mapRef.current, "earthquakes", earthquakeData.points, LAYER_COLORS.earthquakes);
+    } else {
+      clearLayerMarkers("earthquakes");
+    }
+  }, [activeLayers.earthquakes, earthquakeData, plotLayerMarkers]);
+
+  useEffect(() => {
+    if (!mapRef.current) return;
+    if (activeLayers.fires && fireData?.points?.length) {
+      plotLayerMarkers(mapRef.current, "fires", fireData.points, LAYER_COLORS.fires);
+    } else {
+      clearLayerMarkers("fires");
+    }
+  }, [activeLayers.fires, fireData, plotLayerMarkers]);
+
+  useEffect(() => {
+    if (!mapRef.current) return;
+    if (activeLayers.aviation && aviationData?.points?.length) {
+      plotLayerMarkers(mapRef.current, "aviation", aviationData.points, LAYER_COLORS.aviation);
+    } else {
+      clearLayerMarkers("aviation");
+    }
+  }, [activeLayers.aviation, aviationData, plotLayerMarkers]);
+
+  useEffect(() => {
+    if (!mapRef.current) return;
+    if (activeLayers.outages && outageData?.points?.length) {
+      plotLayerMarkers(mapRef.current, "outages", outageData.points, LAYER_COLORS.outages);
+    } else {
+      clearLayerMarkers("outages");
+    }
+  }, [activeLayers.outages, outageData, plotLayerMarkers]);
+
+  // ── Country Risk Choropleth ─────────────────────────────────────────
   const RISK_COLORS: Record<string, string> = { Critical: "rgba(239,68,68,0.35)", High: "rgba(249,115,22,0.3)", Medium: "rgba(234,179,8,0.2)", Low: "rgba(34,197,94,0.12)" };
   const RISK_STROKE: Record<string, string> = { Critical: "#ef4444", High: "#f97316", Medium: "#eab308", Low: "#22c55e" };
 
@@ -196,8 +406,22 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
   const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
   geoEntries.forEach((e: any) => { if (e.severity in severityCounts) (severityCounts as any)[e.severity]++; });
 
+  const toggleLayer = (layer: string) => {
+    setActiveLayers(prev => ({ ...prev, [layer]: !prev[layer] }));
+  };
+
+  const activeLayerCount = Object.values(activeLayers).filter(Boolean).length;
+
+  const LAYER_DEFS = [
+    { key: "earthquakes", label: "Earthquakes", icon: <Activity size={12} />, color: LAYER_COLORS.earthquakes, source: "USGS", count: earthquakeData?.points?.length },
+    { key: "fires", label: "Fire Hotspots", icon: <Flame size={12} />, color: LAYER_COLORS.fires, source: "NASA FIRMS", count: fireData?.points?.length },
+    { key: "aviation", label: "Live Aviation", icon: <Plane size={12} />, color: LAYER_COLORS.aviation, source: "OpenSky", count: aviationData?.points?.length },
+    { key: "outages", label: "Internet Outages", icon: <Wifi size={12} />, color: LAYER_COLORS.outages, source: "IODA", count: outageData?.points?.length },
+  ];
+
   return (
     <div className="space-y-4">
+      {/* Header row */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
@@ -206,6 +430,7 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
           <p className="text-xs text-muted-foreground mt-0.5">
             {filteredEntries.length} of {geoEntries.length} geo-tagged entries plotted
             {noGeoCount > 0 && <span className="ml-1 text-muted-foreground">({noGeoCount} without coordinates)</span>}
+            {activeLayerCount > 0 && <span className="ml-1 text-primary">· {activeLayerCount} live layer{activeLayerCount > 1 ? "s" : ""} active</span>}
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -223,7 +448,7 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
           </select>
           {categories.length > 0 && (
             <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)} className="bg-card border border-border text-foreground text-xs rounded px-2 py-1">
-              <option value="all">All types</option>
+              <option value="all">All categories</option>
               {categories.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           )}
@@ -236,9 +461,13 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
           <button onClick={() => setShowChoropleth(v => !v)} className={`flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors ${showChoropleth ? 'bg-primary/20 border-primary text-primary' : 'bg-card border-border text-muted-foreground hover:text-foreground'}`}>
             <Globe size={10} /> Risk Overlay
           </button>
+          <button onClick={() => setShowLayerPanel(v => !v)} className={`flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors ${activeLayerCount > 0 ? 'bg-primary/20 border-primary text-primary' : 'bg-card border-border text-muted-foreground hover:text-foreground'}`}>
+            <Layers size={10} /> Live Layers {activeLayerCount > 0 && `(${activeLayerCount})`}
+          </button>
         </div>
       </div>
 
+      {/* Severity legend */}
       <div className="flex items-center gap-4 flex-wrap">
         {Object.entries(severityCounts).map(([sev, count]) => (
           <div key={sev} className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -249,6 +478,7 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
         ))}
       </div>
 
+      {/* Choropleth legend */}
       {showChoropleth && (
         <div className="flex items-center gap-4 flex-wrap">
           <span className="text-[10px] text-muted-foreground font-medium">Country Risk:</span>
@@ -262,6 +492,73 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
         </div>
       )}
 
+      {/* Live Layers panel */}
+      {showLayerPanel && (
+        <div className="bg-card border border-border rounded-lg p-3 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Layers size={14} className="text-primary" />
+              <span className="text-xs font-semibold text-foreground">Live Data Layers</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {/* Map style switcher */}
+              <div className="flex items-center gap-1 mr-2">
+                <MapIcon size={10} className="text-muted-foreground" />
+                {Object.entries(MAP_STYLES).map(([key, style]) => (
+                  <button
+                    key={key}
+                    onClick={() => setMapStyle(key)}
+                    className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${mapStyle === key ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                    title={style.label}
+                  >
+                    {style.icon}
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => setShowLayerPanel(false)} className="text-muted-foreground hover:text-foreground"><X size={12} /></button>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            {LAYER_DEFS.map(layer => (
+              <button
+                key={layer.key}
+                onClick={() => toggleLayer(layer.key)}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-left transition-all ${
+                  activeLayers[layer.key]
+                    ? 'border-primary/50 bg-primary/10'
+                    : 'border-border bg-background hover:border-border/80'
+                }`}
+              >
+                <div className="flex items-center justify-center w-6 h-6 rounded-full" style={{ background: activeLayers[layer.key] ? `${layer.color}30` : 'transparent' }}>
+                  <span style={{ color: activeLayers[layer.key] ? layer.color : undefined }} className={activeLayers[layer.key] ? '' : 'text-muted-foreground'}>
+                    {layer.icon}
+                  </span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-medium text-foreground truncate">{layer.label}</div>
+                  <div className="text-[10px] text-muted-foreground">
+                    {activeLayers[layer.key] && layer.count != null ? `${layer.count} points · ` : ""}{layer.source}
+                  </div>
+                </div>
+                <div className={`w-2 h-2 rounded-full ${activeLayers[layer.key] ? 'bg-green-500' : 'bg-muted'}`} />
+              </button>
+            ))}
+          </div>
+          {activeLayerCount > 0 && (
+            <div className="flex items-center gap-3 flex-wrap pt-1">
+              {LAYER_DEFS.filter(l => activeLayers[l.key]).map(l => (
+                <div key={l.key} className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                  <div className="w-2.5 h-2.5 rounded-full" style={{ background: l.color }} />
+                  <span>{l.label}</span>
+                  {l.count != null && <span className="text-muted-foreground">({l.count})</span>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Map + side panel */}
       <div className="flex gap-4">
         <div className="flex-1 rounded-xl overflow-hidden border border-border" style={{ minHeight: 520 }}>
           <MapView className="w-full h-[520px]" initialCenter={{ lat: 20, lng: 0 }} initialZoom={2} onMapReady={handleMapReady} />

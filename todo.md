@@ -4056,3 +4056,14 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add manual re-classify and batch classify endpoints for analysts
 - [x] Write vitest tests for classification service (9 tests passing)
 - [x] Save checkpoint
+
+## Live Geospatial Data Layers & AI Enhancements (Apr 14 2026)
+- [x] Build server/services/geoDataLayers.ts — fetch USGS earthquakes, NASA FIRMS fires, OpenSky flights, IODA outages
+- [x] Add geoLayers tRPC router with endpoints for each data source
+- [x] Integrate toggleable data layers into RAZOR GeoMapView frontend (with layer controls panel)
+- [x] Add map style switcher (satellite, dark, terrain)
+- [x] Add visible chain-of-thought narration to playbook AI guidance
+- [x] Add parallel OSINT enrichment to playbook steps (batchEnrichStep procedure)
+- [x] Add adaptive feed polling intervals for RSS sources (activity score + adaptive interval)
+- [x] Write vitest tests for geoDataLayers service (11 tests passing)
+- [x] Save checkpoint

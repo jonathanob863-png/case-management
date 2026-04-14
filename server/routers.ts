@@ -100,6 +100,7 @@ import { userPreferencesRouter } from "./routers/userPreferences";
 import { xyopsRouter } from "./routers/xyopsRouter";
 import { publicApisRouter } from "./routers/publicApis";
 import { playbooksRouter } from "./routers/playbooks";
+import { geoLayersRouter } from "./routers/geoLayers";
 import { stripeRouter } from "./stripeIntegration";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
@@ -214,6 +215,7 @@ export const appRouter = router({
   dashboardPresets: dashboardPresetsRouter,
   onboardingWizard: onboardingWizardRouter,
   monitoringGroups: monitoringGroupsRouter,
+  geoLayers: geoLayersRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     // ── Report Scheduling ─────────────────────────────────────────────────────
