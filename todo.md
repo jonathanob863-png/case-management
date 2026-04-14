@@ -4067,3 +4067,40 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add adaptive feed polling intervals for RSS sources (activity score + adaptive interval)
 - [x] Write vitest tests for geoDataLayers service (11 tests passing)
 - [x] Save checkpoint
+
+## Auto-Escalation Rules & Geospatial Alert Zones (Apr 14 2026)
+
+### Auto-Escalation Rules
+- [ ] Create escalation_rules DB table (id, name, severity_threshold, confidence_threshold, category_filter, workspace_filter, enabled, created_by, created_at)
+- [ ] Build auto-escalation service that evaluates incoming OSINT items against rules
+- [ ] Integrate auto-escalation into RSS ingestion pipeline (post-classification)
+- [ ] Add CRUD endpoints for escalation rules in RAZOR router
+- [ ] Add escalation rules management UI in RAZOR settings
+- [ ] Add notifyOwner on auto-escalation trigger
+
+### Geospatial Alert Zones
+- [ ] Create geo_alert_zones DB table (id, name, geometry JSON, layer_types, severity_threshold, user_id, enabled, created_at)
+- [ ] Build zone monitoring service that checks new geo events against alert zones
+- [ ] Integrate zone checks into geoDataLayers polling
+- [ ] Add draw-on-map UI for creating/editing alert zones on GeoMapView
+- [ ] Add zone management panel (list, toggle, delete zones)
+- [ ] Add notifyOwner when events appear in alert zones
+
+### Testing
+- [ ] Write vitest tests for auto-escalation service
+- [ ] Write vitest tests for zone monitoring service
+- [ ] Save checkpoint
+
+## Auto-Escalation Rules & Geospatial Alert Zones (Apr 2026)
+- [x] Database: escalation_rules table with severity/confidence/category/workspace/region/keyword filters
+- [x] Backend: autoEscalation service — evaluateRule(), evaluateAndEscalate(), seedDefaultEscalationRules()
+- [x] Backend: escalationRules tRPC router — list, create, update, delete, toggle, getStats, testRule
+- [x] Frontend: EscalationRulesView in RAZOR workspace — rule list, create/edit dialog, test rule, stats
+- [x] Integration: auto-escalation evaluation hooked into RSS ingestion + classification pipeline
+- [x] Database: geo_alert_zones + geo_alert_events tables
+- [x] Backend: geoAlertZones service — haversine, pointInCircle/Rectangle/Polygon, evaluateGeoEvent
+- [x] Backend: geoAlertZones tRPC router — listZones, createZone, updateZone, deleteZone, toggleZone, getStats, getZoneEvents, testEvent
+- [x] Frontend: GeoAlertZonesPanel in GeoMapView — zone list, drawing tools (circle/rect/polygon), zone stats, event history
+- [x] Integration: Google Maps drawing library added, DrawingManager wired to GeoMapView
+- [x] Integration: geo alert zone evaluation hooked into geoLayers router (evaluateAllLayerEvents on fetch)
+- [x] Tests: 35 vitest specs for evaluateRule (severity ordering, filter matching, edge cases) + geometry helpers (haversine, circle, rectangle, polygon)

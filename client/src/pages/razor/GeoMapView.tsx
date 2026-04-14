@@ -1,4 +1,5 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import GeoAlertZonesPanel from "./GeoAlertZonesPanel";
 import { trpc } from "@/lib/trpc";
 import { MapView } from "@/components/Map";
 import { MapPin, Filter, Globe, X, ExternalLink, AlertTriangle, Layers, Plane, Flame, Wifi, Activity, Map as MapIcon } from "lucide-react";
@@ -90,6 +91,14 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
 
   // Map style
   const [mapStyle, setMapStyle] = useState<string>("dark");
+
+  // Alert zones
+  const [showAlertZones, setShowAlertZones] = useState(false);
+  const [drawingMode, setDrawingMode] = useState<"circle" | "rectangle" | "polygon" | null>(null);
+  const [drawnGeometry, setDrawnGeometry] = useState<any | null>(null);
+  const drawingManagerRef = useRef<google.maps.drawing.DrawingManager | null>(null);
+  const drawnOverlayRef = useRef<google.maps.MVCObject | null>(null);
+  const zoneOverlaysRef = useRef<google.maps.MVCObject[]>([]);
 
   // Data queries — only fetch when layer is active
   const { data: earthquakeData } = trpc.geoLayers.earthquakes.useQuery(
@@ -251,6 +260,86 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
       });
 
       layerMarkersRef.current[layer].push(marker);
+    });
+  }, []);
+
+  // ── Drawing helpers for alert zones ─────────────────────────────────
+  const clearDrawing = useCallback(() => {
+    setDrawingMode(null);
+    setDrawnGeometry(null);
+    if (drawnOverlayRef.current) {
+      (drawnOverlayRef.current as any).setMap?.(null);
+      drawnOverlayRef.current = null;
+    }
+    if (drawingManagerRef.current) {
+      drawingManagerRef.current.setDrawingMode(null);
+    }
+  }, []);
+
+  const startDrawing = useCallback((mode: "circle" | "rectangle" | "polygon") => {
+    // Clear any previous drawing
+    if (drawnOverlayRef.current) {
+      (drawnOverlayRef.current as any).setMap?.(null);
+      drawnOverlayRef.current = null;
+    }
+    setDrawnGeometry(null);
+    setDrawingMode(mode);
+
+    if (!mapRef.current) return;
+    const map = mapRef.current;
+
+    // Remove old drawing manager
+    if (drawingManagerRef.current) {
+      drawingManagerRef.current.setMap(null);
+      drawingManagerRef.current = null;
+    }
+
+    const gmMode = mode === "circle" ? google.maps.drawing.OverlayType.CIRCLE
+      : mode === "rectangle" ? google.maps.drawing.OverlayType.RECTANGLE
+      : google.maps.drawing.OverlayType.POLYGON;
+
+    const dm = new google.maps.drawing.DrawingManager({
+      drawingMode: gmMode,
+      drawingControl: false,
+      circleOptions: { fillColor: "#3b82f6", fillOpacity: 0.15, strokeColor: "#3b82f6", strokeWeight: 2, editable: true },
+      rectangleOptions: { fillColor: "#3b82f6", fillOpacity: 0.15, strokeColor: "#3b82f6", strokeWeight: 2, editable: true },
+      polygonOptions: { fillColor: "#3b82f6", fillOpacity: 0.15, strokeColor: "#3b82f6", strokeWeight: 2, editable: true },
+    });
+    dm.setMap(map);
+    drawingManagerRef.current = dm;
+
+    google.maps.event.addListenerOnce(dm, "overlaycomplete", (e: any) => {
+      dm.setDrawingMode(null);
+      drawnOverlayRef.current = e.overlay;
+
+      if (mode === "circle") {
+        const circle = e.overlay as google.maps.Circle;
+        const center = circle.getCenter()!;
+        setDrawnGeometry({
+          type: "circle",
+          data: { center: { lat: center.lat(), lng: center.lng() }, radiusKm: Math.round(circle.getRadius() / 1000 * 100) / 100 },
+        });
+      } else if (mode === "rectangle") {
+        const rect = e.overlay as google.maps.Rectangle;
+        const bounds = rect.getBounds()!;
+        setDrawnGeometry({
+          type: "rectangle",
+          data: {
+            northEast: { lat: bounds.getNorthEast().lat(), lng: bounds.getNorthEast().lng() },
+            southWest: { lat: bounds.getSouthWest().lat(), lng: bounds.getSouthWest().lng() },
+          },
+        });
+      } else if (mode === "polygon") {
+        const polygon = e.overlay as google.maps.Polygon;
+        const path = polygon.getPath();
+        const points: { lat: number; lng: number }[] = [];
+        for (let i = 0; i < path.getLength(); i++) {
+          const pt = path.getAt(i);
+          points.push({ lat: pt.lat(), lng: pt.lng() });
+        }
+        setDrawnGeometry({ type: "polygon", data: { points } });
+      }
+      setDrawingMode(null);
     });
   }, []);
 
@@ -464,6 +553,9 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
           <button onClick={() => setShowLayerPanel(v => !v)} className={`flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors ${activeLayerCount > 0 ? 'bg-primary/20 border-primary text-primary' : 'bg-card border-border text-muted-foreground hover:text-foreground'}`}>
             <Layers size={10} /> Live Layers {activeLayerCount > 0 && `(${activeLayerCount})`}
           </button>
+          <button onClick={() => setShowAlertZones(v => !v)} className={`flex items-center gap-1 text-xs px-2 py-1 rounded border transition-colors ${showAlertZones ? 'bg-primary/20 border-primary text-primary' : 'bg-card border-border text-muted-foreground hover:text-foreground'}`}>
+            <MapPin size={10} /> Alert Zones
+          </button>
         </div>
       </div>
 
@@ -560,8 +652,19 @@ export default function GeoMapView({ feed }: { feed: any[] }) {
 
       {/* Map + side panel */}
       <div className="flex gap-4">
-        <div className="flex-1 rounded-xl overflow-hidden border border-border" style={{ minHeight: 520 }}>
+        <div className="flex-1 rounded-xl overflow-hidden border border-border relative" style={{ minHeight: 520 }}>
           <MapView className="w-full h-[520px]" initialCenter={{ lat: 20, lng: 0 }} initialZoom={2} onMapReady={handleMapReady} />
+          <GeoAlertZonesPanel
+            isOpen={showAlertZones}
+            onClose={() => setShowAlertZones(false)}
+            onDrawCircle={() => startDrawing("circle")}
+            onDrawRectangle={() => startDrawing("rectangle")}
+            onDrawPolygon={() => startDrawing("polygon")}
+            drawingMode={drawingMode}
+            drawnGeometry={drawnGeometry}
+            onClearDrawing={clearDrawing}
+            mapRef={mapRef.current}
+          />
         </div>
 
         {choroplethCountry && !selectedEntry && (

@@ -32,7 +32,7 @@ function loadMapScript(): Promise<void> {
 
   scriptLoadPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&v=weekly&libraries=marker,places,geocoding,geometry`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&v=weekly&libraries=marker,places,geocoding,geometry,drawing`;
     script.async = true;
     script.crossOrigin = "anonymous";
     script.onload = () => resolve();

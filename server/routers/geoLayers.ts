@@ -11,6 +11,31 @@ import {
   fetchInternetOutages,
   fetchAllLayers,
 } from "../services/geoDataLayers";
+import { evaluateGeoEvent } from "../services/geoAlertZones";
+
+/**
+ * Evaluate all points from fetched layers against active geo alert zones.
+ * Only evaluates a sample to avoid excessive DB writes on every refresh.
+ */
+async function evaluateAllLayerEvents(layers: Record<string, any>): Promise<void> {
+  const MAX_EVAL_PER_LAYER = 10; // limit to avoid flooding
+  for (const [layerName, layerData] of Object.entries(layers)) {
+    if (!layerData?.points?.length) continue;
+    // Only evaluate the most significant points (highest magnitude first for earthquakes)
+    const sorted = [...layerData.points].sort((a: any, b: any) => (b.magnitude ?? 0) - (a.magnitude ?? 0));
+    const toEval = sorted.slice(0, MAX_EVAL_PER_LAYER);
+    for (const pt of toEval) {
+      await evaluateGeoEvent({
+        layerType: layerName,
+        title: pt.title,
+        detail: pt.detail,
+        lat: pt.lat,
+        lng: pt.lng,
+        magnitude: pt.magnitude,
+      });
+    }
+  }
+}
 
 export const geoLayersRouter = router({
   /** Fetch USGS earthquake data */
@@ -59,8 +84,13 @@ export const geoLayersRouter = router({
     return fetchInternetOutages();
   }),
 
-  /** Fetch all layers at once */
+  /** Fetch all layers at once (also evaluates geo alert zones) */
   all: publicProcedure.query(async () => {
-    return fetchAllLayers();
+    const layers = await fetchAllLayers();
+    // Fire-and-forget: evaluate new events against alert zones
+    evaluateAllLayerEvents(layers).catch(err =>
+      console.warn("[GeoLayers] Alert zone evaluation error:", err)
+    );
+    return layers;
   }),
 });

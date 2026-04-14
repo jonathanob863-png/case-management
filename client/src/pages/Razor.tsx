@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import {
   Shield, AlertTriangle, Eye, Search, Bot, FileText,
-  RefreshCw, MapPin, Globe, Target, Rss, Layers,
+  RefreshCw, MapPin, Globe, Target, Rss, Layers, Zap,
 } from "lucide-react";
 
 // ── Extracted sub-components ─────────────────────────────────────────────────
@@ -19,9 +19,10 @@ import GeoMapView from "./razor/GeoMapView";
 import { SearchBuilder, RazorAI, ShiftBriefView, WatchlistView, EscalationsView } from "./razor/IntelligenceViews";
 import { AddEntryDialog, FeedSourcesView } from "./razor/FeedViews";
 import MonitoringGroupsView from "./razor/MonitoringGroupsView";
+import EscalationRulesView from "./razor/EscalationRulesView";
 
 // ── Types & Constants ────────────────────────────────────────────────────────
-type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds" | "monitoring";
+type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds" | "monitoring" | "autoescalation";
 
 const REFRESH_OPTIONS = [
   { label: "Off", value: 0 },
@@ -108,6 +109,7 @@ export default function Razor() {
     { id: "watchlist", label: "Watchlist", icon: <Target size={14} />, badge: stats?.totalWatchlist },
     { id: "feeds", label: "Feed Sources", icon: <Rss size={14} /> },
     { id: "monitoring", label: "Monitoring Groups", icon: <Layers size={14} /> },
+    { id: "autoescalation", label: "Auto-Escalation", icon: <Zap size={14} /> },
   ];
 
   return (
@@ -192,6 +194,7 @@ export default function Razor() {
         {activeView === "watchlist" && <WatchlistView />}
         {activeView === "feeds" && <FeedSourcesView />}
         {activeView === "monitoring" && <MonitoringGroupsView />}
+        {activeView === "autoescalation" && <EscalationRulesView />}
       </div>
 
       {/* Global Escalate to Requester/Team Dialog */}

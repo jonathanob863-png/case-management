@@ -11,6 +11,7 @@ import { safeLLM } from "./llmCircuitBreaker";
 import { isFeedSuspended, recordFeedSuccess, recordFeedFailure } from "./rssCircuitBreaker";
 import { AWESOME_RSS_FEEDS } from "./awesomeRssFeeds";
 import { classifyOsintEntry, persistClassification } from "./services/osintClassifier";
+import { evaluateAndEscalate } from "./services/autoEscalation";
 
 const parser = new Parser({ timeout: 10000, maxRedirects: 5 });
 
@@ -145,6 +146,24 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
               feed.name,
             ).then(async (classification) => {
               await persistClassification(newEntryId, classification);
+              // ── Auto-Escalation Evaluation ──────────────────────
+              // After classification, evaluate against escalation rules.
+              // If any rule matches, the entry is auto-escalated.
+              try {
+                await evaluateAndEscalate(
+                  newEntryId,
+                  classification,
+                  {
+                    id: newEntryId,
+                    title: item.title.slice(0, 500),
+                    summary: summary.slice(0, 600),
+                    region: feed.region ?? "GLOBAL",
+                    source: feed.name,
+                  }
+                );
+              } catch (escErr) {
+                console.warn(`[RSS] Auto-escalation evaluation failed for entry ${newEntryId}:`, escErr);
+              }
             }).catch((classErr) => {
               console.warn(`[RSS] Auto-classification failed for entry ${newEntryId}:`, classErr);
             });
