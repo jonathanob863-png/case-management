@@ -4155,3 +4155,6 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Vitest tests for guardrail activity timeline
 - [x] Vitest tests for threshold change audit log
 - [x] Vitest tests for custom risk rules editor
+
+## Bug Fixes
+- [x] Fix JobMonitor.tsx broken import: @/hooks/useToast → @/hooks/use-toast
