@@ -6,6 +6,7 @@
  */
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -200,14 +201,19 @@ export default function EscalationRulesView() {
                     <Button size="sm" variant="outline" className="text-xs" onClick={() => setEditingRule(rule)}>
                       <Edit size={12} className="mr-1" /> Edit
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-xs text-red-400 hover:text-red-300 hover:bg-red-900/20"
-                      onClick={() => { if (confirm("Delete this rule?")) deleteMut.mutate({ id: rule.id }); }}
+                    <GuardrailConfirmDialog
+                      actionLabel="Delete escalation rule"
+                      actionDescription="delete escalation rule"
+                      onConfirm={() => deleteMut.mutate({ id: rule.id })}
                     >
-                      <Trash2 size={12} className="mr-1" /> Delete
-                    </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-xs text-red-400 hover:text-red-300 hover:bg-red-900/20"
+                      >
+                        <Trash2 size={12} className="mr-1" /> Delete
+                      </Button>
+                    </GuardrailConfirmDialog>
                   </div>
                 </div>
               )}

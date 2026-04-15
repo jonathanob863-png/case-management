@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import { useAuth } from "@/_core/hooks/useAuth";
 import SopDownloadButton from "@/components/SopDownloadButton";
 import SopEvidenceSelector from "@/components/SopEvidenceSelector";
@@ -1335,10 +1336,15 @@ function AuditsTab() {
                   {["Planned", "In Progress", "Complete", "Cancelled"].map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
                 {isAdmin && (
-                <button onClick={() => { if (confirm("Delete this audit and all its findings?")) deleteMut.mutate({ id: audit.id }); }}
-                  style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 6, padding: "4px 8px", color: S.danger, fontSize: 11, cursor: "pointer" }}>
-                  Delete
-                </button>
+                <GuardrailConfirmDialog
+                  actionLabel="Delete audit and all findings"
+                  actionDescription="purge audit and all findings"
+                  onConfirm={() => deleteMut.mutate({ id: audit.id })}
+                >
+                  <button style={{ background: `${S.danger}15`, border: `1px solid ${S.danger}30`, borderRadius: 6, padding: "4px 8px", color: S.danger, fontSize: 11, cursor: "pointer" }}>
+                    Delete
+                  </button>
+                </GuardrailConfirmDialog>
                 )}
               </div>
             </div>

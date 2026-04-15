@@ -18,6 +18,7 @@ import { Link, useLocation } from "wouter";
 import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
 import { RagRecommendationPanel } from "@/components/RagRecommendationPanel";
 import CaseEvidencePanel from "@/components/CaseEvidencePanel";
+import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 
 const STATUS_COLORS: Record<string, string> = {
   new:         "oklch(0.620 0.230 250)",
@@ -701,20 +702,21 @@ export default function CmsDashboard() {
             </Button>
           </div>
           <div className="h-4 w-px bg-border" />
-          {/* Bulk Delete */}
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 text-xs border-red-700/50 text-red-400 hover:bg-red-900/20 bg-transparent"
-            disabled={bulkDeleteMut.isPending}
-            onClick={() => {
-              if (confirm(`Delete ${selectedCaseIds.size} selected case(s)? They will be moved to the Recycle Bin.`)) {
-                bulkDeleteMut.mutate({ caseIds: [...selectedCaseIds] });
-              }
-            }}
+          {/* Bulk Delete — guardrail gated */}
+          <GuardrailConfirmDialog
+            actionLabel={`Delete ${selectedCaseIds.size} selected case(s)`}
+            actionDescription={`bulk delete ${selectedCaseIds.size} cases`}
+            onConfirm={() => bulkDeleteMut.mutate({ caseIds: [...selectedCaseIds] })}
           >
-            <Trash2 size={11} className="mr-1" /> Delete
-          </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs border-red-700/50 text-red-400 hover:bg-red-900/20 bg-transparent"
+              disabled={bulkDeleteMut.isPending}
+            >
+              <Trash2 size={11} className="mr-1" /> Delete
+            </Button>
+          </GuardrailConfirmDialog>
         </div>
       )}
 
@@ -1346,11 +1348,15 @@ export default function CmsDashboard() {
                   }}>
                     <FileText size={12} className="mr-1" /> Generate Report
                   </Button>
-                  <Button size="sm" variant="outline" className="h-7 text-xs border-red-900/50 text-red-400 hover:bg-red-900/20 bg-transparent ml-auto" onClick={() => {
-                    if (confirm(`Delete case ${c.caseRef}?`)) deleteMut.mutate({ id: c.id });
-                  }}>
-                    <Trash2 size={12} className="mr-1" /> Delete
-                  </Button>
+                  <GuardrailConfirmDialog
+                    actionLabel={`Delete case ${c.caseRef}`}
+                    actionDescription={`delete case ${c.caseRef}`}
+                    onConfirm={() => deleteMut.mutate({ id: c.id })}
+                  >
+                    <Button size="sm" variant="outline" className="h-7 text-xs border-red-900/50 text-red-400 hover:bg-red-900/20 bg-transparent ml-auto">
+                      <Trash2 size={12} className="mr-1" /> Delete
+                    </Button>
+                  </GuardrailConfirmDialog>
                 </div>
                 {/* Cross-Module Quick Links */}
                 <div className="mt-3 pt-3 border-t border-border">

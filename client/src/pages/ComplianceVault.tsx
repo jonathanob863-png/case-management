@@ -9,6 +9,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from "@/components/ui/dialog";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
@@ -571,9 +572,15 @@ export default function ComplianceVault() {
               <Button variant="outline" size="sm" onClick={() => window.open(showDetail.fileUrl, "_blank")}>
                 <Download size={14} className="mr-1" /> Download
               </Button>
-              <Button variant="outline" size="sm" className="text-red-400 border-red-500/30" onClick={() => { if (confirm("Delete this document?")) deleteMut.mutate({ id: showDetail.id }); }}>
-                <Trash2 size={14} className="mr-1" /> Delete
-              </Button>
+              <GuardrailConfirmDialog
+                actionLabel="Delete compliance document"
+                actionDescription="delete compliance vault document"
+                onConfirm={() => deleteMut.mutate({ id: showDetail.id })}
+              >
+                <Button variant="outline" size="sm" className="text-red-400 border-red-500/30">
+                  <Trash2 size={14} className="mr-1" /> Delete
+                </Button>
+              </GuardrailConfirmDialog>
             </DialogFooter>
           </DialogContent>
         </Dialog>

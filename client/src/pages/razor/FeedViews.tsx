@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -205,9 +206,15 @@ export function FeedSourcesView() {
                     ) : <span className="text-[10px] text-green-400">OK</span>}
                   </td>
                   <td className="px-4 py-2.5">
-                    <button onClick={() => { if (confirm(`Remove "${feed.name}"?`)) deleteMut.mutate({ id: feed.id }); }} className="text-muted-foreground hover:text-red-400">
-                      <Trash2 size={13} />
-                    </button>
+                    <GuardrailConfirmDialog
+                      actionLabel={`Remove feed "${feed.name}"`}
+                      actionDescription={`disable feed ${feed.name}`}
+                      onConfirm={() => deleteMut.mutate({ id: feed.id })}
+                    >
+                      <button className="text-muted-foreground hover:text-red-400">
+                        <Trash2 size={13} />
+                      </button>
+                    </GuardrailConfirmDialog>
                   </td>
                 </tr>
               ))}

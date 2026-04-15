@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
+import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -362,14 +363,19 @@ export default function CmsAdmin() {
                             >
                               <PlayCircle size={12} className="mr-1" /> Use
                             </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => { if (confirm(`Deactivate template "${t.name}"?`)) deleteTplMut.mutate({ id: t.id, isActive: false }); }}
-                              className="h-7 w-7 p-0 border-border text-muted-foreground hover:text-red-400 hover:border-red-900/50 bg-transparent"
+                            <GuardrailConfirmDialog
+                              actionLabel={`Deactivate template "${t.name}"`}
+                              actionDescription="delete case template"
+                              onConfirm={() => deleteTplMut.mutate({ id: t.id, isActive: false })}
                             >
-                              <Trash2 size={12} />
-                            </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 w-7 p-0 border-border text-muted-foreground hover:text-red-400 hover:border-red-900/50 bg-transparent"
+                              >
+                                <Trash2 size={12} />
+                              </Button>
+                            </GuardrailConfirmDialog>
                           </div>
                         </div>
                       ))}
@@ -688,10 +694,15 @@ export default function CmsAdmin() {
                       </Tooltip>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button size="sm" variant="outline" className="h-7 w-7 p-0 border-border text-[#ff4757] hover:text-[#ff4757] bg-transparent"
-                            onClick={() => { if (confirm('Delete this schedule?')) deleteSchedMut.mutate({ id: s.id }); }}>
-                            <Trash2 size={12} />
-                          </Button>
+                          <GuardrailConfirmDialog
+                            actionLabel="Delete schedule"
+                            actionDescription="delete case schedule"
+                            onConfirm={() => deleteSchedMut.mutate({ id: s.id })}
+                          >
+                            <Button size="sm" variant="outline" className="h-7 w-7 p-0 border-border text-[#ff4757] hover:text-[#ff4757] bg-transparent">
+                              <Trash2 size={12} />
+                            </Button>
+                          </GuardrailConfirmDialog>
                         </TooltipTrigger>
                         <TooltipContent>Delete</TooltipContent>
                       </Tooltip>

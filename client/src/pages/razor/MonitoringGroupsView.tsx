@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -367,10 +368,15 @@ export default function MonitoringGroupsView() {
                 </div>
                 <div className="flex gap-2 pt-2">
                   <Button size="sm" variant="ghost" onClick={() => setEditingGroup(null)} className="flex-1 text-muted-foreground">Cancel</Button>
-                  <Button size="sm" variant="destructive" className="text-xs"
-                    onClick={() => { if (confirm("Delete this monitoring group and all entries?")) deleteMut.mutate({ id: editingGroup.id }); }}>
-                    Delete
-                  </Button>
+                  <GuardrailConfirmDialog
+                    actionLabel="Delete monitoring group and all entries"
+                    actionDescription="purge monitoring group and all entries"
+                    onConfirm={() => deleteMut.mutate({ id: editingGroup.id })}
+                  >
+                    <Button size="sm" variant="destructive" className="text-xs">
+                      Delete
+                    </Button>
+                  </GuardrailConfirmDialog>
                   <Button size="sm" disabled={updateMut.isPending}
                     onClick={() => updateMut.mutate({
                       id: editingGroup.id, name: editingGroup.name, description: editingGroup.description,

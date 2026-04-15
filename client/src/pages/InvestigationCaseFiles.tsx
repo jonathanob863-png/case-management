@@ -5,6 +5,7 @@
  */
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -665,10 +666,16 @@ export default function InvestigationCaseFiles() {
                   {STATUSES.find(s => s.value === c.status)?.label || c.status}
                 </Badge>
                 <Badge className={`${CLASS_COLORS[c.classification] || ""} text-xs`}>{c.classification}</Badge>
-                <button onClick={(e) => { e.stopPropagation(); if (confirm("Delete this case file?")) deleteMutation.mutate({ id: c.id }); }}
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-red-400/40 hover:bg-red-500/15 hover:text-red-400 transition-all">
-                  <Trash2 size={13} />
-                </button>
+                <GuardrailConfirmDialog
+                  actionLabel="Delete case file"
+                  actionDescription="delete case file"
+                  onConfirm={() => deleteMutation.mutate({ id: c.id })}
+                >
+                  <button onClick={(e) => e.stopPropagation()}
+                    className="w-7 h-7 rounded-lg flex items-center justify-center text-red-400/40 hover:bg-red-500/15 hover:text-red-400 transition-all">
+                    <Trash2 size={13} />
+                  </button>
+                </GuardrailConfirmDialog>
                 <ChevronRight size={14} className="text-foreground/30" />
               </div>
             </div>

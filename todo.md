@@ -4129,3 +4129,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Improve Hub workspace card descriptions to reflect latest capabilities
 - [x] Ensure AI Discipline, Ops Health, auto-escalation, geo alert zones are mentioned in descriptions
 - [x] Highlight automated workflows (canary monitoring, SLA alerts, weekly recaps, cron jobs)
+
+## Guardrail Confirmation Modal (Apr 2026)
+- [x] Audit all destructive UI actions across the platform
+- [x] Build reusable GuardrailConfirmDialog component with risk-level-colored styling
+- [x] Add backend guardrail evaluation tRPC endpoint
+- [x] Wire guardrail dialog into CMS bulk delete / archive purge
+- [x] Wire guardrail dialog into RAZOR bulk dismiss / monitor delete
+- [x] Wire guardrail dialog into Compliance audit delete / finding delete
+- [x] Wire guardrail dialog into Admin actions (role changes, data purge)
+- [x] Write vitest tests for guardrail dialog integration

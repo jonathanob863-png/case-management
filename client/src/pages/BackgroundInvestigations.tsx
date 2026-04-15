@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -668,9 +669,15 @@ export default function BackgroundInvestigations() {
                       <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
                       <SelectContent>{STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                     </Select>
-                    <Button variant="destructive" size="sm" onClick={() => { if (confirm("Delete this investigation?")) deleteMut.mutate({ id: detail.id }); }}>
-                      <Trash2 className="h-4 w-4 mr-1" /> Delete
-                    </Button>
+                    <GuardrailConfirmDialog
+                      actionLabel="Delete background investigation"
+                      actionDescription="delete case investigation"
+                      onConfirm={() => deleteMut.mutate({ id: detail.id })}
+                    >
+                      <Button variant="destructive" size="sm">
+                        <Trash2 className="h-4 w-4 mr-1" /> Delete
+                      </Button>
+                    </GuardrailConfirmDialog>
                   </div>
                 </TabsContent>
 
