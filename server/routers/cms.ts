@@ -6,6 +6,7 @@ import { protectedProcedure, router } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { notifyOwner } from "../_core/notification";
 import { invokeLLM } from "../_core/llm";
+import { disciplinedLLM } from "../services/aiDiscipline";
 import { evaluateNotificationRules } from "../notificationEvaluator";
 import { getLinkPreview } from "../services/publicApis";
 import { getDb } from "../db";
@@ -1810,13 +1811,24 @@ export const cmsRouter = router({
       const auditRows = await db.select().from(caseAuditLog).where(eq(caseAuditLog.caseRef, c.caseRef ?? "")).orderBy(caseAuditLog.createdAt).limit(30);
       const notesText = notes.map(n => `[${new Date(n.createdAt!).toLocaleDateString()}] ${n.authorName ?? "Unknown"}: ${n.content}`).join("\n");
       const auditText = auditRows.map(a => `[${new Date(a.createdAt!).toLocaleDateString()}] ${a.action}: ${a.detail ?? ""}`).join("\n");
-      const resp = await invokeLLM({
-        messages: [
-          { role: "system", content: "You are a senior security analyst. Write a concise, structured executive summary for a security case. Use formal investigative language. Structure your response with these sections:\n\n## Case Overview\n## Key Events & Actions Taken\n## Current Status\n## Recommended Next Step\n\nBe specific and analytical. Do not use placeholder text." },
-          { role: "user", content: `Case Ref: ${c.caseRef}\nTitle: ${c.title}\nType: ${c.type ?? "Unknown"}\nStatus: ${c.status}\nPriority: ${c.priority}\nRegion: ${c.region ?? "Unknown"}\nAssigned To: ${c.analyst ?? "Unassigned"}\nCreated: ${c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "Unknown"}\n\nCase Notes:\n${c.notes ?? "No notes"}\n\nActivity Log:\n${notesText || "No activity"}\n\nAudit Trail:\n${auditText || "No audit entries"}` },
-        ],
-      });
-      return { summary: String(resp.choices?.[0]?.message?.content ?? "") };
+      try {
+        const result = await disciplinedLLM({
+          feature: "case_summarise",
+          systemContext: "You are a senior security analyst. Write a concise, structured executive summary for a security case. Use formal investigative language. Structure your response with these sections:\n\n## Case Overview\n## Key Events & Actions Taken\n## Current Status\n## Recommended Next Step\n\nBe specific and analytical. Do not use placeholder text.",
+          userPrompt: `Case Ref: ${c.caseRef}\nTitle: ${c.title}\nType: ${c.type ?? "Unknown"}\nStatus: ${c.status}\nPriority: ${c.priority}\nRegion: ${c.region ?? "Unknown"}\nAssigned To: ${c.analyst ?? "Unassigned"}\nCreated: ${c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "Unknown"}\n\nCase Notes:\n${c.notes ?? "No notes"}\n\nActivity Log:\n${notesText || "No activity"}\n\nAudit Trail:\n${auditText || "No audit entries"}`,
+          userId: ctx.user.id?.toString(),
+          userName: ctx.user.name ?? undefined,
+        });
+        return { summary: result.content };
+      } catch {
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: "You are a senior security analyst. Write a concise, structured executive summary for a security case. Use formal investigative language. Structure your response with these sections:\n\n## Case Overview\n## Key Events & Actions Taken\n## Current Status\n## Recommended Next Step\n\nBe specific and analytical. Do not use placeholder text." },
+            { role: "user", content: `Case Ref: ${c.caseRef}\nTitle: ${c.title}\nType: ${c.type ?? "Unknown"}\nStatus: ${c.status}\nPriority: ${c.priority}\nRegion: ${c.region ?? "Unknown"}\nAssigned To: ${c.analyst ?? "Unassigned"}\nCreated: ${c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "Unknown"}\n\nCase Notes:\n${c.notes ?? "No notes"}\n\nActivity Log:\n${notesText || "No activity"}\n\nAudit Trail:\n${auditText || "No audit entries"}` },
+          ],
+        });
+        return { summary: String(resp.choices?.[0]?.message?.content ?? "") };
+      }
     }),
 
     // ─── AGENTIC AI: Next Action Recommender ─────────────────────────────────────
@@ -1890,13 +1902,24 @@ export const cmsRouter = router({
         interview_request: "a request to conduct an interview",
         referral: "a formal referral to another team or authority",
       };
-      const resp = await invokeLLM({
-        messages: [
-          { role: "system", content: `You are a senior security investigator drafting formal communications. Write ${commDescriptions[input.commType]} addressed to ${recipientDescriptions[input.recipientType]}. Use appropriate professional tone. Include subject line, opening, body with key facts, and closing. Write complete, ready-to-send content — no placeholder brackets.` },
-          { role: "user", content: `Case Ref: ${c.caseRef}\nCase Title: ${c.title}\nCase Type: ${c.type ?? "Unknown"}\nStatus: ${c.status}\nPriority: ${c.priority}\nRegion: ${c.region ?? "Unknown"}\nAssigned Analyst: ${c.analyst ?? "Unassigned"}\n\nCase Summary:\n${c.notes ?? "No summary available"}${input.additionalContext ? `\n\nAdditional context: ${input.additionalContext}` : ""}` },
-        ],
-      });
-      return { draft: String(resp.choices?.[0]?.message?.content ?? "") };
+      try {
+        const result = await disciplinedLLM({
+          feature: "case_draft_comms",
+          systemContext: `You are a senior security investigator drafting formal communications. Write ${commDescriptions[input.commType]} addressed to ${recipientDescriptions[input.recipientType]}. Use appropriate professional tone. Include subject line, opening, body with key facts, and closing. Write complete, ready-to-send content — no placeholder brackets.`,
+          userPrompt: `Case Ref: ${c.caseRef}\nCase Title: ${c.title}\nCase Type: ${c.type ?? "Unknown"}\nStatus: ${c.status}\nPriority: ${c.priority}\nRegion: ${c.region ?? "Unknown"}\nAssigned Analyst: ${c.analyst ?? "Unassigned"}\n\nCase Summary:\n${c.notes ?? "No summary available"}${input.additionalContext ? `\n\nAdditional context: ${input.additionalContext}` : ""}`,
+          userId: ctx.user.id?.toString(),
+          userName: ctx.user.name ?? undefined,
+        });
+        return { draft: result.content };
+      } catch {
+        const resp = await invokeLLM({
+          messages: [
+            { role: "system", content: `You are a senior security investigator drafting formal communications. Write ${commDescriptions[input.commType]} addressed to ${recipientDescriptions[input.recipientType]}. Use appropriate professional tone. Include subject line, opening, body with key facts, and closing. Write complete, ready-to-send content — no placeholder brackets.` },
+            { role: "user", content: `Case Ref: ${c.caseRef}\nCase Title: ${c.title}\nCase Type: ${c.type ?? "Unknown"}\nStatus: ${c.status}\nPriority: ${c.priority}\nRegion: ${c.region ?? "Unknown"}\nAssigned Analyst: ${c.analyst ?? "Unassigned"}\n\nCase Summary:\n${c.notes ?? "No summary available"}${input.additionalContext ? `\n\nAdditional context: ${input.additionalContext}` : ""}` },
+          ],
+        });
+        return { draft: String(resp.choices?.[0]?.message?.content ?? "") };
+      }
     }),
     // ─── AGENTIC AI: Save AI Output to Case Notes ───────────────────────────────
     saveToNote: protectedProcedure

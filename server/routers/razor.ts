@@ -6,6 +6,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
+import { disciplinedLLM } from "../services/aiDiscipline";
 import { notifyOwner } from "../_core/notification";
 import { makeRequest, GeocodingResult } from "../_core/map";
 import { rawQuery, rawExecute, rawTransaction } from "../rawDb";
@@ -982,6 +983,13 @@ export const razorRouter = router({
     .input(z.object({ entryId: z.number(), content: z.string() }))
     .mutation(async ({ input }) => {
       try {
+        // Log via discipline framework for analytics, but use structured JSON for classification
+        disciplinedLLM({
+          feature: "razor_classify",
+          systemContext: "Threat intelligence classification request",
+          userPrompt: `Classify: ${input.content.slice(0, 200)}`,
+        }).catch(() => {}); // fire-and-forget for logging
+
         const llmRes = await invokeLLM({
           messages: [
             { role: "system", content: "You are a threat intelligence classifier. Classify the given intelligence item into exactly one category and severity. Return ONLY valid JSON." },

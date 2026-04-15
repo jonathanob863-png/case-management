@@ -1,4 +1,5 @@
 import { invokeLLM } from "../_core/llm";
+import { disciplinedLLM } from "./aiDiscipline";
 import { getDb } from "../db";
 import {
   orpProfiles,
@@ -352,17 +353,26 @@ async function runSingleStep(
       .join("\n\n");
   }
 
-  const resp = await invokeLLM({
-    messages: [
-      { role: "system", content: step.systemPrompt },
-      {
-        role: "user",
-        content: `${contextData}${depContext ? `\n\nPrevious Research:\n${depContext}` : ""}\n\nWrite 2-4 detailed paragraphs for the "${step.section}" section. Be specific where data allows, and clearly flag gaps where more investigation is needed.`,
-      },
-    ],
-  });
-
-  return String(resp?.choices?.[0]?.message?.content ?? "Unable to generate content for this section.");
+  try {
+    const result = await disciplinedLLM({
+      feature: `report_${reportType}_${step.id}`,
+      systemContext: step.systemPrompt,
+      userPrompt: `${contextData}${depContext ? `\n\nPrevious Research:\n${depContext}` : ""}\n\nWrite 2-4 detailed paragraphs for the "${step.section}" section. Be specific where data allows, and clearly flag gaps where more investigation is needed.`,
+    });
+    return result.content;
+  } catch {
+    // Fallback to raw invokeLLM if discipline wrapper fails
+    const resp = await invokeLLM({
+      messages: [
+        { role: "system", content: step.systemPrompt },
+        {
+          role: "user",
+          content: `${contextData}${depContext ? `\n\nPrevious Research:\n${depContext}` : ""}\n\nWrite 2-4 detailed paragraphs for the "${step.section}" section. Be specific where data allows, and clearly flag gaps where more investigation is needed.`,
+        },
+      ],
+    });
+    return String(resp?.choices?.[0]?.message?.content ?? "Unable to generate content for this section.");
+  }
 }
 
 async function determineRiskRating(
@@ -371,18 +381,31 @@ async function determineRiskRating(
   results: Record<string, string>,
 ): Promise<string> {
   const findingsText = Object.values(results).join("\n\n");
-  const resp = await invokeLLM({
-    messages: [
-      {
-        role: "system",
-        content: `You are a risk assessor. Based on the ${reportType.toUpperCase()} investigation findings, respond with ONLY one word: Low, Medium, High, or Critical.`,
-      },
-      { role: "user", content: `Context: ${contextData}\n\nFindings:\n${findingsText}` },
-    ],
-  });
-  const text = String(resp?.choices?.[0]?.message?.content ?? "Medium").trim();
-  const valid = ["Low", "Medium", "High", "Critical"];
-  return valid.includes(text) ? text : "Medium";
+  try {
+    const result = await disciplinedLLM({
+      feature: `report_${reportType}_risk_rating`,
+      systemContext: `You are a risk assessor. Based on the ${reportType.toUpperCase()} investigation findings, respond with ONLY one word: Low, Medium, High, or Critical.`,
+      userPrompt: `Context: ${contextData}\n\nFindings:\n${findingsText}`,
+    });
+    // Extract just the risk word from disciplined output
+    const text = result.content.trim();
+    const valid = ["Low", "Medium", "High", "Critical"];
+    const match = valid.find(v => text.includes(v));
+    return match ?? "Medium";
+  } catch {
+    const resp = await invokeLLM({
+      messages: [
+        {
+          role: "system",
+          content: `You are a risk assessor. Based on the ${reportType.toUpperCase()} investigation findings, respond with ONLY one word: Low, Medium, High, or Critical.`,
+        },
+        { role: "user", content: `Context: ${contextData}\n\nFindings:\n${findingsText}` },
+      ],
+    });
+    const text = String(resp?.choices?.[0]?.message?.content ?? "Medium").trim();
+    const valid = ["Low", "Medium", "High", "Critical"];
+    return valid.includes(text) ? text : "Medium";
+  }
 }
 
 // Build context string from report data

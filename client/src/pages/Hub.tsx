@@ -83,6 +83,103 @@ function KpiTile({
 }
 
 // ── Workspace Card ───────────────────────────────────────────────────────────
+// ── Ops Health Widget ────────────────────────────────────────────────────────
+function OpsHealthWidget({ navigate }: { navigate: (path: string) => void }) {
+  const { data: healthData, isLoading } = (trpc as any).opsHealth?.getHealthScore?.useQuery?.(undefined, { refetchInterval: 60_000 }) ?? { data: undefined, isLoading: true };
+
+  if (isLoading || !healthData) return null;
+
+  const score = healthData.composite ?? 0;
+  const bottleneck = healthData.bottleneck ?? "—";
+  const scoreColor = score >= 8 ? "oklch(0.440 0.140 145)" : score >= 5 ? "oklch(0.500 0.160 65)" : "oklch(0.480 0.200 27)";
+  const scoreBg = score >= 8 ? "oklch(0.520 0.160 145 / 8%)" : score >= 5 ? "oklch(0.600 0.180 65 / 8%)" : "oklch(0.530 0.220 27 / 8%)";
+  const statusLabel = score >= 8 ? "Healthy" : score >= 5 ? "Degraded" : "Critical";
+
+  const dimensions = [
+    { key: "razorFeed", label: "RAZOR Feed", score: healthData.dimensions?.razorFeed?.score ?? 0 },
+    { key: "caseSla", label: "Case SLA", score: healthData.dimensions?.caseSla?.score ?? 0 },
+    { key: "reportCompletion", label: "Reports", score: healthData.dimensions?.reportCompletion?.score ?? 0 },
+    { key: "systemOps", label: "System Ops", score: healthData.dimensions?.systemOps?.score ?? 0 },
+    { key: "teamCapacity", label: "Team", score: healthData.dimensions?.teamCapacity?.score ?? 0 },
+  ];
+
+  return (
+    <div style={{ marginBottom: 32 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+        <h2 style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted-foreground)" }}>
+          Operations Health
+        </h2>
+        <button
+          onClick={() => navigate("/ops-health")}
+          style={{
+            display: "inline-flex", alignItems: "center", gap: 5,
+            fontSize: 11, fontWeight: 600, color: "var(--primary)",
+            background: "none", border: "none", cursor: "pointer",
+          }}
+        >
+          Full Dashboard <ArrowRight style={{ width: 10, height: 10 }} />
+        </button>
+      </div>
+
+      <div
+        className="card-elevated"
+        style={{
+          background: "var(--card)", borderRadius: 10, padding: "20px 24px",
+          borderTop: `2px solid ${scoreColor}`,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 16 }}>
+          {/* Composite Score */}
+          <div style={{
+            width: 64, height: 64, borderRadius: "50%",
+            background: scoreBg, border: `2px solid ${scoreColor}`,
+            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+          }}>
+            <span style={{ fontSize: 22, fontWeight: 800, color: scoreColor, lineHeight: 1 }}>{score.toFixed(1)}</span>
+            <span style={{ fontSize: 8, fontWeight: 700, color: scoreColor, letterSpacing: "0.05em" }}>/10</span>
+          </div>
+
+          <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: "var(--foreground)" }}>Platform Status</span>
+              <span style={{
+                fontSize: 9, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase",
+                background: scoreBg, color: scoreColor,
+                borderRadius: 10, padding: "2px 8px",
+              }}>{statusLabel}</span>
+            </div>
+            {bottleneck !== "—" && (
+              <div style={{ fontSize: 11, color: "var(--muted-foreground)" }}>
+                Bottleneck: <span style={{ fontWeight: 600, color: "oklch(0.500 0.160 65)" }}>{bottleneck}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Dimension Bars */}
+        <div style={{ display: "flex", gap: 8 }}>
+          {dimensions.map(d => {
+            const barColor = d.score >= 8 ? "oklch(0.520 0.160 145)" : d.score >= 5 ? "oklch(0.600 0.180 65)" : "oklch(0.530 0.220 27)";
+            return (
+              <div key={d.key} style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 9, fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {d.label}
+                </div>
+                <div style={{ height: 6, borderRadius: 3, background: "var(--muted)" }}>
+                  <div style={{ height: "100%", borderRadius: 3, background: barColor, width: `${(d.score / 10) * 100}%`, transition: "width 0.5s" }} />
+                </div>
+                <div style={{ fontSize: 9, fontWeight: 700, color: barColor, marginTop: 2, textAlign: "center" }}>
+                  {d.score.toFixed(1)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const WORKSPACE_CARDS: Array<{
   id: string;
   label: string;
@@ -424,6 +521,9 @@ export default function Hub() {const [, navigate] = useLocation();
             </div>
           </div>
         )}
+
+        {/* ── Ops Health Summary ──────────────────────────────────────────── */}
+        <OpsHealthWidget navigate={navigate} />
 
         {/* ── Workspace Cards ────────────────────────────────────────────────── */}
         <div style={{ marginBottom: 32 }}>

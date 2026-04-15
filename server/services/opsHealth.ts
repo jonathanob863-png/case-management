@@ -64,17 +64,17 @@ async function scoreRazorFeedHealth(): Promise<DimensionScore> {
 
   try {
     const [weekTotal] = await rawQuery(
-      "SELECT COUNT(*) as cnt FROM razor_entries WHERE createdAt > ?", [oneWeekAgo]
+      "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE createdAt > ?", [oneWeekAgo]
     ) as any[];
     totalEntries = Number(weekTotal?.cnt || 0);
 
     const [dayTotal] = await rawQuery(
-      "SELECT COUNT(*) as cnt FROM razor_entries WHERE createdAt > ?", [oneDayAgo]
+      "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE createdAt > ?", [oneDayAgo]
     ) as any[];
     recentEntries = Number(dayTotal?.cnt || 0);
 
     const [classified] = await rawQuery(
-      "SELECT COUNT(*) as cnt FROM razor_entries WHERE createdAt > ? AND category IS NOT NULL AND category != ''",
+      "SELECT COUNT(*) as cnt FROM razor_osint_entries WHERE createdAt > ? AND category IS NOT NULL AND category != ''",
       [oneWeekAgo]
     ) as any[];
     classifiedCount = Number(classified?.cnt || 0);

@@ -662,10 +662,15 @@ import("../monitoringDigestJob.js").then(({ startMonitoringDigestJob }) => {
   startMonitoringDigestJob();
 }).catch((e: any) => console.error('[MonitoringDigest] Job import error:', e?.message));
 
-// ─── Retention Archive Job ─────────────────────────────────────────────────
+/// ─── Retention Archive Job ─────────────────────────────────────────
 import("../retentionArchiveJob.js").then(({ startRetentionArchiveJob }) => {
   startRetentionArchiveJob();
 }).catch((e: any) => console.error('[RetentionArchive] Job import error:', e?.message));
+
+// ─── Canary Health Check Job (every 2 hours) ───────────────────────────
+import("../canaryCheckJob.js").then(({ startCanaryCheckJob }) => {
+  startCanaryCheckJob();
+}).catch((e: any) => console.error('[Canary] Job import error:', e?.message));
 
 // ─── Compliance Webhook Retry Job (every 5 min) ─────────────────────────────────────────
 managedInterval(async () => {

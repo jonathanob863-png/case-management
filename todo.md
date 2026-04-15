@@ -4114,3 +4114,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Ops Health Dashboard: frontend OpsHealthView with visual health bars and trend sparklines
 - [x] Safety Guardrails: confirmation gate system for destructive/high-impact actions
 - [x] Canary Monitor: post-change baseline comparison with auto-alert on regression
+
+## Discipline + Ops Health Follow-ups (Apr 2026)
+- [x] Wire disciplinedLLM() into RAZOR classification (agenticPipeline razor_classify)
+- [x] Wire disciplinedLLM() into Case AI assistant (case summarise, next steps, comms drafter)
+- [x] Wire disciplinedLLM() into report generators (IR, DDRS, ORP, RA, FinCrime, Crypto)
+- [x] Add Ops Health composite score widget to Hub dashboard
+- [x] Add automated canary check cron job (every 2 hours for active canaries)
