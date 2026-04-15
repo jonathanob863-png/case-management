@@ -4164,3 +4164,8 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Configure TypeScript strict import validation
 - [ ] Add pnpm prebuild script with tsc --noEmit
 - [ ] Fix any discovered import issues
+
+## Database Health & Seeding — April 2026
+- [x] Verify database table state — confirm all expected tables and columns exist (135 schema tables, all present)
+- [x] Seed sample data for new case columns (tenantId, template, serviceType, workflowStage) — 95 cases updated, 0 nulls remaining
+- [x] Enhance /api/health endpoint with migration status and table count checks (11 checks, 9 tests passing)
