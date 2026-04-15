@@ -4169,3 +4169,25 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Verify database table state — confirm all expected tables and columns exist (135 schema tables, all present)
 - [x] Seed sample data for new case columns (tenantId, template, serviceType, workflowStage) — 95 cases updated, 0 nulls remaining
 - [x] Enhance /api/health endpoint with migration status and table count checks (11 checks, 9 tests passing)
+
+## Security Vulnerability Patches — April 2026
+- [x] CRITICAL: Upgrade axios — Unrestricted Cloud Metadata Exfiltration via Header Injection (#46)
+- [x] CRITICAL: Upgrade axios — NO_PROXY Hostname Normalization Bypass SSRF (#43)
+- [x] HIGH: Upgrade drizzle-orm — SQL injection via improperly escaped identifiers (#40, #41)
+- [x] MODERATE: Upgrade follow-redirects — Custom Auth Header leak on cross-domain redirects (#45)
+- [x] MODERATE: Upgrade nodemailer — SMTP Command Injection via CRLF (#42)
+- [x] Verify zero TypeScript errors and all tests pass after upgrades
+
+## Dual-Deployment Environment Abstraction Layer — April 2026
+- [x] Audit all Manus-specific imports and map abstraction points (all services already standalone-compatible)
+- [x] Build core abstraction: DEPLOY_MODE auto-detection, startup validation with clear error/warning messages
+- [x] Standalone auth provider: already implemented (localAuth.ts + forgotPassword.ts, gated by LOCAL_AUTH_ENABLED)
+- [x] Standalone LLM provider: already implemented (env.ts uses OPENAI_API_KEY with OPENAI_API_URL fallback)
+- [x] Standalone storage provider: already implemented (storage.ts is pure S3-compatible)
+- [x] Standalone image generation provider: already implemented (imageGeneration.ts uses OpenAI Images API)
+- [x] Standalone notification provider: already implemented (notification.ts uses SMTP via nodemailer)
+- [x] Standalone Maps provider: already implemented (map.ts uses GOOGLE_MAPS_API_KEY directly)
+- [x] Railway deployment config (Dockerfile multi-stage, railway.toml, docker-compose.yml with MySQL+Redis+MinIO)
+- [x] Standalone environment documentation (STANDALONE_DEPLOY.md — Railway, Docker Compose, bare metal)
+- [x] Write tests for startup validation and deploy mode detection (18 tests passing)
+- [x] Verify zero TypeScript errors and full test suite passes (1,197 tests, 57 files)

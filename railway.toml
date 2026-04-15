@@ -1,0 +1,15 @@
+# ─── TriveraCore — Railway Configuration ─────────────────────────────────────
+# Railway auto-detects this file and uses it for deployment settings.
+# See: https://docs.railway.app/reference/config-as-code
+# ──────────────────────────────────────────────────────────────────────────────
+
+[build]
+builder = "dockerfile"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "npx drizzle-kit generate && npx drizzle-kit migrate && node dist/index.js"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 30
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 3

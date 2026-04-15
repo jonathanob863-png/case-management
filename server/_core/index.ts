@@ -84,6 +84,10 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  // ── Startup validation — check env vars and detect deploy mode ──────────────
+  const { runStartupValidation } = await import("../startupValidation");
+  runStartupValidation();
+
   // Initialise cache layer (Redis if REDIS_URL is set, in-process LRU otherwise)
   const { initCache } = await import("../cache");
   await initCache();
