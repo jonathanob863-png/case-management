@@ -4191,3 +4191,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Standalone environment documentation (STANDALONE_DEPLOY.md — Railway, Docker Compose, bare metal)
 - [x] Write tests for startup validation and deploy mode detection (18 tests passing)
 - [x] Verify zero TypeScript errors and full test suite passes (1,197 tests, 57 files)
+
+## CI/CD, Health Widget & Railway Test — April 2026
+- [x] GitHub Actions CI/CD pipeline (TypeScript check + vitest on every push/PR, MySQL service container, build verification, health smoke test)
+- [x] Health dashboard widget on Ops Health Dashboard (System Health tab with 11 real-time check cards, auto-refresh, summary bar)
+- [x] Railway deployment test script and instructions (scripts/test-railway-deploy.sh — 6 verification stages)

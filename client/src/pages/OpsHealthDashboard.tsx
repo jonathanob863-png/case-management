@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import {
   Activity, Shield, AlertTriangle, TrendingUp, TrendingDown,
   Minus, Heart, Zap, FileText, Users, Radio, CheckCircle,
   XCircle, Clock, RefreshCw, Play, UserCheck, RotateCcw, Save,
-  Plus, Trash2, ToggleLeft, ToggleRight, Pencil, History, Code2, TestTube2
+  Plus, Trash2, ToggleLeft, ToggleRight, Pencil, History, Code2, TestTube2, Layers
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -126,6 +126,7 @@ export default function OpsHealthDashboard() {
           <TabsTrigger value="canary"><Radio className="w-4 h-4 mr-1" /> Canary Monitor</TabsTrigger>
           <TabsTrigger value="thresholds"><UserCheck className="w-4 h-4 mr-1" /> Role Thresholds</TabsTrigger>
           <TabsTrigger value="customrules"><Code2 className="w-4 h-4 mr-1" /> Custom Rules</TabsTrigger>
+          <TabsTrigger value="syshealth"><Activity className="w-4 h-4 mr-1" /> System Health</TabsTrigger>
         </TabsList>
 
         {/* ─── HEALTH SCORE TAB ─────────────────────────────────────────── */}
@@ -432,6 +433,11 @@ export default function OpsHealthDashboard() {
         {/* ─── CUSTOM RULES TAB ───────────────────────────────────────── */}
         <TabsContent value="customrules" className="space-y-6">
           <CustomRulesPanel />
+        </TabsContent>
+
+        {/* ─── SYSTEM HEALTH TAB ──────────────────────────────────────── */}
+        <TabsContent value="syshealth" className="space-y-6">
+          <SystemHealthPanel />
         </TabsContent>
       </Tabs>
     </div>
@@ -935,6 +941,247 @@ function CustomRulesPanel() {
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   System Health Panel — real-time /api/health endpoint widget
+   ═══════════════════════════════════════════════════════════════════════ */
+
+interface HealthCheckResult {
+  name: string;
+  status: "ok" | "error" | "warn";
+  message?: string;
+  duration_ms?: number;
+  detail?: Record<string, unknown>;
+}
+
+interface HealthResponse {
+  status: "healthy" | "degraded" | "error";
+  timestamp: string;
+  checks: HealthCheckResult[];
+}
+
+const CHECK_LABELS: Record<string, { label: string; icon: React.ReactNode }> = {
+  db_connectivity: { label: "Database Connectivity", icon: <Activity className="w-4 h-4" /> },
+  table_count: { label: "Schema Tables", icon: <Layers className="w-4 h-4" /> },
+  migration_status: { label: "Migrations", icon: <RotateCcw className="w-4 h-4" /> },
+  cases_open_count: { label: "Open Cases", icon: <FileText className="w-4 h-4" /> },
+  cases_sla_breach: { label: "SLA Compliance", icon: <AlertTriangle className="w-4 h-4" /> },
+  razor_critical_24h: { label: "RAZOR Critical (24h)", icon: <Radio className="w-4 h-4" /> },
+  iso_compliance: { label: "ISO Compliance", icon: <Shield className="w-4 h-4" /> },
+  iso_overdue_actions: { label: "Overdue Actions", icon: <Clock className="w-4 h-4" /> },
+  escalations_open: { label: "Open Escalations", icon: <AlertTriangle className="w-4 h-4" /> },
+  country_risk_high: { label: "High-Risk Countries", icon: <Shield className="w-4 h-4" /> },
+  razor_dashboard_stats: { label: "RAZOR Dashboard", icon: <Radio className="w-4 h-4" /> },
+};
+
+const STATUS_CONFIG: Record<string, { bg: string; text: string; dot: string; label: string }> = {
+  ok: { bg: "bg-green-500/10", text: "text-green-400", dot: "bg-green-500", label: "Healthy" },
+  warn: { bg: "bg-yellow-500/10", text: "text-yellow-400", dot: "bg-yellow-500", label: "Warning" },
+  error: { bg: "bg-red-500/10", text: "text-red-400", dot: "bg-red-500", label: "Error" },
+};
+
+function SystemHealthPanel() {
+  const [healthData, setHealthData] = useState<HealthResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [autoRefresh, setAutoRefresh] = useState(true);
+
+  const fetchHealth = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const resp = await fetch("/api/health");
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      setHealthData(data);
+      setLastRefresh(new Date());
+    } catch (e: any) {
+      setError(e.message || "Failed to fetch health data");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchHealth();
+  }, [fetchHealth]);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const interval = setInterval(fetchHealth, 30000);
+    return () => clearInterval(interval);
+  }, [autoRefresh, fetchHealth]);
+
+  const okCount = healthData?.checks.filter(c => c.status === "ok").length ?? 0;
+  const warnCount = healthData?.checks.filter(c => c.status === "warn").length ?? 0;
+  const errorCount = healthData?.checks.filter(c => c.status === "error").length ?? 0;
+  const totalChecks = healthData?.checks.length ?? 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Overall Status Banner */}
+      <Card className={`border ${
+        healthData?.status === "healthy" ? "border-green-500/30" :
+        healthData?.status === "degraded" ? "border-yellow-500/30" :
+        "border-red-500/30"
+      }`}>
+        <CardContent className="pt-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className={`w-16 h-16 rounded-full flex items-center justify-center ${
+                healthData?.status === "healthy" ? "bg-green-500/20" :
+                healthData?.status === "degraded" ? "bg-yellow-500/20" :
+                "bg-red-500/20"
+              }`}>
+                {healthData?.status === "healthy" ? (
+                  <CheckCircle className="w-8 h-8 text-green-400" />
+                ) : healthData?.status === "degraded" ? (
+                  <AlertTriangle className="w-8 h-8 text-yellow-400" />
+                ) : (
+                  <XCircle className="w-8 h-8 text-red-400" />
+                )}
+              </div>
+              <div>
+                <h2 className={`text-2xl font-bold capitalize ${
+                  healthData?.status === "healthy" ? "text-green-400" :
+                  healthData?.status === "degraded" ? "text-yellow-400" :
+                  "text-red-400"
+                }`}>
+                  {loading ? "Checking..." : healthData?.status ?? "Unknown"}
+                </h2>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  {okCount} passed · {warnCount} warnings · {errorCount} errors — {totalChecks} checks total
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="text-right text-xs text-muted-foreground">
+                <div>Last check: {lastRefresh.toLocaleTimeString()}</div>
+                <div className="flex items-center gap-1 mt-1 justify-end">
+                  <button
+                    onClick={() => setAutoRefresh(!autoRefresh)}
+                    className="text-xs hover:text-foreground transition-colors"
+                  >
+                    {autoRefresh ? (
+                      <ToggleRight className="w-4 h-4 text-green-400 inline" />
+                    ) : (
+                      <ToggleLeft className="w-4 h-4 text-muted-foreground inline" />
+                    )}
+                  </button>
+                  <span>Auto-refresh (30s)</span>
+                </div>
+              </div>
+              <Button variant="outline" size="sm" onClick={fetchHealth} disabled={loading}>
+                <RefreshCw className={`w-4 h-4 mr-1 ${loading ? "animate-spin" : ""}`} /> Refresh
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {error && (
+        <Card className="border-red-500/30">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-2 text-red-400">
+              <XCircle className="w-4 h-4" />
+              <span className="text-sm font-medium">Health check failed: {error}</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Individual Check Cards */}
+      {healthData && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {healthData.checks.map((check) => {
+            const meta = CHECK_LABELS[check.name] ?? { label: check.name, icon: <Activity className="w-4 h-4" /> };
+            const statusCfg = STATUS_CONFIG[check.status] ?? STATUS_CONFIG.error;
+
+            return (
+              <Card key={check.name} className={`${statusCfg.bg} border-transparent`}>
+                <CardContent className="pt-4 pb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className={statusCfg.text}>{meta.icon}</span>
+                      <span className="font-medium text-sm">{meta.label}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className={`w-2 h-2 rounded-full ${statusCfg.dot}`} />
+                      <span className={`text-xs font-medium ${statusCfg.text}`}>{statusCfg.label}</span>
+                    </div>
+                  </div>
+
+                  {check.message && (
+                    <p className="text-xs text-muted-foreground mb-2">{check.message}</p>
+                  )}
+
+                  {check.detail && (
+                    <div className="space-y-1">
+                      {Object.entries(check.detail).map(([key, value]) => (
+                        <div key={key} className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground capitalize">{key.replace(/_/g, " ")}</span>
+                          <span className="font-mono font-medium">{String(value)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {check.duration_ms !== undefined && (
+                    <div className="mt-2 pt-2 border-t border-border/20 flex items-center justify-between text-[10px] text-muted-foreground/60">
+                      <span>Response time</span>
+                      <span className="font-mono">{check.duration_ms}ms</span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Summary Stats */}
+      {healthData && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <TestTube2 className="w-4 h-4 text-primary" />
+              Check Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-4 gap-4 text-center">
+              <div>
+                <div className="text-2xl font-bold">{totalChecks}</div>
+                <div className="text-xs text-muted-foreground">Total Checks</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-green-400">{okCount}</div>
+                <div className="text-xs text-muted-foreground">Passing</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-yellow-400">{warnCount}</div>
+                <div className="text-xs text-muted-foreground">Warnings</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-red-400">{errorCount}</div>
+                <div className="text-xs text-muted-foreground">Errors</div>
+              </div>
+            </div>
+            <div className="mt-3 h-2 bg-muted/30 rounded-full overflow-hidden flex">
+              {okCount > 0 && <div className="bg-green-500 h-full" style={{ width: `${(okCount / totalChecks) * 100}%` }} />}
+              {warnCount > 0 && <div className="bg-yellow-500 h-full" style={{ width: `${(warnCount / totalChecks) * 100}%` }} />}
+              {errorCount > 0 && <div className="bg-red-500 h-full" style={{ width: `${(errorCount / totalChecks) * 100}%` }} />}
+            </div>
+            <div className="text-xs text-muted-foreground mt-2 text-center">
+              Endpoint: <code className="font-mono bg-muted/20 px-1 rounded">/api/health</code> · Timestamp: {healthData.timestamp}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
