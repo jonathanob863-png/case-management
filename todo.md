@@ -4196,3 +4196,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] GitHub Actions CI/CD pipeline (TypeScript check + vitest on every push/PR, MySQL service container, build verification, health smoke test)
 - [x] Health dashboard widget on Ops Health Dashboard (System Health tab with 11 real-time check cards, auto-refresh, summary bar)
 - [x] Railway deployment test script and instructions (scripts/test-railway-deploy.sh — 6 verification stages)
+
+## Health Alerting & Railway Deploy Button — April 2026
+- [x] Health check alerting: wire notifyOwner() on ok-to-error transitions with cooldown (15 tests, degradation + recovery + escalation alerts)
+- [x] Railway one-click deploy button in README with pre-configured railway.toml link + Docker Compose + health alerting docs

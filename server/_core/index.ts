@@ -422,6 +422,13 @@ async function startServer() {
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
     startDripProcessor();
+
+    // Start background health check alerting
+    import('../healthAlerting').then(({ startHealthAlerting }) => {
+      startHealthAlerting();
+    }).catch(err => {
+      console.warn('[HealthAlerting] Failed to start:', err.message);
+    });
   });
 }
 

@@ -592,7 +592,55 @@ All tests mock the database layer and run without a live DB connection.
 
 ## Deployment
 
-### Self-Hosted (Docker / VPS / Railway / Render)
+### One-Click Deploy to Railway
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/template/triveracore?referralCode=triveracore)
+
+The fastest way to get a staging environment running. Railway will:
+1. Clone the repository
+2. Provision a MySQL database automatically
+3. Build and deploy the application
+
+After deployment, set these environment variables in the Railway dashboard:
+
+| Variable | Required | Description |
+|---|---|---|
+| `JWT_SECRET` | Yes | Min 32-character secret for session signing |
+| `LOCAL_AUTH_ENABLED` | Yes | Set to `true` to enable email/password login |
+| `OPENAI_API_KEY` | Optional | For AI-powered features (reports, analysis) |
+| `SMTP_HOST` | Optional | SMTP server for email notifications |
+| `SMTP_USER` | Optional | SMTP username |
+| `SMTP_PASS` | Optional | SMTP password |
+| `NOTIFY_EMAIL` | Optional | Owner email for health alerts |
+
+`DATABASE_URL` is automatically injected by Railway when you add a MySQL addon.
+
+**Verify your deployment:**
+
+```bash
+./scripts/test-railway-deploy.sh https://your-app.up.railway.app
+```
+
+See [STANDALONE_DEPLOY.md](./STANDALONE_DEPLOY.md) for detailed Railway, Docker Compose, and bare metal deployment guides.
+
+### Self-Hosted (Docker Compose)
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/jonathanob863-png/team-portal-showcase.git
+cd team-portal-showcase
+
+# 2. Configure environment
+cp .env.example .env
+# Edit .env — at minimum set: JWT_SECRET, LOCAL_AUTH_ENABLED=true
+
+# 3. Start with Docker Compose (includes MySQL + MinIO)
+docker compose up -d
+
+# The app will be available at http://localhost:3000
+```
+
+### Self-Hosted (Manual)
 
 ```bash
 # 1. Clone the repository
@@ -621,16 +669,17 @@ node dist/index.js
 
 The server listens on `PORT` (default `3000`). Serve behind a reverse proxy (nginx, Caddy) with HTTPS for production use.
 
-**Docker example:**
+### Health Check Alerting
 
-```dockerfile
-FROM node:22-alpine
-WORKDIR /app
-COPY . .
-RUN npm install -g pnpm && pnpm install && pnpm build
-EXPOSE 3000
-CMD ["node", "dist/index.js"]
-```
+TriveraCore includes built-in proactive health monitoring. When the server starts, it polls `/api/health` every 5 minutes and sends notifications via `notifyOwner()` when any check transitions from `ok` to `error` or `warn`. Recovery alerts are also sent when checks return to `ok`.
+
+Configure alerting with environment variables:
+
+| Variable | Default | Description |
+|---|---|---|
+| `HEALTH_CHECK_INTERVAL_MS` | `300000` (5 min) | Polling interval |
+| `HEALTH_ALERT_COOLDOWN_MS` | `1800000` (30 min) | Minimum time between alerts for the same check |
+| `SMTP_HOST` + `SMTP_USER` + `SMTP_PASS` + `NOTIFY_EMAIL` | — | Required for email delivery (otherwise logs to console) |
 
 ---
 
