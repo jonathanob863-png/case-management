@@ -594,7 +594,7 @@ All tests mock the database layer and run without a live DB connection.
 
 ### One-Click Deploy to Railway
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/template/triveracore?referralCode=triveracore)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template?template=https://github.com/jonathanob863-png/team-portal-showcase)
 
 The fastest way to get a staging environment running. Railway will:
 1. Clone the repository

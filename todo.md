@@ -4200,3 +4200,6 @@ Analysts and managers can register office locations and individual people (trave
 ## Health Alerting & Railway Deploy Button — April 2026
 - [x] Health check alerting: wire notifyOwner() on ok-to-error transitions with cooldown (15 tests, degradation + recovery + escalation alerts)
 - [x] Railway one-click deploy button in README with pre-configured railway.toml link + Docker Compose + health alerting docs
+
+## Railway Template Registration — April 2026
+- [x] Create railway.json + railway-template.json with auto-provisioned MySQL and 18 pre-filled env vars
