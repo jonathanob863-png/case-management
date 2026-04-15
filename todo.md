@@ -4147,3 +4147,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update GuardrailConfirmDialog to fetch user role threshold and skip low-risk confirmations
 - [x] Update backend checkGuardrail to accept user role and apply threshold
 - [x] Write vitest tests for role-based guardrail logic
+
+## Guardrail Enhancements (Apr 2026)
+- [x] Guardrail activity timeline: recent confirmed/blocked actions card in Guardrails tab
+- [x] Threshold change audit log: record who changed which role threshold, display in Role Thresholds tab
+- [x] Custom risk rules editor: admin-defined action patterns with regex tester in Guardrails tab
+- [x] Vitest tests for guardrail activity timeline
+- [x] Vitest tests for threshold change audit log
+- [x] Vitest tests for custom risk rules editor

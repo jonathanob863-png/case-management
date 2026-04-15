@@ -358,6 +358,35 @@ export async function ensureOpsHealthTables() {
   `);
 
   await rawExecute(`
+    CREATE TABLE IF NOT EXISTS threshold_change_audit (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      role VARCHAR(50) NOT NULL,
+      field_changed VARCHAR(64) NOT NULL,
+      old_value VARCHAR(64),
+      new_value VARCHAR(64) NOT NULL,
+      changed_by VARCHAR(255) NOT NULL,
+      changed_by_id VARCHAR(256),
+      changed_at BIGINT NOT NULL,
+      INDEX idx_role (role),
+      INDEX idx_changed_at (changed_at)
+    )
+  `);
+
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS custom_guardrail_rules (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      pattern VARCHAR(512) NOT NULL,
+      risk_level ENUM('low','medium','high','critical') NOT NULL DEFAULT 'medium',
+      reason TEXT NOT NULL,
+      enabled TINYINT(1) DEFAULT 1,
+      created_by VARCHAR(255),
+      created_at BIGINT NOT NULL,
+      updated_at BIGINT NOT NULL,
+      INDEX idx_enabled (enabled)
+    )
+  `);
+
+  await rawExecute(`
     CREATE TABLE IF NOT EXISTS canary_baselines (
       id INT AUTO_INCREMENT PRIMARY KEY,
       changeDescription TEXT NOT NULL,
@@ -493,6 +522,129 @@ export function evaluateGuardrail(actionDescription: string, roleThreshold?: { b
     reason: "Standard operation — no guardrail triggered",
   };
   return baseResult;
+}
+
+// ─── THRESHOLD CHANGE AUDIT ────────────────────────────────────────────────
+
+export async function logThresholdChange(opts: {
+  role: string;
+  fieldChanged: string;
+  oldValue: string | null;
+  newValue: string;
+  changedBy: string;
+  changedById: string;
+}) {
+  await rawExecute(
+    `INSERT INTO threshold_change_audit (role, field_changed, old_value, new_value, changed_by, changed_by_id, changed_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [opts.role, opts.fieldChanged, opts.oldValue, opts.newValue, opts.changedBy, opts.changedById, Date.now()]
+  );
+}
+
+export async function getThresholdAuditLog(role?: string, limit = 50): Promise<any[]> {
+  if (role) {
+    return rawQuery(
+      `SELECT * FROM threshold_change_audit WHERE role = ? ORDER BY changed_at DESC LIMIT ?`,
+      [role, limit]
+    ) as Promise<any[]>;
+  }
+  return rawQuery(
+    `SELECT * FROM threshold_change_audit ORDER BY changed_at DESC LIMIT ?`,
+    [limit]
+  ) as Promise<any[]>;
+}
+
+// ─── CUSTOM GUARDRAIL RULES ────────────────────────────────────────────────
+
+export async function getCustomRules(): Promise<any[]> {
+  return rawQuery(
+    `SELECT * FROM custom_guardrail_rules WHERE enabled = 1 ORDER BY created_at DESC`
+  ) as Promise<any[]>;
+}
+
+export async function getAllCustomRules(): Promise<any[]> {
+  return rawQuery(
+    `SELECT * FROM custom_guardrail_rules ORDER BY created_at DESC`
+  ) as Promise<any[]>;
+}
+
+export async function createCustomRule(opts: {
+  pattern: string;
+  riskLevel: string;
+  reason: string;
+  createdBy: string;
+}) {
+  const now = Date.now();
+  await rawExecute(
+    `INSERT INTO custom_guardrail_rules (pattern, risk_level, reason, enabled, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, 1, ?, ?, ?)`,
+    [opts.pattern, opts.riskLevel, opts.reason, opts.createdBy, now, now]
+  );
+}
+
+export async function updateCustomRule(id: number, opts: {
+  pattern?: string;
+  riskLevel?: string;
+  reason?: string;
+  enabled?: boolean;
+}) {
+  const sets: string[] = [];
+  const params: any[] = [];
+  if (opts.pattern !== undefined) { sets.push("pattern = ?"); params.push(opts.pattern); }
+  if (opts.riskLevel !== undefined) { sets.push("risk_level = ?"); params.push(opts.riskLevel); }
+  if (opts.reason !== undefined) { sets.push("reason = ?"); params.push(opts.reason); }
+  if (opts.enabled !== undefined) { sets.push("enabled = ?"); params.push(opts.enabled ? 1 : 0); }
+  sets.push("updated_at = ?");
+  params.push(Date.now());
+  params.push(id);
+  await rawExecute(
+    `UPDATE custom_guardrail_rules SET ${sets.join(", ")} WHERE id = ?`,
+    params
+  );
+}
+
+export async function deleteCustomRule(id: number) {
+  await rawExecute(`DELETE FROM custom_guardrail_rules WHERE id = ?`, [id]);
+}
+
+// Enhanced evaluateGuardrail that also checks custom rules
+export async function evaluateGuardrailWithCustomRules(actionDescription: string): Promise<GuardrailCheck> {
+  // First check built-in rules
+  for (const rule of HIGH_RISK_ACTIONS) {
+    if (rule.pattern.test(actionDescription)) {
+      return {
+        allowed: rule.risk !== "critical",
+        requiresConfirmation: true,
+        riskLevel: rule.risk,
+        reason: rule.reason,
+      };
+    }
+  }
+
+  // Then check custom rules
+  try {
+    const customRules = await getCustomRules();
+    for (const rule of customRules) {
+      try {
+        const regex = new RegExp(rule.pattern, "i");
+        if (regex.test(actionDescription)) {
+          return {
+            allowed: rule.risk_level !== "critical",
+            requiresConfirmation: true,
+            riskLevel: rule.risk_level,
+            reason: `[Custom] ${rule.reason}`,
+          };
+        }
+      } catch { /* invalid regex, skip */ }
+    }
+  } catch { /* table may not exist yet */ }
+
+  return {
+    allowed: true,
+    requiresConfirmation: false,
+    riskLevel: "low",
+    reason: "Standard operation — no guardrail triggered",
+  };
 }
 
 export async function logGuardrailEvent(event: {

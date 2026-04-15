@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import {
   Activity, Shield, AlertTriangle, TrendingUp, TrendingDown,
   Minus, Heart, Zap, FileText, Users, Radio, CheckCircle,
-  XCircle, Clock, RefreshCw, Play, UserCheck, RotateCcw, Save
+  XCircle, Clock, RefreshCw, Play, UserCheck, RotateCcw, Save,
+  Plus, Trash2, ToggleLeft, ToggleRight, Pencil, History, Code2, TestTube2
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -63,6 +64,17 @@ const CANARY_STATUS: Record<string, string> = {
   expired: "bg-muted/20 text-foreground",
 };
 
+function timeAgo(ts: number): string {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function OpsHealthDashboard() {
@@ -73,7 +85,7 @@ export default function OpsHealthDashboard() {
 
   const health = trpc.opsHealth.getCurrentHealth.useQuery(undefined, { refetchInterval: 60000 });
   const history = trpc.opsHealth.getHealthHistory.useQuery({ days: 30 });
-  const guardrailHistory = trpc.opsHealth.getGuardrailHistory.useQuery({ limit: 30 });
+  const guardrailHistory = trpc.opsHealth.getGuardrailHistory.useQuery({ limit: 50 });
   const canaries = trpc.opsHealth.listCanaries.useQuery({ status: "all", limit: 20 });
 
   const checkGuardrail = trpc.opsHealth.checkGuardrail.useQuery(
@@ -108,11 +120,12 @@ export default function OpsHealthDashboard() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="health"><Heart className="w-4 h-4 mr-1" /> Health Score</TabsTrigger>
           <TabsTrigger value="guardrails"><Shield className="w-4 h-4 mr-1" /> Safety Guardrails</TabsTrigger>
           <TabsTrigger value="canary"><Radio className="w-4 h-4 mr-1" /> Canary Monitor</TabsTrigger>
           <TabsTrigger value="thresholds"><UserCheck className="w-4 h-4 mr-1" /> Role Thresholds</TabsTrigger>
+          <TabsTrigger value="customrules"><Code2 className="w-4 h-4 mr-1" /> Custom Rules</TabsTrigger>
         </TabsList>
 
         {/* ─── HEALTH SCORE TAB ─────────────────────────────────────────── */}
@@ -170,7 +183,6 @@ export default function OpsHealthDashboard() {
                           </Badge>
                         </div>
                       </div>
-                      {/* Score Bar */}
                       <div className="h-3 bg-muted/30 rounded-full overflow-hidden">
                         <div className={`h-full rounded-full transition-all ${scoreBg(dim.score)}`} style={{ width: `${dim.score * 10}%` }} />
                       </div>
@@ -182,7 +194,7 @@ export default function OpsHealthDashboard() {
             </>
           )}
 
-          {/* History Sparkline (simplified as a table) */}
+          {/* History */}
           {history.data && (history.data as any[]).length > 0 && (
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-sm">Health History (Last 30 Days)</CardTitle></CardHeader>
@@ -231,7 +243,7 @@ export default function OpsHealthDashboard() {
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="text-xs text-muted-foreground">
-                Describe an action to check if it triggers a safety guardrail. High-risk actions require explicit confirmation.
+                Describe an action to check if it triggers a safety guardrail (includes built-in + custom rules).
               </p>
               <Input
                 placeholder="e.g., Delete all cases from last month, Bulk reassign 50 cases..."
@@ -249,39 +261,81 @@ export default function OpsHealthDashboard() {
                       {checkGuardrail.data.requiresConfirmation ? "Guardrail Triggered" : "No Guardrail"}
                     </span>
                     <Badge className={RISK_BADGE[checkGuardrail.data.riskLevel]}>{checkGuardrail.data.riskLevel}</Badge>
+                    {checkGuardrail.data.bypassed && (
+                      <Badge className="bg-emerald-500/20 text-emerald-300">Bypassed by role</Badge>
+                    )}
                   </div>
                   <p className="text-sm text-muted-foreground">{checkGuardrail.data.reason}</p>
-                  {!checkGuardrail.data.allowed && (
-                    <p className="text-xs text-red-400 mt-1">This action is blocked until explicitly confirmed by an admin.</p>
+                  {checkGuardrail.data.bypassReason && (
+                    <p className="text-xs text-emerald-400 mt-1">{checkGuardrail.data.bypassReason}</p>
                   )}
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Guardrail History */}
-          {guardrailHistory.data && (guardrailHistory.data as any[]).length > 0 && (
-            <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm">Guardrail Event History</CardTitle></CardHeader>
-              <CardContent>
-                <div className="space-y-2 max-h-80 overflow-y-auto">
-                  {(guardrailHistory.data as any[]).map((ev: any) => (
-                    <div key={ev.id} className="flex items-center justify-between p-2 rounded bg-muted/20 text-sm">
-                      <div className="flex items-center gap-2">
-                        <Badge className={RISK_BADGE[ev.riskLevel]}>{ev.riskLevel}</Badge>
-                        <span>{ev.actionType}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {ev.confirmed ? <CheckCircle className="w-3 h-3 text-green-400" /> : <XCircle className="w-3 h-3 text-red-400" />}
-                        <span className="text-xs text-muted-foreground">{ev.userName}</span>
-                        <span className="text-xs text-muted-foreground">{new Date(Number(ev.createdAt)).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-                  ))}
+          {/* ─── ACTIVITY TIMELINE ─────────────────────────────────────────── */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <History className="w-4 h-4 text-primary" />
+                Recent Activity Timeline
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {guardrailHistory.data && (guardrailHistory.data as any[]).length > 0 ? (
+                <div className="relative">
+                  {/* Timeline line */}
+                  <div className="absolute left-4 top-0 bottom-0 w-px bg-border/50" />
+                  <div className="space-y-0">
+                    {(guardrailHistory.data as any[]).map((ev: any, idx: number) => {
+                      const isConfirmed = ev.confirmed === 1 || ev.confirmed === true;
+                      return (
+                        <div key={ev.id} className="relative pl-10 py-3 group">
+                          {/* Timeline dot */}
+                          <div className={`absolute left-2.5 top-4 w-3 h-3 rounded-full border-2 border-background ${
+                            isConfirmed ? "bg-emerald-500" : "bg-red-500"
+                          }`} />
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Badge className={RISK_BADGE[ev.riskLevel] || RISK_BADGE.low} >{ev.riskLevel}</Badge>
+                                {isConfirmed
+                                  ? <Badge className="bg-emerald-500/15 text-emerald-400 text-[10px]"><CheckCircle className="w-3 h-3 mr-0.5" /> Confirmed</Badge>
+                                  : <Badge className="bg-red-500/15 text-red-400 text-[10px]"><XCircle className="w-3 h-3 mr-0.5" /> Blocked</Badge>
+                                }
+                                <span className="text-sm font-medium truncate">{ev.actionType}</span>
+                              </div>
+                              {ev.actionDescription && (
+                                <p className="text-xs text-muted-foreground mt-1 truncate">{ev.actionDescription}</p>
+                              )}
+                              {ev.blockedReason && !isConfirmed && (
+                                <p className="text-xs text-red-400/80 mt-0.5">Reason: {ev.blockedReason}</p>
+                              )}
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <UserCheck className="w-3 h-3" />
+                                <span>{ev.userName || "Unknown"}</span>
+                              </div>
+                              <div className="text-[10px] text-muted-foreground/70 mt-0.5">
+                                {timeAgo(Number(ev.createdAt))}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              ) : (
+                <div className="text-center py-8 text-muted-foreground text-sm">
+                  <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  No guardrail events recorded yet. Events appear when destructive actions are confirmed or blocked.
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* ─── CANARY MONITOR TAB ───────────────────────────────────────── */}
@@ -328,7 +382,6 @@ export default function OpsHealthDashboard() {
             </CardContent>
           </Card>
 
-          {/* Active Canaries */}
           {canaries.data && (canaries.data as any[]).length > 0 && (
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-sm">Canary Baselines</CardTitle></CardHeader>
@@ -344,9 +397,7 @@ export default function OpsHealthDashboard() {
                             <Badge className={CANARY_STATUS[c.status] || "bg-muted/20 text-foreground"}>{c.status}</Badge>
                             <span className="text-sm font-medium">{c.changeDescription}</span>
                           </div>
-                          <span className="text-xs text-muted-foreground">
-                            {c.checkCount}/{c.maxChecks} checks
-                          </span>
+                          <span className="text-xs text-muted-foreground">{c.checkCount}/{c.maxChecks} checks</span>
                         </div>
                         <div className="flex items-center gap-4 text-xs text-muted-foreground">
                           {baseline && <span>Baseline: <span className="text-foreground font-medium">{baseline.composite}</span></span>}
@@ -377,6 +428,11 @@ export default function OpsHealthDashboard() {
         <TabsContent value="thresholds" className="space-y-6">
           <RoleThresholdsPanel />
         </TabsContent>
+
+        {/* ─── CUSTOM RULES TAB ───────────────────────────────────────── */}
+        <TabsContent value="customrules" className="space-y-6">
+          <CustomRulesPanel />
+        </TabsContent>
       </Tabs>
     </div>
     </PageLoadingState>
@@ -384,7 +440,7 @@ export default function OpsHealthDashboard() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   Role Thresholds Panel — admin-only per-role guardrail configuration
+   Role Thresholds Panel — with audit log history
    ═══════════════════════════════════════════════════════════════════════ */
 
 const ROLE_META: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
@@ -408,10 +464,12 @@ function RoleThresholdsPanel() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const { data: thresholds, isLoading, refetch } = trpc.opsHealth.listThresholds.useQuery(undefined, { enabled: isAdmin });
-  const updateMut = trpc.opsHealth.updateThreshold.useMutation({ onSuccess: () => { refetch(); toast.success("Threshold updated"); } });
-  const resetMut = trpc.opsHealth.resetThreshold.useMutation({ onSuccess: () => { refetch(); toast.success("Reset to default"); } });
+  const updateMut = trpc.opsHealth.updateThreshold.useMutation({ onSuccess: () => { refetch(); auditLog.refetch(); toast.success("Threshold updated"); } });
+  const resetMut = trpc.opsHealth.resetThreshold.useMutation({ onSuccess: () => { refetch(); auditLog.refetch(); toast.success("Reset to default"); } });
+  const auditLog = trpc.opsHealth.getThresholdAuditLog.useQuery({ limit: 50 }, { enabled: isAdmin });
 
   const [edits, setEdits] = useState<Record<string, { bypassBelow: string; requireTypedConfirm: string }>>({});
+  const [showAuditFor, setShowAuditFor] = useState<string | null>(null);
 
   if (!isAdmin) {
     return (
@@ -424,11 +482,13 @@ function RoleThresholdsPanel() {
     );
   }
 
-  if (isLoading) {
-    return <div className="text-center py-12 text-muted-foreground">Loading thresholds...</div>;
-  }
+  if (isLoading) return <div className="text-center py-12 text-muted-foreground">Loading thresholds...</div>;
 
   const roles = ["admin", "manager", "analyst", "user", "requester"];
+
+  // Filter audit log for a specific role
+  const roleAuditEntries = (role: string) =>
+    (auditLog.data as any[] || []).filter((e: any) => e.role === role);
 
   return (
     <div className="space-y-4">
@@ -441,16 +501,14 @@ function RoleThresholdsPanel() {
         </div>
       </div>
 
-      {/* Explanation card */}
       <Card className="border-dashed">
         <CardContent className="py-4 text-sm text-muted-foreground space-y-1">
-          <p><strong className="text-foreground">Bypass Below</strong> — Actions below this risk level are auto-approved (no dialog shown).</p>
+          <p><strong className="text-foreground">Bypass Below</strong> — Actions below this risk level are auto-approved for the role.</p>
           <p><strong className="text-foreground">Require Typed Confirm</strong> — Actions at or above this risk level require typing "CONFIRM".</p>
           <p className="text-xs mt-2 opacity-70">Example: Admin with bypass=high, typed=critical → low/medium auto-approved, high shows dialog, critical requires typing CONFIRM.</p>
         </CardContent>
       </Card>
 
-      {/* Role cards */}
       {roles.map((role) => {
         const meta = ROLE_META[role];
         const saved = thresholds?.[role];
@@ -458,6 +516,8 @@ function RoleThresholdsPanel() {
         const currentBypass = edit?.bypassBelow ?? saved?.bypassBelow ?? "low";
         const currentTyped = edit?.requireTypedConfirm ?? saved?.requireTypedConfirm ?? "critical";
         const hasUnsaved = edit && (edit.bypassBelow !== saved?.bypassBelow || edit.requireTypedConfirm !== saved?.requireTypedConfirm);
+        const auditEntries = roleAuditEntries(role);
+        const isExpanded = showAuditFor === role;
 
         return (
           <Card key={role}>
@@ -466,26 +526,27 @@ function RoleThresholdsPanel() {
                 <div className="flex items-center gap-2">
                   <span className={meta.color}>{meta.icon}</span>
                   <CardTitle className="text-base">{meta.label}</CardTitle>
-                  {saved?.isDefault && (
-                    <Badge variant="outline" className="text-xs">Default</Badge>
-                  )}
-                  {!saved?.isDefault && saved?.updatedBy && (
-                    <Badge variant="secondary" className="text-xs">Custom — by {saved.updatedBy}</Badge>
-                  )}
-                  {hasUnsaved && (
-                    <Badge className="bg-amber-500/20 text-amber-400 text-xs">Unsaved</Badge>
-                  )}
+                  {saved?.isDefault && <Badge variant="outline" className="text-xs">Default</Badge>}
+                  {!saved?.isDefault && saved?.updatedBy && <Badge variant="secondary" className="text-xs">Custom — by {saved.updatedBy}</Badge>}
+                  {hasUnsaved && <Badge className="bg-amber-500/20 text-amber-400 text-xs">Unsaved</Badge>}
                 </div>
                 <div className="flex items-center gap-2">
+                  {auditEntries.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-xs"
+                      onClick={() => setShowAuditFor(isExpanded ? null : role)}
+                    >
+                      <History className="w-3 h-3 mr-1" />
+                      {auditEntries.length} change{auditEntries.length !== 1 ? "s" : ""}
+                    </Button>
+                  )}
                   {hasUnsaved && (
                     <Button
                       size="sm"
                       onClick={() => {
-                        updateMut.mutate({
-                          role: role as any,
-                          bypassBelow: currentBypass as any,
-                          requireTypedConfirm: currentTyped as any,
-                        });
+                        updateMut.mutate({ role: role as any, bypassBelow: currentBypass as any, requireTypedConfirm: currentTyped as any });
                         setEdits((prev) => { const next = { ...prev }; delete next[role]; return next; });
                       }}
                       disabled={updateMut.isPending}
@@ -521,9 +582,7 @@ function RoleThresholdsPanel() {
                       [role]: { bypassBelow: v, requireTypedConfirm: edit?.requireTypedConfirm ?? saved?.requireTypedConfirm ?? "critical" },
                     }))}
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {RISK_LEVELS.map((rl) => (
                         <SelectItem key={rl} value={rl}>
@@ -542,9 +601,7 @@ function RoleThresholdsPanel() {
                       [role]: { bypassBelow: edit?.bypassBelow ?? saved?.bypassBelow ?? "low", requireTypedConfirm: v },
                     }))}
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {RISK_LEVELS.map((rl) => (
                         <SelectItem key={rl} value={rl}>
@@ -565,26 +622,42 @@ function RoleThresholdsPanel() {
                   let status = "confirm";
                   if (idx < bypassIdx) status = "bypass";
                   if (idx >= typedIdx) status = "typed";
-
                   return (
                     <div key={rl} className="flex-1 text-center">
-                      <div
-                        className={`h-2 rounded-full ${
-                          status === "bypass" ? "bg-emerald-500" :
-                          status === "typed" ? "bg-red-500" :
-                          "bg-amber-500"
-                        }`}
-                      />
-                      <span className="text-[10px] text-muted-foreground mt-0.5 block">
-                        {rl.charAt(0).toUpperCase() + rl.slice(1)}
-                      </span>
-                      <span className="text-[9px] opacity-50">
-                        {status === "bypass" ? "Auto" : status === "typed" ? "Type" : "Click"}
-                      </span>
+                      <div className={`h-2 rounded-full ${status === "bypass" ? "bg-emerald-500" : status === "typed" ? "bg-red-500" : "bg-amber-500"}`} />
+                      <span className="text-[10px] text-muted-foreground mt-0.5 block">{rl.charAt(0).toUpperCase() + rl.slice(1)}</span>
+                      <span className="text-[9px] opacity-50">{status === "bypass" ? "Auto" : status === "typed" ? "Type" : "Click"}</span>
                     </div>
                   );
                 })}
               </div>
+
+              {/* ─── Audit Log for this role ─────────────────────────────── */}
+              {isExpanded && auditEntries.length > 0 && (
+                <div className="mt-4 border-t border-border/30 pt-3">
+                  <h4 className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
+                    <History className="w-3 h-3" /> Change History
+                  </h4>
+                  <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                    {auditEntries.map((entry: any) => (
+                      <div key={entry.id} className="flex items-center justify-between text-xs p-1.5 rounded bg-muted/10">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-[10px] px-1.5">{entry.field_changed}</Badge>
+                          <span className="text-muted-foreground">
+                            <span className={RISK_COLORS[entry.old_value] || ""}>{entry.old_value}</span>
+                            {" → "}
+                            <span className={RISK_COLORS[entry.new_value] || ""}>{entry.new_value}</span>
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-muted-foreground/70">
+                          <span>{entry.changed_by}</span>
+                          <span>{timeAgo(Number(entry.changed_at))}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         );
@@ -596,6 +669,272 @@ function RoleThresholdsPanel() {
         <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-full bg-amber-500 inline-block" /> Click to confirm</span>
         <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-full bg-red-500 inline-block" /> Type CONFIRM</span>
       </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Custom Rules Panel — admin-defined guardrail patterns with regex tester
+   ═══════════════════════════════════════════════════════════════════════ */
+
+function CustomRulesPanel() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const { data: rules, isLoading, refetch } = trpc.opsHealth.listCustomRules.useQuery(undefined, { enabled: isAdmin });
+  const createMut = trpc.opsHealth.createCustomRule.useMutation({ onSuccess: () => { refetch(); toast.success("Rule created"); setNewPattern(""); setNewReason(""); } });
+  const updateMut = trpc.opsHealth.updateCustomRule.useMutation({ onSuccess: () => { refetch(); toast.success("Rule updated"); setEditingId(null); } });
+  const deleteMut = trpc.opsHealth.deleteCustomRule.useMutation({ onSuccess: () => { refetch(); toast.success("Rule deleted"); } });
+
+  const [newPattern, setNewPattern] = useState("");
+  const [newRiskLevel, setNewRiskLevel] = useState<string>("medium");
+  const [newReason, setNewReason] = useState("");
+  const [testAction, setTestAction] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editPattern, setEditPattern] = useState("");
+  const [editRiskLevel, setEditRiskLevel] = useState("");
+  const [editReason, setEditReason] = useState("");
+
+  // Live regex tester
+  const testResult = trpc.opsHealth.testCustomRulePattern.useQuery(
+    { pattern: newPattern, testAction },
+    { enabled: newPattern.length > 1 && testAction.length > 2 }
+  );
+
+  if (!isAdmin) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center text-muted-foreground">
+          <Code2 className="w-12 h-12 mx-auto mb-3 opacity-30" />
+          <p>Custom guardrail rules are admin-only.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-semibold">Custom Guardrail Rules</h3>
+        <p className="text-sm text-muted-foreground mt-1">
+          Define custom regex patterns to trigger guardrails on specific action descriptions beyond the 7 built-in rules.
+        </p>
+      </div>
+
+      {/* ─── Create New Rule ─────────────────────────────────────────── */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Plus className="w-4 h-4 text-primary" />
+            Create New Rule
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Regex Pattern (case-insensitive)</label>
+              <Input
+                placeholder="e.g., revoke.*access|suspend.*account"
+                value={newPattern}
+                onChange={e => setNewPattern(e.target.value)}
+                className="font-mono text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Risk Level</label>
+              <Select value={newRiskLevel} onValueChange={setNewRiskLevel}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {RISK_LEVELS.map(rl => (
+                    <SelectItem key={rl} value={rl}>
+                      <span className={RISK_COLORS[rl]}>{rl.charAt(0).toUpperCase() + rl.slice(1)}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Reason / Description</label>
+              <Input
+                placeholder="Why this action is risky..."
+                value={newReason}
+                onChange={e => setNewReason(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Regex Tester */}
+          <div className="p-3 rounded border border-dashed border-border/50 bg-muted/10 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <TestTube2 className="w-3 h-3" /> Live Regex Tester
+            </div>
+            <Input
+              placeholder="Type a sample action description to test against your pattern..."
+              value={testAction}
+              onChange={e => setTestAction(e.target.value)}
+              className="text-sm"
+            />
+            {testResult.data && newPattern.length > 1 && testAction.length > 2 && (
+              <div className={`flex items-center gap-2 text-xs ${
+                !testResult.data.valid ? "text-red-400" :
+                testResult.data.matches ? "text-emerald-400" : "text-muted-foreground"
+              }`}>
+                {!testResult.data.valid ? (
+                  <><XCircle className="w-3 h-3" /> Invalid regex: {testResult.data.error}</>
+                ) : testResult.data.matches ? (
+                  <><CheckCircle className="w-3 h-3" /> Pattern matches this action</>
+                ) : (
+                  <><Minus className="w-3 h-3" /> No match</>
+                )}
+              </div>
+            )}
+          </div>
+
+          <Button
+            size="sm"
+            disabled={!newPattern.trim() || !newReason.trim() || createMut.isPending}
+            onClick={() => createMut.mutate({ pattern: newPattern, riskLevel: newRiskLevel as any, reason: newReason })}
+          >
+            <Plus className="w-4 h-4 mr-1" />
+            {createMut.isPending ? "Creating..." : "Create Rule"}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* ─── Existing Rules ──────────────────────────────────────────── */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Code2 className="w-4 h-4 text-primary" />
+            Active Rules ({(rules as any[] || []).length})
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="text-center py-8 text-muted-foreground text-sm">Loading rules...</div>
+          ) : (rules as any[] || []).length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground text-sm">
+              <Code2 className="w-8 h-8 mx-auto mb-2 opacity-30" />
+              No custom rules yet. The 7 built-in rules are always active.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {(rules as any[]).map((rule: any) => {
+                const isEditing = editingId === rule.id;
+                return (
+                  <div key={rule.id} className={`p-3 rounded border ${rule.enabled ? "border-border/30 bg-muted/10" : "border-border/20 bg-muted/5 opacity-60"}`}>
+                    {isEditing ? (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-3 gap-2">
+                          <Input
+                            value={editPattern}
+                            onChange={e => setEditPattern(e.target.value)}
+                            className="font-mono text-xs"
+                            placeholder="Regex pattern"
+                          />
+                          <Select value={editRiskLevel} onValueChange={setEditRiskLevel}>
+                            <SelectTrigger className="text-xs"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {RISK_LEVELS.map(rl => (
+                                <SelectItem key={rl} value={rl}>
+                                  <span className={RISK_COLORS[rl]}>{rl.charAt(0).toUpperCase() + rl.slice(1)}</span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Input
+                            value={editReason}
+                            onChange={e => setEditReason(e.target.value)}
+                            className="text-xs"
+                            placeholder="Reason"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button size="sm" onClick={() => updateMut.mutate({ id: rule.id, pattern: editPattern, riskLevel: editRiskLevel as any, reason: editReason })} disabled={updateMut.isPending}>
+                            <Save className="w-3 h-3 mr-1" /> Save
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>Cancel</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Badge className={RISK_BADGE[rule.risk_level]}>{rule.risk_level}</Badge>
+                            <code className="text-xs font-mono bg-muted/30 px-1.5 py-0.5 rounded">{rule.pattern}</code>
+                            {!rule.enabled && <Badge variant="outline" className="text-[10px]">Disabled</Badge>}
+                          </div>
+                          <p className="text-xs text-muted-foreground">{rule.reason}</p>
+                          <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+                            Created by {rule.created_by} · {timeAgo(Number(rule.created_at))}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 w-7 p-0"
+                            onClick={() => updateMut.mutate({ id: rule.id, enabled: !rule.enabled })}
+                            title={rule.enabled ? "Disable" : "Enable"}
+                          >
+                            {rule.enabled ? <ToggleRight className="w-4 h-4 text-emerald-400" /> : <ToggleLeft className="w-4 h-4 text-muted-foreground" />}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 w-7 p-0"
+                            onClick={() => {
+                              setEditingId(rule.id);
+                              setEditPattern(rule.pattern);
+                              setEditRiskLevel(rule.risk_level);
+                              setEditReason(rule.reason);
+                            }}
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 w-7 p-0 text-red-400 hover:text-red-300"
+                            onClick={() => { if (confirm("Delete this custom rule?")) deleteMut.mutate({ id: rule.id }); }}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Built-in rules reference */}
+      <Card className="border-dashed">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground">Built-in Rules (always active, not editable)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-1.5 text-xs">
+            {[
+              { pattern: "delete.*case", risk: "critical", reason: "Deleting cases is irreversible" },
+              { pattern: "purge|wipe|truncate", risk: "critical", reason: "Bulk data deletion" },
+              { pattern: "bulk.*reassign", risk: "high", reason: "Affects multiple analysts" },
+              { pattern: "disable.*feed|disable.*monitor", risk: "high", reason: "Creates intelligence gaps" },
+              { pattern: "export.*all|download.*all", risk: "medium", reason: "May contain sensitive data" },
+              { pattern: "change.*role|promote.*admin", risk: "high", reason: "Affects access controls" },
+              { pattern: "reset.*password", risk: "medium", reason: "Affects user access" },
+            ].map((r, i) => (
+              <div key={i} className="flex items-center gap-2 p-1.5 rounded bg-muted/5">
+                <Badge className={`${RISK_BADGE[r.risk]} text-[10px]`}>{r.risk}</Badge>
+                <code className="font-mono text-[10px] opacity-70">{r.pattern}</code>
+                <span className="text-muted-foreground/70">{r.reason}</span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -14,12 +14,19 @@ import {
   computeHealthScore,
   saveHealthSnapshot,
   evaluateGuardrail,
+  evaluateGuardrailWithCustomRules,
   logGuardrailEvent,
   createCanaryBaseline,
   checkCanaryStatus,
   getThresholdForRole,
   applyRoleThreshold,
   DEFAULT_ROLE_THRESHOLDS,
+  logThresholdChange,
+  getThresholdAuditLog,
+  getAllCustomRules,
+  createCustomRule,
+  updateCustomRule,
+  deleteCustomRule,
 } from "../services/opsHealth";
 import { TRPCError } from "@trpc/server";
 
@@ -52,11 +59,11 @@ export const opsHealthRouter = router({
 
   // ─── Safety Guardrails ──────────────────────────────────────────────────────
 
-  // Check if an action triggers a guardrail (role-aware)
+  // Check if an action triggers a guardrail (role-aware, includes custom rules)
   checkGuardrail: protectedProcedure
     .input(z.object({ actionDescription: z.string() }))
     .query(async ({ input, ctx }) => {
-      const baseCheck = evaluateGuardrail(input.actionDescription);
+      const baseCheck = await evaluateGuardrailWithCustomRules(input.actionDescription);
       const role = ctx.user.role ?? "user";
       const threshold = await getThresholdForRole(role);
       const result = applyRoleThreshold(baseCheck, threshold);
@@ -134,6 +141,14 @@ export const opsHealthRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      // Log the change
+      const oldThreshold = await getThresholdForRole(input.role);
+      if (oldThreshold.bypassBelow !== input.bypassBelow) {
+        await logThresholdChange({ role: input.role, fieldChanged: "bypassBelow", oldValue: oldThreshold.bypassBelow, newValue: input.bypassBelow, changedBy: ctx.user.name ?? ctx.user.openId, changedById: ctx.user.openId });
+      }
+      if (oldThreshold.requireTypedConfirm !== input.requireTypedConfirm) {
+        await logThresholdChange({ role: input.role, fieldChanged: "requireTypedConfirm", oldValue: oldThreshold.requireTypedConfirm, newValue: input.requireTypedConfirm, changedBy: ctx.user.name ?? ctx.user.openId, changedById: ctx.user.openId });
+      }
       const now = Date.now();
       const configJson = JSON.stringify({ bypassBelow: input.bypassBelow, requireTypedConfirm: input.requireTypedConfirm });
       const existing = await rawQuery(`SELECT id FROM guardrail_role_thresholds WHERE role = ?`, [input.role]) as any[];
@@ -156,6 +171,11 @@ export const opsHealthRouter = router({
     .input(z.object({ role: z.enum(["admin", "manager", "analyst", "user", "requester"]) }))
     .mutation(async ({ input, ctx }) => {
       if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      // Log the reset
+      const oldThreshold = await getThresholdForRole(input.role);
+      const def = DEFAULT_ROLE_THRESHOLDS[input.role] || DEFAULT_ROLE_THRESHOLDS.user;
+      await logThresholdChange({ role: input.role, fieldChanged: "bypassBelow", oldValue: oldThreshold.bypassBelow, newValue: def.bypassBelow, changedBy: ctx.user.name ?? ctx.user.openId, changedById: ctx.user.openId });
+      await logThresholdChange({ role: input.role, fieldChanged: "requireTypedConfirm", oldValue: oldThreshold.requireTypedConfirm, newValue: def.requireTypedConfirm, changedBy: ctx.user.name ?? ctx.user.openId, changedById: ctx.user.openId });
       await rawExecute(`DELETE FROM guardrail_role_thresholds WHERE role = ?`, [input.role]);
       return { success: true };
     }),
@@ -166,6 +186,78 @@ export const opsHealthRouter = router({
     const threshold = await getThresholdForRole(role);
     return { role, ...threshold };
   }),
+
+  // ─── Threshold Change Audit Log ──────────────────────────────────────────
+
+  // Get threshold change history (admin only)
+  getThresholdAuditLog: protectedProcedure
+    .input(z.object({ role: z.string().optional(), limit: z.number().default(50) }))
+    .query(async ({ input, ctx }) => {
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      return getThresholdAuditLog(input.role, input.limit);
+    }),
+
+  // ─── Custom Guardrail Rules ──────────────────────────────────────────────
+
+  // List all custom rules (admin only)
+  listCustomRules: protectedProcedure.query(async ({ ctx }) => {
+    if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+    return getAllCustomRules();
+  }),
+
+  // Create a custom rule (admin only)
+  createCustomRule: protectedProcedure
+    .input(z.object({
+      pattern: z.string().min(2),
+      riskLevel: z.enum(["low", "medium", "high", "critical"]),
+      reason: z.string().min(5),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      // Validate regex
+      try { new RegExp(input.pattern, "i"); } catch { throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid regex pattern" }); }
+      await createCustomRule({ ...input, createdBy: ctx.user.name ?? ctx.user.openId });
+      return { success: true };
+    }),
+
+  // Update a custom rule (admin only)
+  updateCustomRule: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      pattern: z.string().min(2).optional(),
+      riskLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
+      reason: z.string().min(5).optional(),
+      enabled: z.boolean().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      if (input.pattern) { try { new RegExp(input.pattern, "i"); } catch { throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid regex pattern" }); } }
+      const { id, ...opts } = input;
+      await updateCustomRule(id, opts);
+      return { success: true };
+    }),
+
+  // Delete a custom rule (admin only)
+  deleteCustomRule: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      await deleteCustomRule(input.id);
+      return { success: true };
+    }),
+
+  // Test a regex pattern against a sample action (no DB write)
+  testCustomRulePattern: protectedProcedure
+    .input(z.object({ pattern: z.string(), testAction: z.string() }))
+    .query(({ input }) => {
+      try {
+        const regex = new RegExp(input.pattern, "i");
+        const matches = regex.test(input.testAction);
+        return { valid: true, matches, error: null };
+      } catch (e: any) {
+        return { valid: false, matches: false, error: e.message };
+      }
+    }),
 
   // ─── Canary Monitoring ──────────────────────────────────────────────────────
 
