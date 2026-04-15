@@ -44,11 +44,11 @@ const WORKSPACES = [
   {
     icon: Radar,
     title: "RAZOR Intelligence",
-    description: "Continuous open-source monitoring with AI-powered classification. Entries are triaged by severity, matched against watchlists, and escalated to Slack or Teams in real time. Saved searches run on cadence — hourly, daily, or weekly.",
+    description: "Continuous open-source monitoring with AI-powered classification. Entries are triaged by severity, matched against watchlists, and auto-escalated via configurable rules. Geospatial alert zones trigger when live events fall inside drawn boundaries. 3D MonitorCore visualises global threats in real time.",
     color: "#ef4444",
     screenshot: SCREENSHOTS.razor,
-    features: ["Sentinel AI Classification", "Saved Search Cadence", "Watchlist Auto-Match", "Shift Briefs", "Slack/Teams Escalation", "Search History"],
-    workflow: ["Configure keyword monitors", "AI classifies and triages", "Analyst reviews and escalates", "Generate shift brief for handover"],
+    features: ["Sentinel AI Classification", "Auto-Escalation Rules", "Geospatial Alert Zones", "3D MonitorCore Globe", "Watchlist Auto-Match", "AI Shift Briefs"],
+    workflow: ["Configure keyword monitors & alert zones", "AI classifies, triages, and auto-escalates", "Analyst reviews on geo map or feed", "Generate AI shift brief for handover"],
   },
   {
     icon: FileSearch,
@@ -80,11 +80,11 @@ const WORKSPACES = [
   {
     icon: Scale,
     title: "Compliance & Governance",
-    description: "Unified compliance across GDPR, ISO 27001, AI governance, and management control attestation. AI Red Teaming tests your own models for prompt injection, bias, and data leakage. Every action is logged, every decision is auditable.",
+    description: "Seven audit frameworks in one workspace — GDPR, ISO 27001, NIST CSF 2.0, SOC 2, SOX, ITIL 4, and AI governance. DPIA workflows with multi-stage approval, automated retention scheduling, AI Red Teaming, and an AI Discipline framework that enforces reasoning discipline across every model call. Every action is logged, every decision is auditable.",
     color: "#06b6d4",
     screenshot: SCREENSHOTS.compliance,
-    features: ["GDPR Case Gating", "ISO 27001 Audit", "AI Red Teaming", "MCA/RCSA Attestation", "Data Retention Rules", "Periodic Reviews"],
-    workflow: ["Assess compliance posture", "Run MCA/RCSA attestation", "Red Team AI models", "Track findings to closure"],
+    features: ["7 Audit Frameworks", "DPIA Approval Workflow", "AI Red Teaming", "AI Discipline Framework", "MCA/RCSA Attestation", "Automated Retention"],
+    workflow: ["Assess posture across 7 frameworks", "Run DPIA with multi-stage approval", "Red Team & discipline-audit AI models", "Track findings to closure"],
   },
   {
     icon: Layers,
@@ -98,20 +98,20 @@ const WORKSPACES = [
   {
     icon: BarChart2,
     title: "Operations & Team",
-    description: "Complete operational visibility — workload distribution, hours tracking, PTO management, scorecard analytics, and AI-powered weekly recaps. Built for managers who need to see the full picture without asking for it.",
+    description: "Complete operational visibility — workload distribution, hours tracking, PTO management, scorecard analytics, and AI-powered weekly recaps. An Operations Health Dashboard scores platform health across five dimensions with safety guardrails for destructive actions and canary monitoring for post-change regression detection.",
     color: "#3b82f6",
     screenshot: SCREENSHOTS.operations,
-    features: ["Workload Distribution", "Hours & PTO Tracking", "Scorecard Analytics", "AI Weekly Recap", "Analyst Scheduling", "Coverage Reports"],
-    workflow: ["Assign and track tasks", "Monitor workload balance", "Generate AI weekly recap", "Review scorecard performance"],
+    features: ["Ops Health Dashboard", "Safety Guardrails", "Canary Monitoring", "Scorecard Analytics", "AI Weekly Recap", "Hours & PTO Tracking"],
+    workflow: ["Monitor ops health score", "Set guardrails for risky actions", "Deploy canary baselines", "Review scorecard performance"],
   },
   {
     icon: BookOpen,
     title: "Knowledge Base",
-    description: "Structured onboarding, training modules with quizzes and certifications, a comprehensive SOP library, and an AI-powered assistant that answers questions about any procedure. Every module has a corresponding SOP — all downloadable.",
+    description: "A 13-week automated onboarding curriculum, role-based learning tracks, and 23+ training modules with quizzes and downloadable certificates. Automated training plans assign the right modules to the right people based on role and skill gaps. An AI-powered SOP Bot answers questions across 122 procedures instantly.",
     color: "#ec4899",
     screenshot: SCREENSHOTS.knowledge,
-    features: ["AI SOP Assistant", "Training & Quizzes", "Certifications", "Onboarding Curriculum", "Platform Documentation", "Video Library"],
-    workflow: ["Onboard new analysts", "Complete training modules", "Pass quizzes for certification", "Reference SOPs on demand"],
+    features: ["Automated Training Plans", "13-Week Onboarding", "Learning Tracks", "Quizzes & Certificates", "AI SOP Bot", "Team Leaderboard"],
+    workflow: ["Auto-assign training by role", "Progress through learning tracks", "Pass quizzes for certification", "Track completion on leaderboard"],
   },
   {
     icon: Settings,
@@ -126,13 +126,13 @@ const WORKSPACES = [
 /* ─── Platform-Wide Capabilities ───────────────────────────────────────────── */
 const CAPABILITIES = [
   { icon: Bot,          title: "AI Assistant",              desc: "Available on every page. Ask about procedures, navigate the platform, draft reports, or flag issues — all from a single conversational interface." },
-  { icon: Brain,        title: "AI Writing Engine",         desc: "Draft, improve, and summarise report sections inline. Built into every template and case workflow. Grammar, spelling, and tone — handled." },
-  { icon: ScanSearch,   title: "OSINT Auto-Enrichment",    desc: "Investigation playbooks automatically query relevant APIs at each step — domain intelligence, threat feeds, corporate registries, and more." },
+  { icon: Brain,        title: "AI Discipline Engine",      desc: "Every AI call follows four enforced principles — think before acting, precision first, surgical scope, goal-driven execution. Reasoning traces are logged and auditable." },
+  { icon: Target,       title: "Auto-Escalation Rules",     desc: "Configurable rules auto-escalate OSINT entries based on severity, confidence, category, region, and keywords — with instant notifications and owner alerts." },
   { icon: Crosshair,    title: "AI Red Teaming",            desc: "Adversarial scenarios test AI models for prompt injection, data exfiltration, jailbreak, PII leakage, bias, and hallucination — before they reach production." },
-  { icon: Workflow,      title: "Detection Engine",          desc: "Configurable rules flag suspicious patterns across financial transactions, AML triggers, and fraud indicators — automatically routing alerts to the right team." },
-  { icon: Lock,         title: "Auto-Archive & Retention",  desc: "When cases close, reports archive automatically. GDPR retention rules flag deletion dates. Full compliance audit trail from first action to final disposition." },
-  { icon: Building2,    title: "Multi-Tenant Architecture", desc: "Every table is tenant-isolated. Manage multiple client deployments with per-tenant configuration, AI limits, and workspace access controls." },
-  { icon: Globe,        title: "Global Operations",         desc: "Multi-region support with localised public holidays, country risk intelligence, and geo-aware scheduling across EMEA, APAC, AMER, and LATAM." },
+  { icon: Activity,     title: "Ops Health & Guardrails",   desc: "Composite health score across five dimensions. Safety guardrails gate destructive actions by risk level. Canary monitoring detects post-change regressions automatically." },
+  { icon: BookOpen,     title: "Automated Training Plans",  desc: "Role-based training auto-assigned on onboarding. 13-week curriculum, learning tracks, quizzes, downloadable certificates, and a team leaderboard — all SOP-backed." },
+  { icon: Lock,         title: "7 Compliance Frameworks",   desc: "GDPR, ISO 27001, NIST CSF 2.0, SOC 2, SOX, ITIL 4, and AI governance — with DPIA approval workflows, automated retention, and MCA/RCSA attestation." },
+  { icon: Globe,        title: "Global Operations",         desc: "Multi-region support with localised public holidays, country risk intelligence, geospatial alert zones, and geo-aware scheduling across EMEA, APAC, AMER, and LATAM." },
 ];
 
 /* ─── Stats — outcome-focused, not number-heavy ───────────────────────────── */
@@ -498,10 +498,10 @@ export default function Landing() {
                 Collect
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
-                RAZOR monitors open-source feeds continuously. Sentinel AI classifies every entry by severity and category. Watchlists auto-flag persons of interest. Detection engine rules surface suspicious patterns before they become incidents.
+                RAZOR monitors open-source feeds continuously. Sentinel AI classifies every entry by severity and category. Auto-escalation rules trigger on configurable criteria. Geospatial alert zones fire when live events cross drawn boundaries.
               </p>
               <div className="space-y-2">
-                {["OSINT Feed Ingestion", "AI Threat Classification", "Watchlist & Detection Rules", "Saved Search Cadence"].map(item => (
+                {["AI Threat Classification", "Auto-Escalation Rules", "Geospatial Alert Zones", "3D MonitorCore Globe"].map(item => (
                   <div key={item} className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "#ef4444" }} />
                     <span className="text-xs" style={{ color: "#475569" }}>{item}</span>
@@ -540,10 +540,10 @@ export default function Landing() {
                 Govern
               </h3>
               <p className="text-sm leading-relaxed mb-6" style={{ color: "#64748b" }}>
-                GDPR case gating restricts sensitive work to approved analysts. ISO 27001 audits track findings to closure. AI Red Teaming validates model safety. MCA/RCSA attestation ensures management controls are tested and documented.
+                Seven audit frameworks — GDPR, ISO 27001, NIST CSF 2.0, SOC 2, SOX, ITIL 4, and AI governance. DPIA workflows with multi-stage approval. AI Discipline engine enforces reasoning principles across every model call. Automated retention and MCA/RCSA attestation.
               </p>
               <div className="space-y-2">
-                {["GDPR Case Gating & Retention", "ISO 27001 Audit Trail", "AI Red Teaming", "MCA/RCSA Attestation"].map(item => (
+                {["7 Compliance Frameworks", "DPIA Approval Workflow", "AI Discipline Engine", "Automated Retention"].map(item => (
                   <div key={item} className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "#10b981" }} />
                     <span className="text-xs" style={{ color: "#475569" }}>{item}</span>

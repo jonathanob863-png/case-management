@@ -4121,3 +4121,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire disciplinedLLM() into report generators (IR, DDRS, ORP, RA, FinCrime, Crypto)
 - [x] Add Ops Health composite score widget to Hub dashboard
 - [x] Add automated canary check cron job (every 2 hours for active canaries)
+
+## Website Review & Description Improvements (Apr 2026)
+- [x] Review all major pages for functionality after recent updates
+- [x] Improve landing page copy to better highlight automated training plans
+- [x] Improve landing page copy to better highlight compliance features (ISO audit, DPIA, retention)
+- [x] Improve Hub workspace card descriptions to reflect latest capabilities
+- [x] Ensure AI Discipline, Ops Health, auto-escalation, geo alert zones are mentioned in descriptions
+- [x] Highlight automated workflows (canary monitoring, SLA alerts, weekly recaps, cron jobs)

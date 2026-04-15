@@ -68,8 +68,8 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <Zap size={18} />,
     color: "#ef4444",
     screenshot: SCREENSHOTS.razor,
-    headline: "Real-Time OSINT Monitoring & AI-Powered Threat Classification",
-    description: "RAZOR aggregates live intelligence from open-source channels, uses Sentinel AI to auto-classify threats by severity and category, and enables analysts to escalate critical items instantly. Integrated detection engine rules trigger automated alerts when specific patterns or indicators are matched across incoming feeds.",
+    headline: "Real-Time OSINT Monitoring, Auto-Escalation & Geospatial Alert Zones",
+    description: "RAZOR aggregates live intelligence from open-source channels, uses Sentinel AI to auto-classify threats, and auto-escalates via configurable rules based on severity, confidence, category, and keywords. Geospatial alert zones trigger when live events (earthquakes, fires, aviation, outages) fall inside drawn boundaries. 3D MonitorCore globe visualises global threats in real time.",
     workflow: [
       { step: "Configure monitors", detail: "Set up keyword-based monitoring across RSS, news, social media, and specialised feeds. Each monitor runs continuously with configurable refresh intervals." },
       { step: "AI auto-classifies", detail: "Sentinel AI processes every incoming entry — assigns severity, category, and confidence score. Detection engine rules trigger automated alerts on pattern matches." },
@@ -79,10 +79,10 @@ const WORKSPACES: WorkspaceTab[] = [
     features: [
       { title: "Sentinel AI Engine", desc: "Auto-classifies every OSINT entry with severity, category, and confidence scoring. Learns from analyst feedback to improve accuracy over time.", icon: <Brain size={18} /> },
       { title: "Detection Engine", desc: "Custom rule builder for automated threat detection. Define conditions, thresholds, and actions — rules execute against every incoming intelligence item.", icon: <Radar size={18} /> },
-      { title: "Watchlist Tracking", desc: "Maintain watchlists of persons, entities, and keywords. Auto-flag when they appear in any feed with instant notification.", icon: <Eye size={18} /> },
-      { title: "OSINT Auto-Enrichment", desc: "Incoming indicators are automatically enriched via integrated public APIs — IP reputation, domain WHOIS, threat intelligence, and geolocation data.", icon: <Globe size={18} /> },
+      { title: "Auto-Escalation Rules", desc: "Configurable rules auto-escalate entries based on severity, confidence, category, region, and keywords — with instant notifications and owner alerts.", icon: <Eye size={18} /> },
+      { title: "Geospatial Alert Zones", desc: "Draw circle, rectangle, or polygon zones on the map. Live events inside boundaries trigger alerts automatically. Integrated with earthquake, fire, aviation, and outage feeds.", icon: <Globe size={18} /> },
     ],
-    modules: ["Central Command", "Live Feed", "Monitors", "Watchlists", "Shift Briefs", "Escalation Log", "Detection Rules", "Search Builder"],
+    modules: ["Central Command", "Live Feed", "Monitors", "Watchlists", "Shift Briefs", "Escalation Rules", "Geo Alert Zones", "3D MonitorCore", "Detection Rules", "Search Builder"],
   },
   {
     id: "investigations",
@@ -112,8 +112,8 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <Shield size={18} />,
     color: "#10b981",
     screenshot: SCREENSHOTS.compliance,
-    headline: "GDPR, ISO 27001, AI Governance, SOC 2 & Regulatory Compliance",
-    description: "A unified compliance hub covering data protection (GDPR with full DPIA workflow), information security (ISO 27001 with findings register and evidence upload), AI model governance with adversarial red teaming, SOC 2 readiness, and management control attestation. Every framework feeds into a single compliance posture view.",
+    headline: "7 Audit Frameworks, AI Discipline, DPIA Workflows & Regulatory Compliance",
+    description: "A unified compliance hub covering seven audit frameworks — GDPR, ISO 27001, NIST CSF 2.0, SOC 2, SOX, ITIL 4, and AI governance. DPIA workflows with multi-stage approval, automated retention scheduling, AI Red Teaming, and an AI Discipline engine that enforces reasoning discipline across every model call with full audit trails.",
     workflow: [
       { step: "Assess current posture", detail: "The Compliance Hub dashboard shows status across all frameworks — GDPR, ISO 27001, DORA, NIST, SOX, ITIL, SOC 2. Identify gaps at a glance." },
       { step: "Run attestation cycle", detail: "MCA/RCSA: managers self-assess controls across categories including sanctions, KYC, AML, GDPR, IT security, third-party risk, and operations." },
@@ -123,8 +123,8 @@ const WORKSPACES: WorkspaceTab[] = [
     features: [
       { title: "GDPR Compliance", desc: "ROPA, DPIA with multi-stage approval workflow, breach notifications, data subject requests, consent management, and video evidence retention.", icon: <Lock size={18} /> },
       { title: "ISO 27001 Audit", desc: "Full audit lifecycle with findings register, corrective actions, evidence file upload, audit calendar, and certification tracking.", icon: <CheckCircle2 size={18} /> },
-      { title: "AI Governance", desc: "Model registry, usage analytics, bias audits, incident tracking, policy compliance, and adversarial red teaming scenarios.", icon: <Brain size={18} /> },
-      { title: "SOC 2 & MCA/RCSA", desc: "SOC 2 readiness tracking alongside management control attestation across multiple risk categories.", icon: <Scale size={18} /> },
+      { title: "AI Governance & Discipline", desc: "Model registry, bias audits, red teaming, and an AI Discipline engine enforcing four reasoning principles with logged traces.", icon: <Brain size={18} /> },
+      { title: "NIST, SOC 2, SOX, ITIL 4", desc: "Full framework coverage with control mapping, evidence collection, gap analysis, and MCA/RCSA attestation workflows.", icon: <Scale size={18} /> },
     ],
     modules: ["Compliance Hub", "GDPR Compliance", "ISO Audit Tracker", "Findings Register", "AI Governance", "AI Red Teaming", "MCA/RCSA", "SOC 2", "Regulatory Monitor"],
   },
@@ -178,8 +178,8 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <BarChart2 size={18} />,
     color: "#8b5cf6",
     screenshot: SCREENSHOTS.operations,
-    headline: "Task Management, Performance Analytics & Operational Reporting",
-    description: "The operational backbone. Track tasks across all coordinators, manage workload distribution, generate weekly and monthly reports with AI, and monitor team performance via regional scorecards with target tracking. Built for managers who need visibility without micromanaging.",
+    headline: "Ops Health Monitoring, Safety Guardrails & Performance Analytics",
+    description: "The operational backbone. An Operations Health Dashboard scores platform health across five dimensions with safety guardrails for destructive actions and canary monitoring for post-change regression detection. Track tasks, manage workload, generate AI-powered weekly recaps, and monitor performance via regional scorecards.",
     workflow: [
       { step: "Assign & track tasks", detail: "Task & Delivery Dashboard with status, priority, assignee, and due dates. Kanban and list views with filtering and bulk operations." },
       { step: "Monitor workload", detail: "Team Workload view shows task distribution per analyst. Hours Capacity tracks weekly hours with running totals and approval workflow." },
@@ -189,10 +189,10 @@ const WORKSPACES: WorkspaceTab[] = [
     features: [
       { title: "AI Weekly Recaps", desc: "Automated weekly summary generation with AI. Scheduled Friday delivery via email. Export to Google Docs or Slides.", icon: <Brain size={18} /> },
       { title: "Scorecard Analytics", desc: "Regional KPI tracking with configurable targets, week-over-week trends, analyst drill-down, and automated SOM alerts for underperformance.", icon: <BarChart2 size={18} /> },
-      { title: "Hours & Capacity", desc: "Track billable hours per coordinator with approval workflow. Capacity planning with analyst schedule management and PTO integration.", icon: <Clock size={18} /> },
+      { title: "Ops Health & Guardrails", desc: "Composite health score across five dimensions. Safety guardrails gate destructive actions by risk level. Canary monitoring detects regressions.", icon: <Clock size={18} /> },
       { title: "Coverage & Scheduling", desc: "Analyst schedule management with shift coverage reports, PTO calendar integration, and regional holiday support.", icon: <Users size={18} /> },
     ],
-    modules: ["T&D Dashboard", "Team Workload", "Hours Capacity", "Schedule", "Coverage Report", "Report Builder", "Weekly Report", "Monthly Report", "Scorecard", "Cost Scorecard"],
+    modules: ["T&D Dashboard", "Team Workload", "Hours Capacity", "Schedule", "Coverage Report", "Ops Health", "Report Builder", "Weekly Report", "Monthly Report", "Scorecard", "Cost Scorecard"],
   },
   {
     id: "knowledge",
@@ -200,8 +200,8 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <BookOpen size={18} />,
     color: "#ec4899",
     screenshot: SCREENSHOTS.knowledge,
-    headline: "SOPs, Training, AI Assistant & Platform Documentation",
-    description: "A comprehensive knowledge management system with standard operating procedures, structured onboarding curriculum, learning tracks, and an AI-powered SOP Bot that answers questions about any procedure in natural language. Every operational module has a corresponding SOP. All downloadable as Word documents.",
+    headline: "Automated Training Plans, 13-Week Onboarding & AI SOP Bot",
+    description: "Automated training plans assign the right modules to the right people based on role and skill gaps. A 13-week onboarding curriculum, role-based learning tracks, 23+ training modules with quizzes and downloadable certificates, and an AI-powered SOP Bot that answers questions across 122 procedures instantly. Team leaderboard tracks completion.",
     workflow: [
       { step: "Onboard new analysts", detail: "Structured multi-week curriculum covering all platform modules. Progress tracking, completion certificates, and team leaderboard." },
       { step: "Reference SOPs", detail: "Standard operating procedures covering every operational workflow. Searchable, categorised, and linked to the relevant platform module." },
@@ -210,7 +210,7 @@ const WORKSPACES: WorkspaceTab[] = [
     ],
     features: [
       { title: "SOP Bot (AI)", desc: "Ask questions about any SOP or working instruction in natural language. AI searches the full library and returns contextual answers with source references.", icon: <Bot size={18} /> },
-      { title: "Training Centre", desc: "Training modules across multiple categories with structured onboarding curriculum, learning tracks, and team leaderboard.", icon: <BookOpen size={18} /> },
+      { title: "Automated Training Plans", desc: "Role-based training auto-assigned on onboarding. 13-week curriculum, learning tracks, quizzes, downloadable certificates, and team leaderboard.", icon: <BookOpen size={18} /> },
       { title: "Platform Docs", desc: "Full platform documentation with architecture guides, API references, and integration instructions.", icon: <FileText size={18} /> },
       { title: "Help Centre", desc: "Searchable knowledge base with FAQs, troubleshooting guides, and feature walkthroughs.", icon: <MessageSquare size={18} /> },
     ],

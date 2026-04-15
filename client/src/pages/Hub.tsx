@@ -188,15 +188,15 @@ const WORKSPACE_CARDS: Array<{
   path: string;
   color: string;
 }> = [
-  { id: "cases",       label: "Case Management",       desc: "Cases, analyst queue, review workflow",                icon: Briefcase,     path: "/cms",                    color: "oklch(0.480 0.200 250)" },
-  { id: "razor",       label: "RAZOR Intelligence",     desc: "OSINT monitors, escalations, watchlist",              icon: Shield,        path: "/razor",                  color: "oklch(0.500 0.200 25)" },
-  { id: "exec",        label: "Executive Protection",   desc: "Exec profiles, ORP, cadence, dark web",               icon: Crosshair,     path: "/exec-intel",             color: "oklch(0.500 0.180 300)" },
-  { id: "financial",   label: "Financial Intelligence",  desc: "FinCrime, KYC/AML, crypto, sanctions",               icon: DollarSign,    path: "/financial-investigations", color: "oklch(0.480 0.160 145)" },
-  { id: "investigations", label: "Investigations",      desc: "HR, supply chain, entity graph, case files",          icon: Search,        path: "/hr-investigations",      color: "oklch(0.500 0.160 60)" },
-  { id: "compliance",  label: "Compliance",             desc: "ISO, GDPR, MCA/RCSA, AI Governance",                  icon: Scale,         path: "/compliance",             color: "oklch(0.480 0.180 170)" },
-  { id: "operations",  label: "Operations & Team",      desc: "T&D, workload, hours, PTO, scheduling",               icon: BarChart2,     path: "/td-dashboard",           color: "oklch(0.500 0.160 80)" },
-  { id: "knowledge",   label: "Knowledge Base",         desc: "SOPs, docs, training, help centre",                   icon: GraduationCap, path: "/sop-bot",                color: "oklch(0.480 0.140 200)" },
-  { id: "admin",       label: "Administration",         desc: "Users, security, integrations, config",                icon: Settings,      path: "/admin",                  color: "oklch(0.400 0.080 250)" },
+  { id: "cases",       label: "Case Management",       desc: "AI-assisted cases, SLA tracking, review workflow, auto-archive",  icon: Briefcase,     path: "/cms",                    color: "oklch(0.480 0.200 250)" },
+  { id: "razor",       label: "RAZOR Intelligence",     desc: "OSINT monitors, auto-escalation rules, geo alert zones, 3D globe", icon: Shield,        path: "/razor",                  color: "oklch(0.500 0.200 25)" },
+  { id: "exec",        label: "Executive Protection",   desc: "Exec profiles, ORP, PII gap analysis, dark web monitoring",  icon: Crosshair,     path: "/exec-intel",             color: "oklch(0.500 0.180 300)" },
+  { id: "financial",   label: "Financial Intelligence",  desc: "FinCrime, KYC/AML, crypto tracing, detection engine",  icon: DollarSign,    path: "/financial-investigations", color: "oklch(0.480 0.160 145)" },
+  { id: "investigations", label: "Investigations",      desc: "HR, supply chain, entity graph, AI playbooks",         icon: Search,        path: "/hr-investigations",      color: "oklch(0.500 0.160 60)" },
+  { id: "compliance",  label: "Compliance",             desc: "7 frameworks: GDPR, ISO, NIST, SOC 2, SOX, ITIL, AI Discipline", icon: Scale,         path: "/compliance",             color: "oklch(0.480 0.180 170)" },
+  { id: "operations",  label: "Operations & Team",      desc: "Ops health, safety guardrails, scorecard, hours, PTO",  icon: BarChart2,     path: "/td-dashboard",           color: "oklch(0.500 0.160 80)" },
+  { id: "knowledge",   label: "Knowledge Base",         desc: "Automated training plans, 13-week onboarding, AI SOP Bot", icon: GraduationCap, path: "/sop-bot",                color: "oklch(0.480 0.140 200)" },
+  { id: "admin",       label: "Administration",         desc: "Multi-tenant, identity governance, API analytics, config", icon: Settings,      path: "/admin",                  color: "oklch(0.400 0.080 250)" },
 ];
 // ── Reviews Due Widget ───────────────────────────────────────────────────────────
 function ReviewsDueWidget({ navigate }: { navigate: (path: string) => void }) {
