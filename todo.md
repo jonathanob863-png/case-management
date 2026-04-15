@@ -4139,3 +4139,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire guardrail dialog into Compliance audit delete / finding delete
 - [x] Wire guardrail dialog into Admin actions (role changes, data purge)
 - [x] Write vitest tests for guardrail dialog integration
+
+## Role-Based Guardrail Thresholds (Apr 2026)
+- [x] Create guardrail_thresholds DB table for per-role configuration
+- [x] Add tRPC endpoints: getThresholds, updateThreshold per role
+- [x] Build admin settings UI for configuring guardrail bypass levels per role
+- [x] Update GuardrailConfirmDialog to fetch user role threshold and skip low-risk confirmations
+- [x] Update backend checkGuardrail to accept user role and apply threshold
+- [x] Write vitest tests for role-based guardrail logic

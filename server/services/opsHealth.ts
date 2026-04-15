@@ -330,6 +330,16 @@ export async function ensureOpsHealthTables() {
   `);
 
   await rawExecute(`
+    CREATE TABLE IF NOT EXISTS guardrail_role_thresholds (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      role VARCHAR(50) NOT NULL UNIQUE,
+      config_json TEXT NOT NULL,
+      updated_by VARCHAR(255),
+      updated_at BIGINT NOT NULL
+    )
+  `);
+
+  await rawExecute(`
     CREATE TABLE IF NOT EXISTS safety_guardrail_logs (
       id INT AUTO_INCREMENT PRIMARY KEY,
       actionType VARCHAR(128) NOT NULL,
@@ -397,6 +407,61 @@ export interface GuardrailCheck {
   requiresConfirmation: boolean;
   riskLevel: "low" | "medium" | "high" | "critical";
   reason: string;
+  bypassed?: boolean;
+  bypassReason?: string;
+}
+
+// ── Role-based guardrail threshold defaults ─────────────────────────────────
+// bypassBelow: actions below this risk level are auto-approved for the role
+// e.g. "high" means low + medium are auto-approved, high + critical still require confirmation
+const RISK_ORDER: Record<string, number> = { low: 0, medium: 1, high: 2, critical: 3 };
+
+export const DEFAULT_ROLE_THRESHOLDS: Record<string, { bypassBelow: string; requireTypedConfirm: string; description: string }> = {
+  admin:    { bypassBelow: "high",     requireTypedConfirm: "critical", description: "Admins bypass low and medium risk. Must type CONFIRM for critical." },
+  manager:  { bypassBelow: "medium",   requireTypedConfirm: "critical", description: "Managers bypass low risk. Confirm medium+. Type CONFIRM for critical." },
+  analyst:  { bypassBelow: "low",      requireTypedConfirm: "critical", description: "Analysts confirm all flagged actions. Type CONFIRM for critical." },
+  user:     { bypassBelow: "low",      requireTypedConfirm: "high",     description: "Standard users confirm all flagged actions. Type CONFIRM for high+." },
+  requester:{ bypassBelow: "low",      requireTypedConfirm: "high",     description: "Requesters confirm all flagged actions. Type CONFIRM for high+." },
+};
+
+export async function getThresholdForRole(role: string): Promise<{ bypassBelow: string; requireTypedConfirm: string }> {
+  try {
+    const rows = await rawQuery(
+      `SELECT config_json FROM guardrail_role_thresholds WHERE role = ? LIMIT 1`,
+      [role]
+    ) as any[];
+    if (rows.length) {
+      const config = JSON.parse(rows[0].config_json);
+      return { bypassBelow: config.bypassBelow || "low", requireTypedConfirm: config.requireTypedConfirm || "critical" };
+    }
+  } catch { /* table may not exist yet */ }
+  const def = DEFAULT_ROLE_THRESHOLDS[role] || DEFAULT_ROLE_THRESHOLDS.user;
+  return { bypassBelow: def.bypassBelow, requireTypedConfirm: def.requireTypedConfirm };
+}
+
+export function applyRoleThreshold(
+  check: GuardrailCheck,
+  threshold: { bypassBelow: string; requireTypedConfirm: string }
+): GuardrailCheck {
+  const riskNum = RISK_ORDER[check.riskLevel] ?? 0;
+  const bypassNum = RISK_ORDER[threshold.bypassBelow] ?? 0;
+  const typedNum = RISK_ORDER[threshold.requireTypedConfirm] ?? 3;
+
+  if (riskNum < bypassNum) {
+    return {
+      ...check,
+      allowed: true,
+      requiresConfirmation: false,
+      bypassed: true,
+      bypassReason: `Auto-approved: ${check.riskLevel} risk is below your role threshold (${threshold.bypassBelow})`,
+    };
+  }
+
+  return {
+    ...check,
+    requiresConfirmation: true,
+    // requireTypedConfirm is handled by the frontend using the threshold
+  };
 }
 
 const HIGH_RISK_ACTIONS = [
@@ -409,7 +474,7 @@ const HIGH_RISK_ACTIONS = [
   { pattern: /reset.*password/i, risk: "medium" as const, reason: "Password resets affect user access" },
 ];
 
-export function evaluateGuardrail(actionDescription: string): GuardrailCheck {
+export function evaluateGuardrail(actionDescription: string, roleThreshold?: { bypassBelow: string; requireTypedConfirm: string }): GuardrailCheck {
   for (const rule of HIGH_RISK_ACTIONS) {
     if (rule.pattern.test(actionDescription)) {
       return {
@@ -421,12 +486,13 @@ export function evaluateGuardrail(actionDescription: string): GuardrailCheck {
     }
   }
 
-  return {
+  const baseResult: GuardrailCheck = {
     allowed: true,
     requiresConfirmation: false,
     riskLevel: "low",
     reason: "Standard operation — no guardrail triggered",
   };
+  return baseResult;
 }
 
 export async function logGuardrailEvent(event: {

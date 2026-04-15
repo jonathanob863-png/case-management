@@ -10,8 +10,10 @@ import { toast } from "sonner";
 import {
   Activity, Shield, AlertTriangle, TrendingUp, TrendingDown,
   Minus, Heart, Zap, FileText, Users, Radio, CheckCircle,
-  XCircle, Clock, RefreshCw, Play
+  XCircle, Clock, RefreshCw, Play, UserCheck, RotateCcw, Save
 } from "lucide-react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageLoadingState } from "@/components/PageLoadingState";
 
 // ─── Score Colour Helpers ────────────────────────────────────────────────────
@@ -110,6 +112,7 @@ export default function OpsHealthDashboard() {
           <TabsTrigger value="health"><Heart className="w-4 h-4 mr-1" /> Health Score</TabsTrigger>
           <TabsTrigger value="guardrails"><Shield className="w-4 h-4 mr-1" /> Safety Guardrails</TabsTrigger>
           <TabsTrigger value="canary"><Radio className="w-4 h-4 mr-1" /> Canary Monitor</TabsTrigger>
+          <TabsTrigger value="thresholds"><UserCheck className="w-4 h-4 mr-1" /> Role Thresholds</TabsTrigger>
         </TabsList>
 
         {/* ─── HEALTH SCORE TAB ─────────────────────────────────────────── */}
@@ -369,8 +372,230 @@ export default function OpsHealthDashboard() {
             </Card>
           )}
         </TabsContent>
+
+        {/* ─── ROLE THRESHOLDS TAB ────────────────────────────────────── */}
+        <TabsContent value="thresholds" className="space-y-6">
+          <RoleThresholdsPanel />
+        </TabsContent>
       </Tabs>
     </div>
     </PageLoadingState>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Role Thresholds Panel — admin-only per-role guardrail configuration
+   ═══════════════════════════════════════════════════════════════════════ */
+
+const ROLE_META: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
+  admin:     { label: "Admin",     icon: <Shield className="w-4 h-4" />,        color: "text-red-400" },
+  manager:   { label: "Manager",   icon: <Users className="w-4 h-4" />,         color: "text-orange-400" },
+  analyst:   { label: "Analyst",   icon: <Activity className="w-4 h-4" />,      color: "text-blue-400" },
+  user:      { label: "User",      icon: <UserCheck className="w-4 h-4" />,     color: "text-emerald-400" },
+  requester: { label: "Requester", icon: <FileText className="w-4 h-4" />,      color: "text-purple-400" },
+};
+
+const RISK_LEVELS = ["low", "medium", "high", "critical"] as const;
+
+const RISK_COLORS: Record<string, string> = {
+  low: "text-emerald-400",
+  medium: "text-amber-400",
+  high: "text-orange-400",
+  critical: "text-red-400",
+};
+
+function RoleThresholdsPanel() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const { data: thresholds, isLoading, refetch } = trpc.opsHealth.listThresholds.useQuery(undefined, { enabled: isAdmin });
+  const updateMut = trpc.opsHealth.updateThreshold.useMutation({ onSuccess: () => { refetch(); toast.success("Threshold updated"); } });
+  const resetMut = trpc.opsHealth.resetThreshold.useMutation({ onSuccess: () => { refetch(); toast.success("Reset to default"); } });
+
+  const [edits, setEdits] = useState<Record<string, { bypassBelow: string; requireTypedConfirm: string }>>({});
+
+  if (!isAdmin) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center text-muted-foreground">
+          <Shield className="w-12 h-12 mx-auto mb-3 opacity-30" />
+          <p>Role-based guardrail thresholds are admin-only.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (isLoading) {
+    return <div className="text-center py-12 text-muted-foreground">Loading thresholds...</div>;
+  }
+
+  const roles = ["admin", "manager", "analyst", "user", "requester"];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-semibold">Role-Based Guardrail Thresholds</h3>
+          <p className="text-sm text-muted-foreground mt-1">
+            Configure which risk levels each role can bypass and when typed confirmation is required.
+          </p>
+        </div>
+      </div>
+
+      {/* Explanation card */}
+      <Card className="border-dashed">
+        <CardContent className="py-4 text-sm text-muted-foreground space-y-1">
+          <p><strong className="text-foreground">Bypass Below</strong> — Actions below this risk level are auto-approved (no dialog shown).</p>
+          <p><strong className="text-foreground">Require Typed Confirm</strong> — Actions at or above this risk level require typing "CONFIRM".</p>
+          <p className="text-xs mt-2 opacity-70">Example: Admin with bypass=high, typed=critical → low/medium auto-approved, high shows dialog, critical requires typing CONFIRM.</p>
+        </CardContent>
+      </Card>
+
+      {/* Role cards */}
+      {roles.map((role) => {
+        const meta = ROLE_META[role];
+        const saved = thresholds?.[role];
+        const edit = edits[role];
+        const currentBypass = edit?.bypassBelow ?? saved?.bypassBelow ?? "low";
+        const currentTyped = edit?.requireTypedConfirm ?? saved?.requireTypedConfirm ?? "critical";
+        const hasUnsaved = edit && (edit.bypassBelow !== saved?.bypassBelow || edit.requireTypedConfirm !== saved?.requireTypedConfirm);
+
+        return (
+          <Card key={role}>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className={meta.color}>{meta.icon}</span>
+                  <CardTitle className="text-base">{meta.label}</CardTitle>
+                  {saved?.isDefault && (
+                    <Badge variant="outline" className="text-xs">Default</Badge>
+                  )}
+                  {!saved?.isDefault && saved?.updatedBy && (
+                    <Badge variant="secondary" className="text-xs">Custom — by {saved.updatedBy}</Badge>
+                  )}
+                  {hasUnsaved && (
+                    <Badge className="bg-amber-500/20 text-amber-400 text-xs">Unsaved</Badge>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {hasUnsaved && (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        updateMut.mutate({
+                          role: role as any,
+                          bypassBelow: currentBypass as any,
+                          requireTypedConfirm: currentTyped as any,
+                        });
+                        setEdits((prev) => { const next = { ...prev }; delete next[role]; return next; });
+                      }}
+                      disabled={updateMut.isPending}
+                    >
+                      <Save className="w-3 h-3 mr-1" /> Save
+                    </Button>
+                  )}
+                  {!saved?.isDefault && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        resetMut.mutate({ role: role as any });
+                        setEdits((prev) => { const next = { ...prev }; delete next[role]; return next; });
+                      }}
+                      disabled={resetMut.isPending}
+                    >
+                      <RotateCcw className="w-3 h-3 mr-1" /> Reset
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">{saved?.description}</p>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Bypass Below</label>
+                  <Select
+                    value={currentBypass}
+                    onValueChange={(v) => setEdits((prev) => ({
+                      ...prev,
+                      [role]: { bypassBelow: v, requireTypedConfirm: edit?.requireTypedConfirm ?? saved?.requireTypedConfirm ?? "critical" },
+                    }))}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RISK_LEVELS.map((rl) => (
+                        <SelectItem key={rl} value={rl}>
+                          <span className={RISK_COLORS[rl]}>{rl.charAt(0).toUpperCase() + rl.slice(1)}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Require Typed Confirm At</label>
+                  <Select
+                    value={currentTyped}
+                    onValueChange={(v) => setEdits((prev) => ({
+                      ...prev,
+                      [role]: { bypassBelow: edit?.bypassBelow ?? saved?.bypassBelow ?? "low", requireTypedConfirm: v },
+                    }))}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RISK_LEVELS.map((rl) => (
+                        <SelectItem key={rl} value={rl}>
+                          <span className={RISK_COLORS[rl]}>{rl.charAt(0).toUpperCase() + rl.slice(1)}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Visual risk level bar */}
+              <div className="mt-3 flex items-center gap-1">
+                {RISK_LEVELS.map((rl) => {
+                  const idx = RISK_LEVELS.indexOf(rl);
+                  const bypassIdx = RISK_LEVELS.indexOf(currentBypass as any);
+                  const typedIdx = RISK_LEVELS.indexOf(currentTyped as any);
+                  let status = "confirm";
+                  if (idx < bypassIdx) status = "bypass";
+                  if (idx >= typedIdx) status = "typed";
+
+                  return (
+                    <div key={rl} className="flex-1 text-center">
+                      <div
+                        className={`h-2 rounded-full ${
+                          status === "bypass" ? "bg-emerald-500" :
+                          status === "typed" ? "bg-red-500" :
+                          "bg-amber-500"
+                        }`}
+                      />
+                      <span className="text-[10px] text-muted-foreground mt-0.5 block">
+                        {rl.charAt(0).toUpperCase() + rl.slice(1)}
+                      </span>
+                      <span className="text-[9px] opacity-50">
+                        {status === "bypass" ? "Auto" : status === "typed" ? "Type" : "Click"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
+
+      {/* Legend */}
+      <div className="flex items-center gap-6 text-xs text-muted-foreground pt-2">
+        <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-full bg-emerald-500 inline-block" /> Auto-approved</span>
+        <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-full bg-amber-500 inline-block" /> Click to confirm</span>
+        <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-full bg-red-500 inline-block" /> Type CONFIRM</span>
+      </div>
+    </div>
   );
 }

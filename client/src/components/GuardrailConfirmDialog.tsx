@@ -10,8 +10,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
-import { ShieldAlert, ShieldCheck, AlertTriangle, Shield } from "lucide-react";
+import { ShieldAlert, ShieldCheck, AlertTriangle, Shield, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 
 /* ── Types ──────────────────────────────────────────────────────────── */
@@ -23,6 +24,10 @@ interface GuardrailResult {
   requiresConfirmation: boolean;
   riskLevel: RiskLevel;
   reason: string;
+  bypassed?: boolean;
+  bypassReason?: string;
+  userRole?: string;
+  threshold?: { bypassBelow: string; requireTypedConfirm: string };
 }
 
 interface GuardrailConfirmDialogProps {
@@ -77,6 +82,8 @@ const RISK_CONFIG: Record<RiskLevel, {
   },
 };
 
+const RISK_ORDER: Record<string, number> = { low: 0, medium: 1, high: 2, critical: 3 };
+
 /* ── Component ──────────────────────────────────────────────────────── */
 
 export function GuardrailConfirmDialog({
@@ -109,11 +116,20 @@ export function GuardrailConfirmDialog({
 
     setLoading(true);
     try {
-      // checkGuardrail is a query — evaluate the risk client-side to avoid
-      // needing a refetch key. We call the backend via a fetch wrapper.
+      // checkGuardrail is a query — now role-aware on the backend
       const res = await fetch(`/api/trpc/opsHealth.checkGuardrail?input=${encodeURIComponent(JSON.stringify({ actionDescription }))}`);
       const json = await res.json();
       const result = json?.result?.data?.json || json?.result?.data || json;
+
+      // If the action was bypassed by role threshold, proceed directly
+      if (result && result.bypassed) {
+        toast.success(result.bypassReason || "Auto-approved by role threshold", {
+          icon: <UserCheck className="w-4 h-4" />,
+          duration: 2000,
+        });
+        await onConfirm();
+        return;
+      }
 
       if (result && !result.requiresConfirmation) {
         // Low risk — proceed directly
@@ -146,12 +162,17 @@ export function GuardrailConfirmDialog({
     }
   }, [actionDescription, alwaysConfirm, onConfirm]);
 
+  // Determine if typed confirmation is needed based on role threshold
+  const needsTypedConfirm = guardrail?.threshold
+    ? (RISK_ORDER[guardrail.riskLevel] ?? 0) >= (RISK_ORDER[guardrail.threshold.requireTypedConfirm] ?? 3)
+    : guardrail?.riskLevel === "critical";
+
   const handleConfirm = useCallback(async () => {
     if (!guardrail) return;
 
-    // Critical actions require typing CONFIRM
-    if (guardrail.riskLevel === "critical" && typedConfirm !== "CONFIRM") {
-      toast.error("Type CONFIRM to proceed with this critical action");
+    // Typed confirmation check based on role threshold
+    if (needsTypedConfirm && typedConfirm !== "CONFIRM") {
+      toast.error("Type CONFIRM to proceed with this action");
       return;
     }
 
@@ -180,7 +201,7 @@ export function GuardrailConfirmDialog({
     } finally {
       setConfirming(false);
     }
-  }, [guardrail, typedConfirm, confirmAction, actionDescription, onConfirm]);
+  }, [guardrail, typedConfirm, needsTypedConfirm, confirmAction, actionDescription, onConfirm]);
 
   const handleClose = () => {
     setOpen(false);
@@ -200,10 +221,18 @@ export function GuardrailConfirmDialog({
       <AlertDialog open={open} onOpenChange={(v) => !v && handleClose()}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
-            {/* Risk badge */}
-            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold tracking-wider w-fit ${risk.bgColor} ${risk.borderColor} border ${risk.color}`}>
-              {risk.icon}
-              {risk.label}
+            {/* Risk badge + role badge */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold tracking-wider w-fit ${risk.bgColor} ${risk.borderColor} border ${risk.color}`}>
+                {risk.icon}
+                {risk.label}
+              </div>
+              {guardrail?.userRole && (
+                <Badge variant="outline" className="text-xs font-mono gap-1">
+                  <UserCheck className="w-3 h-3" />
+                  {guardrail.userRole}
+                </Badge>
+              )}
             </div>
 
             <AlertDialogTitle className="text-lg mt-3">
@@ -215,11 +244,11 @@ export function GuardrailConfirmDialog({
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          {/* Critical actions require typing CONFIRM */}
-          {guardrail?.riskLevel === "critical" && (
+          {/* Typed confirmation when required by role threshold */}
+          {needsTypedConfirm && (
             <div className="mt-2 space-y-2">
               <p className="text-xs text-muted-foreground">
-                This is a <strong className="text-red-400">critical action</strong> that cannot be undone. Type <code className="px-1.5 py-0.5 rounded bg-muted text-red-400 font-mono text-xs">CONFIRM</code> to proceed.
+                This is a <strong className={risk.color}>{guardrail?.riskLevel} risk action</strong> that requires explicit confirmation for your role. Type <code className="px-1.5 py-0.5 rounded bg-muted text-red-400 font-mono text-xs">CONFIRM</code> to proceed.
               </p>
               <Input
                 value={typedConfirm}
@@ -235,7 +264,7 @@ export function GuardrailConfirmDialog({
             <AlertDialogCancel onClick={handleClose}>Cancel</AlertDialogCancel>
             <Button
               onClick={handleConfirm}
-              disabled={confirming || (guardrail?.riskLevel === "critical" && typedConfirm !== "CONFIRM")}
+              disabled={confirming || (needsTypedConfirm && typedConfirm !== "CONFIRM")}
               variant={guardrail?.riskLevel === "critical" ? "destructive" : "default"}
               className={
                 guardrail?.riskLevel === "high"
