@@ -8,7 +8,7 @@ import {
   Trash2, CheckCircle2, Clock, AlertTriangle, XCircle, Copy,
   ChevronDown, ChevronUp, ExternalLink, HelpCircle, ArrowRight,
 } from "lucide-react";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 type Domain = {
   id: number;

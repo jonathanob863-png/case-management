@@ -24,7 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Key, Plus, Trash2, Ban, Copy, Check, AlertTriangle } from "lucide-react";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 const SCOPE_COLORS: Record<string, string> = {
   read: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",

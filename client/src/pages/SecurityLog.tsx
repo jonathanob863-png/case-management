@@ -11,7 +11,7 @@
 import { useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import {
   ShieldAlert, Download, RefreshCw, Loader2,
   XCircle, Filter, LogIn, LogOut, FileDown,
