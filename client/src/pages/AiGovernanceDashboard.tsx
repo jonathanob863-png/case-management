@@ -145,6 +145,196 @@ function RedTeamingPanel() {
   );
 }
 
+/* ─── AI Discipline Panel (Karpathy-Inspired) ──────────────────── */
+function AiDisciplinePanel() {
+  const [testPrompt, setTestPrompt] = useState("");
+  const stats = trpc.aiDiscipline.getStats.useQuery();
+  const recentLogs = trpc.aiDiscipline.getRecentLogs.useQuery({ limit: 20 });
+  const featureScores = trpc.aiDiscipline.getFeatureScores.useQuery();
+  const testMut = trpc.aiDiscipline.testDiscipline.useMutation({
+    onSuccess: () => { stats.refetch(); recentLogs.refetch(); toast.success("Discipline test complete"); },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const s = stats.data;
+  const confBreakdown = s?.confidenceBreakdown || { high: 0, medium: 0, low: 0 };
+  const totalConf = confBreakdown.high + confBreakdown.medium + confBreakdown.low || 1;
+
+  return (
+    <div className="space-y-6">
+      {/* Principles Banner */}
+      <Card className="border-primary/30">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <ListChecks className="w-5 h-5 text-primary" />
+            Karpathy AI Discipline Protocol
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            {[
+              { num: "1", title: "Think Before Acting", desc: "State assumptions, surface tradeoffs" },
+              { num: "2", title: "Precision First", desc: "Minimum output, no speculation" },
+              { num: "3", title: "Surgical Scope", desc: "Only address what was asked" },
+              { num: "4", title: "Goal-Driven Execution", desc: "Define success criteria, verify" },
+            ].map(p => (
+              <div key={p.num} className="p-3 rounded bg-muted/30 border border-border/50">
+                <div className="text-xs font-bold text-primary mb-1">Principle {p.num}</div>
+                <div className="text-sm font-semibold">{p.title}</div>
+                <div className="text-xs text-muted-foreground mt-1">{p.desc}</div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Stats Cards */}
+      {s && (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <Card><CardContent className="pt-4">
+            <div className="text-sm text-muted-foreground">Total Disciplined Calls</div>
+            <div className="text-2xl font-bold">{s.totalCalls}</div>
+          </CardContent></Card>
+          <Card><CardContent className="pt-4">
+            <div className="text-sm text-muted-foreground">High Confidence</div>
+            <div className="text-2xl font-bold text-green-400">{((confBreakdown.high / totalConf) * 100).toFixed(0)}%</div>
+          </CardContent></Card>
+          <Card><CardContent className="pt-4">
+            <div className="text-sm text-muted-foreground">Verification Rate</div>
+            <div className="text-2xl font-bold text-primary">{s.verificationRate}%</div>
+          </CardContent></Card>
+          <Card><CardContent className="pt-4">
+            <div className="text-sm text-muted-foreground">Avg Assumptions</div>
+            <div className="text-2xl font-bold">{s.avgAssumptionsPerCall}</div>
+          </CardContent></Card>
+          <Card><CardContent className="pt-4">
+            <div className="text-sm text-muted-foreground">Error Rate</div>
+            <div className="text-2xl font-bold text-red-400">{s.errorRate}%</div>
+          </CardContent></Card>
+        </div>
+      )}
+
+      {/* Confidence Distribution Bar */}
+      {s && s.totalCalls > 0 && (
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Confidence Distribution</CardTitle></CardHeader>
+          <CardContent>
+            <div className="flex h-6 rounded overflow-hidden">
+              <div className="bg-green-500" style={{ width: `${(confBreakdown.high / totalConf) * 100}%` }} title={`HIGH: ${confBreakdown.high}`} />
+              <div className="bg-yellow-500" style={{ width: `${(confBreakdown.medium / totalConf) * 100}%` }} title={`MEDIUM: ${confBreakdown.medium}`} />
+              <div className="bg-red-500" style={{ width: `${(confBreakdown.low / totalConf) * 100}%` }} title={`LOW: ${confBreakdown.low}`} />
+            </div>
+            <div className="flex justify-between text-xs text-muted-foreground mt-1">
+              <span className="text-green-400">HIGH {confBreakdown.high}</span>
+              <span className="text-yellow-400">MEDIUM {confBreakdown.medium}</span>
+              <span className="text-red-400">LOW {confBreakdown.low}</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Feature Scores Table */}
+      {featureScores.data && (featureScores.data as any[]).length > 0 && (
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Feature Discipline Scores</CardTitle></CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead><tr className="border-b border-border/50 text-muted-foreground">
+                  <th className="text-left py-2">Feature</th>
+                  <th className="text-right">Calls</th>
+                  <th className="text-right">High Conf %</th>
+                  <th className="text-right">Verification %</th>
+                  <th className="text-right">Avg Assumptions</th>
+                  <th className="text-right">Avg Duration</th>
+                </tr></thead>
+                <tbody>
+                  {(featureScores.data as any[]).map((f: any) => (
+                    <tr key={f.feature} className="border-b border-border/30">
+                      <td className="py-2 font-medium">{f.feature}</td>
+                      <td className="text-right">{f.totalCalls}</td>
+                      <td className="text-right">
+                        <Badge className={Number(f.highConfPct) >= 70 ? "bg-green-500/20 text-green-300" : Number(f.highConfPct) >= 40 ? "bg-yellow-500/20 text-yellow-300" : "bg-red-500/20 text-red-300"}>
+                          {f.highConfPct}%
+                        </Badge>
+                      </td>
+                      <td className="text-right">{f.verificationPct}%</td>
+                      <td className="text-right">{f.avgAssumptions}</td>
+                      <td className="text-right text-muted-foreground">{f.avgDurationMs}ms</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Test Discipline */}
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-sm">Test Discipline Framework</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <Textarea
+            placeholder="Enter a test prompt to see how the discipline framework structures the AI response..."
+            value={testPrompt}
+            onChange={e => setTestPrompt(e.target.value)}
+            rows={3}
+          />
+          <Button
+            size="sm"
+            disabled={!testPrompt.trim() || testMut.isPending}
+            onClick={() => testMut.mutate({ prompt: testPrompt })}
+          >
+            {testMut.isPending ? <><Clock className="w-4 h-4 mr-1 animate-spin" /> Running...</> : <><Play className="w-4 h-4 mr-1" /> Run Test</>}
+          </Button>
+          {testMut.data && (
+            <div className="mt-4 space-y-3">
+              <div className="p-3 rounded bg-muted/30 border border-border/50">
+                <div className="text-xs font-bold text-muted-foreground mb-1">Reasoning Trace</div>
+                <div className="space-y-1 text-sm">
+                  <div><span className="text-muted-foreground">Confidence:</span> <Badge className={testMut.data.trace.confidence === 'HIGH' ? 'bg-green-500/20 text-green-300' : testMut.data.trace.confidence === 'MEDIUM' ? 'bg-yellow-500/20 text-yellow-300' : 'bg-red-500/20 text-red-300'}>{testMut.data.trace.confidence}</Badge></div>
+                  {testMut.data.trace.assumptions.length > 0 && <div><span className="text-muted-foreground">Assumptions:</span> {testMut.data.trace.assumptions.join("; ")}</div>}
+                  {testMut.data.trace.approach && <div><span className="text-muted-foreground">Approach:</span> {testMut.data.trace.approach}</div>}
+                  {testMut.data.trace.verification && <div><span className="text-muted-foreground">Verification:</span> {testMut.data.trace.verification}</div>}
+                </div>
+              </div>
+              <div className="p-3 rounded bg-muted/20 border border-border/30 text-sm whitespace-pre-wrap max-h-64 overflow-y-auto">
+                {testMut.data.content}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Recent Logs */}
+      {recentLogs.data && (recentLogs.data as any[]).length > 0 && (
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Recent Disciplined Calls</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {(recentLogs.data as any[]).map((log: any) => (
+                <div key={log.id} className="flex items-center justify-between p-2 rounded bg-muted/20 text-sm">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-xs">{log.feature}</Badge>
+                    <span className="text-muted-foreground">{log.userName}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge className={log.confidence === 'HIGH' ? 'bg-green-500/20 text-green-300' : log.confidence === 'MEDIUM' ? 'bg-yellow-500/20 text-yellow-300' : log.confidence === 'LOW' ? 'bg-red-500/20 text-red-300' : 'bg-muted/20 text-foreground'}>
+                      {log.confidence}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">{log.durationMs}ms</span>
+                    {log.status === 'error' && <XCircle className="w-3 h-3 text-red-400" />}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 export default function AiGovernanceDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [showAddModel, setShowAddModel] = useState(false);
@@ -216,6 +406,7 @@ export default function AiGovernanceDashboard() {
           <TabsTrigger value="incidents"><AlertTriangle className="w-4 h-4 mr-1" /> Incidents</TabsTrigger>
           <TabsTrigger value="policies"><Shield className="w-4 h-4 mr-1" /> Policy Compliance</TabsTrigger>
           <TabsTrigger value="redteam"><Crosshair className="w-4 h-4 mr-1" /> Red Teaming</TabsTrigger>
+          <TabsTrigger value="discipline"><ListChecks className="w-4 h-4 mr-1" /> AI Discipline</TabsTrigger>
         </TabsList>
 
         {/* OVERVIEW TAB */}
@@ -594,6 +785,11 @@ export default function AiGovernanceDashboard() {
         {/* RED TEAMING TAB */}
         <TabsContent value="redteam" className="space-y-4">
           <RedTeamingPanel />
+        </TabsContent>
+
+        {/* AI DISCIPLINE TAB */}
+        <TabsContent value="discipline" className="space-y-4">
+          <AiDisciplinePanel />
         </TabsContent>
       </Tabs>
 

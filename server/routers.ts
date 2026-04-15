@@ -103,6 +103,8 @@ import { playbooksRouter } from "./routers/playbooks";
 import { geoLayersRouter } from "./routers/geoLayers";
 import { escalationRulesRouter } from "./routers/escalationRules";
 import { geoAlertZonesRouter } from "./routers/geoAlertZones";
+import { aiDisciplineRouter } from "./routers/aiDiscipline";
+import { opsHealthRouter } from "./routers/opsHealth";
 import { stripeRouter } from "./stripeIntegration";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
@@ -220,6 +222,8 @@ export const appRouter = router({
   geoLayers: geoLayersRouter,
   escalationRules: escalationRulesRouter,
   geoAlertZones: geoAlertZonesRouter,
+  aiDiscipline: aiDisciplineRouter,
+  opsHealth: opsHealthRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     // ── Report Scheduling ─────────────────────────────────────────────────────

@@ -195,6 +195,7 @@ const NotificationCenter = lazy(() => import("./pages/NotificationCenter"));
 const UserPreferences = lazy(() => import("./pages/UserPreferences"));
 const ApiHealthDashboard = lazy(() => import("./pages/ApiHealthDashboard"));
 const ApiUsageAnalytics = lazy(() => import("./pages/ApiUsageAnalytics"));
+const OpsHealthDashboard = lazy(() => import("./pages/OpsHealthDashboard"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -370,6 +371,7 @@ function AuthenticatedApp() {
           <Route path={"/analyst-coverage"} component={AnalystCoverageReport} />
           <Route path={"/attestation"} component={AttestationWorkflow} />
           <Route path={"/ai-governance"}>{() => <AdminOnly><AiGovernanceDashboard /></AdminOnly>}</Route>
+          <Route path={"/ops-health"}>{() => <AdminOnly><OpsHealthDashboard /></AdminOnly>}</Route>
           <Route path={"/itil-audit"} component={ItilAudit} />
           <Route path={"/nist-audit"} component={NistAudit} />
           <Route path={"/soc2-audit"} component={Soc2Audit} />

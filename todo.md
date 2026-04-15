@@ -4104,3 +4104,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Integration: Google Maps drawing library added, DrawingManager wired to GeoMapView
 - [x] Integration: geo alert zone evaluation hooked into geoLayers router (evaluateAllLayerEvents on fetch)
 - [x] Tests: 35 vitest specs for evaluateRule (severity ordering, filter matching, edge cases) + geometry helpers (haversine, circle, rectangle, polygon)
+
+## GitHub Repo Integration: Karpathy Principles + Show-Me-The-Money Ops (Apr 2026)
+- [x] AI Discipline Framework: reusable system prompt module with 4 Karpathy principles
+- [x] AI Discipline Framework: reasoning trace middleware that logs assumptions/tradeoffs/verification
+- [x] AI Discipline Framework: frontend ReasoningTrace component for AI responses
+- [x] Ops Health Dashboard: backend service computing composite 0-10 health score across 5 dimensions
+- [x] Ops Health Dashboard: tRPC router exposing health score, history, and dimension breakdowns
+- [x] Ops Health Dashboard: frontend OpsHealthView with visual health bars and trend sparklines
+- [x] Safety Guardrails: confirmation gate system for destructive/high-impact actions
+- [x] Canary Monitor: post-change baseline comparison with auto-alert on regression
