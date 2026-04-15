@@ -1012,7 +1012,7 @@ function CyberRiskApiPanel({ email, domain }: { email: string; domain: string })
 
   if (!hasEmail && !hasDomain) return null;
 
-  const sources = [];
+  const sources: any[] = [];
   if (hasEmail) {
     sources.push({
       id: "hibp", label: "HaveIBeenPwned", tier: 2 as const, authType: "apiKey" as const,

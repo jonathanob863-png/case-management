@@ -349,8 +349,9 @@ export const trainingQuizRouter = router({
           // Email to manager/admin (owner)
           try {
             const { ENV } = await import("../_core/env");
-            if (ENV.notifyEmail || ENV.ownerName) {
-              const managerPayload = buildQuizManagerNotificationEmail({ ...emailData, managerName: ENV.ownerName || undefined });
+            const ownerName = process.env.OWNER_NAME ?? "";
+            if (ENV.notifyEmail || ownerName) {
+              const managerPayload = buildQuizManagerNotificationEmail({ ...emailData, managerName: ownerName || undefined });
               managerPayload.to = ENV.notifyEmail || "";
               managerPayload.referenceId = Number(result.insertId);
               if (managerPayload.to) sendEmailNotification(managerPayload).catch(() => {});

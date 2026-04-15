@@ -155,7 +155,7 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
                   classification,
                   {
                     id: newEntryId,
-                    title: item.title.slice(0, 500),
+                    title: (item.title ?? "").slice(0, 500),
                     summary: summary.slice(0, 600),
                     region: feed.region ?? "GLOBAL",
                     source: feed.name,

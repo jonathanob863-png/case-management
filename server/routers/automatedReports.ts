@@ -104,7 +104,7 @@ Keep the brief under 500 words. Include: Executive Summary, Key Cases, Threat La
         ]
       });
 
-      const content = llmResponse.choices[0]?.message?.content || "Report generation failed";
+      const content = String(llmResponse.choices[0]?.message?.content || "Report generation failed");
       const title = `Daily Operations Brief — ${input.date}`;
 
       const result = await rawExecute(
@@ -175,7 +175,7 @@ Intelligence Highlights, Team Capacity & Utilization, Compliance Status, Risks &
         ]
       });
 
-      const content = llmResponse.choices[0]?.message?.content || "Report generation failed";
+      const content = String(llmResponse.choices[0]?.message?.content || "Report generation failed");
       const title = `Weekly Operations Report — Week of ${input.weekStart}`;
 
       const result = await rawExecute(
@@ -243,7 +243,7 @@ Team Performance, Strategic Observations, Recommendations for Next Month.`
         ]
       });
 
-      const content = llmResponse.choices[0]?.message?.content || "Report generation failed";
+      const content = String(llmResponse.choices[0]?.message?.content || "Report generation failed");
       const title = `Monthly Summary — ${monthName} ${input.year}`;
 
       const result = await rawExecute(
@@ -373,7 +373,7 @@ Use tables where appropriate. Be specific with numbers — do not round or gener
         ]
       });
 
-      const content = llmResponse.choices[0]?.message?.content || "Report generation failed";
+      const content = String(llmResponse.choices[0]?.message?.content || "Report generation failed");
       const title = `QBR Pack — Q${input.quarter} ${input.year}`;
 
       const result = await rawExecute(

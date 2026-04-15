@@ -13,7 +13,7 @@
  * page shows data from an in-memory registry instead.
  */
 
-import { env } from "../_core/env.js";
+// ENV import removed — not used; config comes from process.env directly
 
 // ─── Configuration ──────────────────────────────────────────────────────────
 

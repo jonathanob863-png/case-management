@@ -638,10 +638,10 @@ export const trainingPlanRouter = router({
     const toolMap = new Map<string, { count: number; totalMinutes: number; titles: string[]; category: string }>();
     for (const s of allSops) {
       if (!s.toolKey) continue;
-      const existing = toolMap.get(s.toolKey) || { count: 0, totalMinutes: 0, titles: [], category: s.category || "General" };
+      const existing = toolMap.get(s.toolKey) || { count: 0, totalMinutes: 0, titles: [] as string[], category: s.category || "General" };
       existing.count++;
       existing.totalMinutes += s.estimatedMinutes || 60;
-      existing.titles.push(s.title);
+      existing.titles.push(s.title as string);
       toolMap.set(s.toolKey, existing);
     }
 

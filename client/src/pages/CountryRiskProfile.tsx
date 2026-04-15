@@ -318,7 +318,7 @@ function CountryApiPanel({ countryCode }: { countryCode: string }) {
   const countryQ = trpc.publicApis.getCountryByCode.useQuery({ code: countryCode }, { enabled });
   const quakeQ = trpc.publicApis.getRecentEarthquakes.useQuery({ minMagnitude: 4.5, maxResults: 5 }, { enabled });
   const weatherQ = trpc.publicApis.getWeather.useQuery({ lat: 0, lon: 0 }, { enabled: false }); // Weather requires lat/lon — disabled until coordinates available
-  const treasuryQ = trpc.publicApis.getFedTreasuryDebt.useQuery({}, { enabled });
+  const treasuryQ = trpc.publicApis.getFedTreasuryDebt.useQuery(undefined as any, { enabled });
 
   if (!enabled) return null;
 

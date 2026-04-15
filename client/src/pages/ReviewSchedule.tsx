@@ -165,7 +165,7 @@ export default function ReviewSchedule() {
   // Count my delegated reviews
   const myDelegatedCount = useMemo(() => {
     if (!user?.name) return 0;
-    return schedule.filter(r => r.reviewAssignedTo?.toLowerCase() === user.name.toLowerCase()).length;
+    return schedule.filter(r => r.reviewAssignedTo?.toLowerCase() === user.name!.toLowerCase()).length;
   }, [schedule, user]);
 
   // Filter

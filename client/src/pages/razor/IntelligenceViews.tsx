@@ -200,7 +200,7 @@ export function RazorAI() {
         question: userMsg,
         context: messages.filter(m => m.role === "user").map(m => m.content).join("\n"),
       });
-      setMessages(prev => [...prev, { role: "assistant", content: result.answer }]);
+      setMessages(prev => [...prev, { role: "assistant", content: result.answer as string }]);
     } catch {
       setMessages(prev => [...prev, { role: "assistant", content: "Sorry, I encountered an error. Please try again." }]);
     }

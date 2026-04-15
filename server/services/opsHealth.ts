@@ -738,7 +738,7 @@ export async function checkCanaryStatus(canaryId: number) {
   const newCheckCount = (canary.checkCount || 0) + 1;
 
   let newStatus = "monitoring";
-  let regressionDetails = null;
+  let regressionDetails: string | null = null;
 
   if (regressionDetected) {
     // Check if this is the second consecutive regression

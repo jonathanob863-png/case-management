@@ -691,12 +691,12 @@ function SessionWorkflow({
     );
   }
 
-  const { session, template, stepResults } = data;
+  const { session, template, stepResults } = data as any;
   const steps = (template?.steps as any[]) || [];
   const currentIdx = session.currentStepIndex ?? 0;
   const isCompleted = session.status === "completed";
   const isAbandoned = session.status === "abandoned";
-  const findings = (session.findings as Record<string, unknown>) || {};
+  const findings = (session.findings as Record<string, any>) || {};
 
   return (
     <div className="space-y-6">

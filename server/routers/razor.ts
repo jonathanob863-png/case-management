@@ -1014,7 +1014,7 @@ export const razorRouter = router({
             },
           },
         });
-        const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? "{}");
+        const parsed = JSON.parse(String(llmRes.choices?.[0]?.message?.content ?? "{}"));
         // Persist classification to DB
         await rawExecute(
           `UPDATE razor_osint_entries SET category = ?, severity = ? WHERE id = ?`,
@@ -1058,7 +1058,7 @@ export const razorRouter = router({
             },
           },
         });
-        const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? "{}");
+        const parsed = JSON.parse(String(llmRes.choices?.[0]?.message?.content ?? "{}"));
         return { patterns: parsed.patterns ?? [], summary: parsed.summary ?? `Analysed ${rows.length} entries.` };
       } catch (e) {
         console.error("[RAZOR AI] Pattern analysis failed:", e);
@@ -1098,7 +1098,7 @@ export const razorRouter = router({
             },
           },
         });
-        const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? "{}");
+        const parsed = JSON.parse(String(llmRes.choices?.[0]?.message?.content ?? "{}"));
         return parsed;
       } catch (e: any) {
         if (e?.code === 'NOT_FOUND') throw e;

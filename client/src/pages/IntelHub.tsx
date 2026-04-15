@@ -1526,7 +1526,7 @@ function IntelNewsPanel() {
   };
 
   const allArticles = [
-    ...(gnewsQ.data?.articles ?? []).map((a: any) => ({ ...a, source: "GNews" })),
+    ...((gnewsQ.data as any)?.articles ?? gnewsQ.data?.results ?? []).map((a: any) => ({ ...a, source: "GNews" })),
     ...(guardianQ.data?.results ?? []).map((a: any) => ({
       title: a.webTitle ?? a.title,
       url: a.webUrl ?? a.url,

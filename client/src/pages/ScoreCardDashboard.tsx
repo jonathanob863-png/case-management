@@ -146,11 +146,11 @@ export default function ScoreCardDashboard() {
               toast.info('Running AI analysis...');
               try {
                 const [narr, anom, acts] = await Promise.all([
-                  narrativeMut.mutateAsync({ weekKey, region }),
+                  narrativeMut.mutateAsync({ weekKey, region: region ?? '' }),
                   anomalyMut.mutateAsync({ weekKey }),
                   actionsMut.mutateAsync({ weekKey, region }),
                 ]);
-                setAiNarrative(narr.narrative);
+                setAiNarrative(narr.narrative as string);
                 setAiAnomalies(anom);
                 setAiActions(acts);
                 toast.success('AI analysis complete');

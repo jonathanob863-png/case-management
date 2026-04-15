@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import {
   Activity, AlertTriangle, CheckCircle2, Clock, Cpu, Loader2,
   Pause, Play, RefreshCw, Server, Shield, Zap, Eye, Radio,
@@ -65,7 +65,7 @@ function timeUntil(ts: number | null): string {
 
 export default function JobMonitor() {
   const { user } = useAuth();
-  const { toast } = useToast();
+
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "running" | "error" | "idle">("all");
@@ -76,9 +76,9 @@ export default function JobMonitor() {
   const triggerMut = trpc.xyops.triggerRun.useMutation({
     onSuccess: (data) => {
       if (data.triggered) {
-        toast({ title: "Job triggered", description: `Job ID: ${data.jobId}` });
+        toast.success(`Job triggered — Job ID: ${data.jobId}`);
       } else {
-        toast({ title: "Manual trigger unavailable", description: data.message ?? "Connect xyOps to enable manual triggers", variant: "destructive" });
+        toast.error(data.message ?? "Connect xyOps to enable manual triggers");
       }
       jobsQ.refetch();
       summaryQ.refetch();
@@ -90,18 +90,18 @@ export default function JobMonitor() {
   const jobs = useMemo(() => {
     if (!jobsQ.data?.jobs) return [];
     let list = jobsQ.data.jobs;
-    if (filter === "running") list = list.filter(j => j.definition?.lastStatus === "running");
-    if (filter === "error") list = list.filter(j => j.definition?.lastStatus === "error");
-    if (filter === "idle") list = list.filter(j => j.definition?.lastStatus === "idle");
+    if (filter === "running") list = list.filter(j => (j.definition as any)?.lastStatus === "running");
+    if (filter === "error") list = list.filter(j => (j.definition as any)?.lastStatus === "error");
+    if (filter === "idle") list = list.filter(j => (j.definition as any)?.lastStatus === "idle");
     return list;
   }, [jobsQ.data, filter]);
 
   const groupedJobs = useMemo(() => {
     const groups: Record<string, typeof jobs> = {};
     for (const j of jobs) {
-      const cat = j.definition?.category ?? j.category ?? "other";
+      const cat = (j.definition as any)?.category ?? j.category ?? "other";
       if (!groups[cat]) groups[cat] = [];
-      groups[cat].push(j);
+      groups[cat].push(j as any);
     }
     return groups;
   }, [jobs]);
@@ -363,7 +363,7 @@ function SummaryCard({ icon: Icon, label, value, color }: {
 
 function JobDetailPanel({ jobId, onClose }: { jobId: string; onClose: () => void }) {
   const jobQ = trpc.xyops.getJob.useQuery({ id: jobId });
-  const def = jobQ.data?.definition;
+  const def = jobQ.data?.definition as any;
 
   if (jobQ.isLoading) {
     return (

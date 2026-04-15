@@ -698,8 +698,8 @@ export const appRouter = router({
         if (!isAdminOrManager) {
           const db2 = await getDb();
           if (db2) {
-            const [sop] = await db2.select({ delegatedTo: sops.delegatedTo }).from(sops).where(eq(sops.id, input.id));
-            const isDelegated = sop?.delegatedTo && sop.delegatedTo.toLowerCase() === (ctx.user.name ?? '').toLowerCase();
+            const [sop] = await db2.select({ reviewAssignedTo: sops.reviewAssignedTo }).from(sops).where(eq(sops.id, input.id));
+            const isDelegated = sop?.reviewAssignedTo && sop.reviewAssignedTo.toLowerCase() === (ctx.user.name ?? '').toLowerCase();
             if (!isDelegated) throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
           } else {
             throw new TRPCError({ code: 'FORBIDDEN', message: 'Managers and admins only' });
@@ -2150,8 +2150,8 @@ export const appRouter = router({
         return { populated: inserted.length, metrics: inserted };
       }),
 
-    // ── Scorecard AI ──────────────────────────────────────────────────────────
-    aiGenerateNarrative: protectedProcedure
+    // ── Scorecard AI (enhanced) ──────────────────────────────────────────────
+    aiGenerateNarrativeV2: protectedProcedure
       .input(z.object({ weekKey: z.string(), region: z.string().optional() }))
       .mutation(async ({ input }) => {
         try {
@@ -2216,7 +2216,7 @@ export const appRouter = router({
               },
             },
           });
-          const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? '{}');
+          const parsed = JSON.parse(String(llmRes.choices?.[0]?.message?.content ?? '{}'));
           return { anomalies: parsed.anomalies ?? [], summary: parsed.summary ?? 'No anomalies detected.', weeksAnalysed: weekKeys.length };
         } catch (e) {
           console.error('[Scorecard AI] Anomaly detection failed:', e);
@@ -2260,7 +2260,7 @@ export const appRouter = router({
               },
             },
           });
-          const parsed = JSON.parse(llmRes.choices?.[0]?.message?.content ?? '{}');
+          const parsed = JSON.parse(String(llmRes.choices?.[0]?.message?.content ?? '{}'));
           return { actions: parsed.actions ?? [], overallRecommendation: parsed.overallRecommendation ?? 'No recommendations available.' };
         } catch (e) {
           console.error('[Scorecard AI] Action suggestions failed:', e);

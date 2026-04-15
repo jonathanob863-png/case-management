@@ -384,7 +384,7 @@ export default function Scorecard() {
     setAiNarrativeLoading(true);
     try {
       const res = await aiNarrativeMut.mutateAsync({ weekKey: selectedWeek, region: "Global" });
-      setAiNarrative(res.narrative);
+      setAiNarrative(res.narrative as string);
       toast.success("AI narrative generated");
     } catch { toast.error("Narrative generation failed"); }
     finally { setAiNarrativeLoading(false); }

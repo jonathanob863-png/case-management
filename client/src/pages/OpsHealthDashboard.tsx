@@ -101,7 +101,7 @@ export default function OpsHealthDashboard() {
   const h = health.data;
 
   return (
-    <PageLoadingState loading={health.isLoading} error={health.error?.message}>
+    <PageLoadingState isLoading={health.isLoading} error={health.error ? { message: health.error.message } : null}>
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">

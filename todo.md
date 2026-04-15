@@ -4158,3 +4158,9 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Bug Fixes
 - [x] Fix JobMonitor.tsx broken import: @/hooks/useToast → @/hooks/use-toast
+
+## Strict Import Path Checking
+- [ ] Audit all @/hooks/* and @/components/* imports for casing/naming mismatches
+- [ ] Configure TypeScript strict import validation
+- [ ] Add pnpm prebuild script with tsc --noEmit
+- [ ] Fix any discovered import issues

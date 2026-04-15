@@ -441,7 +441,7 @@ function IocApiPanel({ indicator, indicatorType, enabled }: { indicator: string;
 
   if (!enabled) return null;
 
-  const sources = [];
+  const sources: any[] = [];
 
   if (isIp) {
     sources.push(
