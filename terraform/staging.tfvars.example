@@ -1,0 +1,30 @@
+# ─── TriveraCore — Staging Environment ────────────────────────────────────────
+# Copy this file to staging.tfvars and fill in your values:
+#   cp staging.tfvars.example staging.tfvars
+#   terraform plan -var-file="staging.tfvars"
+# ──────────────────────────────────────────────────────────────────────────────
+
+environment = "staging"
+aws_region  = "us-east-1"
+
+# ─── Compute (small for staging) ─────────────────────────────────────────────
+task_cpu      = "256"
+task_memory   = "512"
+desired_count = 1
+max_count     = 2
+
+# ─── Database (minimal for staging) ──────────────────────────────────────────
+db_instance_count = 1
+db_min_capacity   = 0.5
+db_max_capacity   = 2
+
+# ─── TLS (leave empty for HTTP-only staging) ─────────────────────────────────
+acm_certificate_arn = ""
+
+# ─── Optional Services ───────────────────────────────────────────────────────
+# openai_api_key    = "sk-..."
+# smtp_host         = "smtp.gmail.com"
+# smtp_user         = "alerts@example.com"
+# smtp_pass         = "app-specific-password"
+# notify_email      = "ops@example.com"
+# google_maps_api_key = "AIza..."

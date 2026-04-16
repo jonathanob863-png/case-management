@@ -5,6 +5,7 @@ import { ENV } from "./env";
 import { getModuleStatus } from "../moduleGating";
 import { sendMonthlyComplianceReport } from "../complianceReport";
 import { rawQuery } from "../rawDb";
+import { detectDeployMode, validateEnvironment } from "../startupValidation";
 
 export const systemRouter = router({
   /** Safe deployment configuration — no secrets, only booleans and non-sensitive values */
@@ -91,6 +92,104 @@ export const systemRouter = router({
         gdprRate: result.stats.gdprRate,
       };
     }),
+
+  /** Deploy status — environment mode, configured services, and diagnostics */
+  deployStatus: adminProcedure.query(async () => {
+    const mode = detectDeployMode();
+    const { warnings } = validateEnvironment();
+    const uptime = process.uptime();
+
+    const services = [
+      {
+        name: "Database",
+        key: "database",
+        status: (!!ENV.databaseUrl ? "configured" : "missing") as "configured" | "missing",
+        detail: ENV.databaseUrl ? "Connected" : "DATABASE_URL not set",
+        required: true,
+      },
+      {
+        name: "Authentication",
+        key: "auth",
+        status: ((ENV.localAuthEnabled || (!!ENV.appId && !!ENV.oAuthServerUrl)) ? "configured" : "missing") as "configured" | "missing",
+        detail: ENV.localAuthEnabled
+          ? "Local email/password"
+          : (!!ENV.appId && !!ENV.oAuthServerUrl)
+            ? "Manus OAuth"
+            : "No auth provider configured",
+        required: true,
+      },
+      {
+        name: "LLM / AI",
+        key: "llm",
+        status: (!!ENV.openaiApiKey ? "configured" : "missing") as "configured" | "missing",
+        detail: ENV.openaiApiKey
+          ? `OpenAI${ENV.openaiApiUrl ? " (custom endpoint)" : ""}`
+          : "OPENAI_API_KEY not set — AI features disabled",
+        required: false,
+      },
+      {
+        name: "Email / SMTP",
+        key: "smtp",
+        status: (!!(ENV.smtpHost && ENV.smtpUser) ? "configured" : "missing") as "configured" | "missing",
+        detail: (ENV.smtpHost && ENV.smtpUser)
+          ? `${ENV.smtpHost}:${ENV.smtpPort}`
+          : "SMTP not configured — email notifications disabled",
+        required: false,
+      },
+      {
+        name: "File Storage (S3)",
+        key: "s3",
+        status: (!!(process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY)
+          ? "configured" : "missing") as "configured" | "missing",
+        detail: (process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY)
+          ? `Bucket: ${process.env.S3_BUCKET_NAME || process.env.S3_BUCKET || "default"}`
+          : "S3 not configured — file uploads disabled",
+        required: false,
+      },
+      {
+        name: "Google Maps",
+        key: "maps",
+        status: (!!(process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY)
+          ? "configured" : "missing") as "configured" | "missing",
+        detail: (process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY)
+          ? "API key configured"
+          : "No API key — Geo Intel Map disabled",
+        required: false,
+      },
+      {
+        name: "Stripe Payments",
+        key: "stripe",
+        status: (!!process.env.STRIPE_SECRET_KEY ? "configured" : "missing") as "configured" | "missing",
+        detail: process.env.STRIPE_SECRET_KEY
+          ? "Stripe connected"
+          : "STRIPE_SECRET_KEY not set — payments disabled",
+        required: false,
+      },
+      {
+        name: "Redis Cache",
+        key: "redis",
+        status: (!!process.env.REDIS_URL ? "configured" : "missing") as "configured" | "missing",
+        detail: process.env.REDIS_URL
+          ? "Connected"
+          : "Using in-process LRU cache",
+        required: false,
+      },
+    ];
+
+    const configuredCount = services.filter(s => s.status === "configured").length;
+    const totalCount = services.length;
+
+    return {
+      mode,
+      environment: process.env.NODE_ENV ?? "development",
+      version: process.env.npm_package_version ?? "unknown",
+      uptime: Math.floor(uptime),
+      services,
+      configuredCount,
+      totalCount,
+      warnings,
+    };
+  }),
 
   /** List past compliance reports (admin only) */
   complianceReportHistory: adminProcedure

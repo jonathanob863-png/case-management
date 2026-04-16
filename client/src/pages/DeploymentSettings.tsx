@@ -1,15 +1,40 @@
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   CheckCircle2, XCircle, AlertTriangle, Copy, ExternalLink,
-  Globe, Mail, Brain, Database, Shield, Layers, Settings
+  Globe, Mail, Brain, Database, Shield, Layers, Settings,
+  Server, Clock, RefreshCw, CreditCard, HardDrive, Map, Zap
 } from "lucide-react";
 import { toast } from "sonner";
+import { useState, useCallback, useEffect } from "react";
+
+/* ── Helpers ─────────────────────────────────────────────────────────────── */
 
 function copyToClipboard(text: string, label: string) {
   navigator.clipboard.writeText(text).then(() => toast.success(`${label} copied`));
 }
+
+function formatUptime(seconds: number): string {
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+const SERVICE_ICONS: Record<string, React.ReactNode> = {
+  database: <Database className="w-4 h-4" />,
+  auth: <Shield className="w-4 h-4" />,
+  llm: <Brain className="w-4 h-4" />,
+  smtp: <Mail className="w-4 h-4" />,
+  s3: <HardDrive className="w-4 h-4" />,
+  maps: <Map className="w-4 h-4" />,
+  stripe: <CreditCard className="w-4 h-4" />,
+  redis: <Zap className="w-4 h-4" />,
+};
+
+/* ── Reusable Components ─────────────────────────────────────────────────── */
 
 function StatusBadge({ ok, label }: { ok: boolean; label?: string }) {
   return ok ? (
@@ -66,6 +91,156 @@ function Section({ icon, title, status, children }: {
   );
 }
 
+/* ── Deploy Status Panel ─────────────────────────────────────────────────── */
+
+function DeployStatusPanel() {
+  const deployStatus = trpc.system.deployStatus.useQuery(undefined, {
+    refetchInterval: 30_000,
+  });
+  const [lastRefresh, setLastRefresh] = useState(new Date());
+
+  useEffect(() => {
+    if (deployStatus.data) setLastRefresh(new Date());
+  }, [deployStatus.data]);
+
+  const handleRefresh = useCallback(() => {
+    deployStatus.refetch();
+  }, [deployStatus]);
+
+  if (deployStatus.isLoading) {
+    return (
+      <div className="rounded-xl p-6 text-center" style={{ border: "1px solid rgba(255,255,255,0.06)", background: "rgba(255,255,255,0.02)" }}>
+        <div className="text-sm text-muted-foreground">Loading deploy status…</div>
+      </div>
+    );
+  }
+
+  if (deployStatus.error) {
+    return null; // Silently skip if not admin
+  }
+
+  const ds = deployStatus.data!;
+  const pct = Math.round((ds.configuredCount / ds.totalCount) * 100);
+
+  return (
+    <div className="space-y-4">
+      {/* Mode + Uptime + Progress header */}
+      <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
+        <div className="flex items-center justify-between px-4 py-3" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="flex items-center gap-2.5">
+            <Server className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-semibold text-foreground">Deploy Status</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <button onClick={handleRefresh} className="text-muted-foreground hover:text-foreground" title="Refresh">
+              <RefreshCw className={`w-3.5 h-3.5 ${deployStatus.isFetching ? "animate-spin" : ""}`} />
+            </button>
+            <span className="text-[10px] text-muted-foreground">
+              {lastRefresh.toLocaleTimeString()}
+            </span>
+          </div>
+        </div>
+
+        <div className="px-4 pt-3 pb-4 space-y-4">
+          {/* Mode + Environment + Uptime badges */}
+          <div className="flex flex-wrap gap-2">
+            <Badge className="text-[10px] h-5 bg-indigo-500/10 text-indigo-400 border-indigo-500/20">
+              {ds.mode === "manus" ? "Manus Hosted" : "Standalone"}
+            </Badge>
+            <Badge className="text-[10px] h-5 bg-white/5 text-foreground border-white/10">
+              {ds.environment}
+            </Badge>
+            <Badge className="text-[10px] h-5 bg-white/5 text-foreground border-white/10">
+              v{ds.version}
+            </Badge>
+            <Badge className="text-[10px] h-5 bg-white/5 text-foreground border-white/10">
+              <Clock className="w-3 h-3 mr-1" />
+              {formatUptime(ds.uptime)}
+            </Badge>
+          </div>
+
+          {/* Progress bar */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-xs text-muted-foreground">
+                Services configured
+              </span>
+              <span className="text-xs font-medium text-foreground">
+                {ds.configuredCount} / {ds.totalCount}
+              </span>
+            </div>
+            <div className="h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${pct}%`,
+                  background: pct === 100
+                    ? "linear-gradient(90deg, #22c55e, #16a34a)"
+                    : pct >= 50
+                      ? "linear-gradient(90deg, #f59e0b, #d97706)"
+                      : "linear-gradient(90deg, #ef4444, #dc2626)",
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Service grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {ds.services.map((svc) => (
+              <div
+                key={svc.key}
+                className="rounded-lg p-3 flex items-start gap-2.5"
+                style={{
+                  background: "rgba(255,255,255,0.02)",
+                  border: `1px solid ${svc.status === "configured"
+                    ? "rgba(34,197,94,0.15)"
+                    : svc.required
+                      ? "rgba(239,68,68,0.2)"
+                      : "rgba(255,255,255,0.06)"}`,
+                }}
+              >
+                <span className={svc.status === "configured" ? "text-green-400" : svc.required ? "text-red-400" : "text-muted-foreground"}>
+                  {SERVICE_ICONS[svc.key] || <Server className="w-4 h-4" />}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-medium text-foreground">{svc.name}</span>
+                    {svc.required && (
+                      <Badge variant="outline" className="text-[9px] h-3.5 px-1 border-amber-500/30 text-amber-400">req</Badge>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground leading-relaxed mt-0.5 truncate" title={svc.detail}>
+                    {svc.detail}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Warnings */}
+          {ds.warnings.length > 0 && (
+            <div className="rounded-lg p-3 space-y-1.5" style={{ background: "rgba(245,158,11,0.06)", border: "1px solid rgba(245,158,11,0.15)" }}>
+              <div className="flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-xs font-medium text-amber-400">
+                  {ds.warnings.length} warning{ds.warnings.length > 1 ? "s" : ""}
+                </span>
+              </div>
+              {ds.warnings.map((w, i) => (
+                <p key={i} className="text-[10px] text-amber-300/80 leading-relaxed pl-5">
+                  {w}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Main Page ───────────────────────────────────────────────────────────── */
+
 export default function DeploymentSettings() {
   const config = trpc.system.deploymentConfig.useQuery();
 
@@ -98,28 +273,13 @@ export default function DeploymentSettings() {
         <div>
           <h1 className="text-xl font-bold text-foreground">Deployment Settings</h1>
           <p className="text-xs text-muted-foreground">
-            Self-hosting configuration — set these environment variables in your <code className="text-xs bg-white/5 px-1 rounded">.env</code> file or deployment platform.
+            Environment status, service configuration, and self-hosting reference.
           </p>
         </div>
       </div>
 
-      {/* Status overview */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: "Auth", ok: d.localAuthEnabled || d.oauthEnabled, icon: <Shield className="w-4 h-4" /> },
-          { label: "Email / SMTP", ok: d.smtpConfigured, icon: <Mail className="w-4 h-4" /> },
-          { label: "LLM", ok: d.llmConfigured, icon: <Brain className="w-4 h-4" /> },
-          { label: "Database", ok: d.databaseConfigured, icon: <Database className="w-4 h-4" /> },
-        ].map(item => (
-          <div key={item.label} className="rounded-xl p-3 flex items-center gap-2.5" style={{ background: "rgba(255,255,255,0.02)", border: `1px solid ${item.ok ? "rgba(34,197,94,0.2)" : "rgba(239,68,68,0.2)"}` }}>
-            <span className={item.ok ? "text-green-400" : "text-red-400"}>{item.icon}</span>
-            <div>
-              <div className="text-xs font-medium text-foreground">{item.label}</div>
-              <div className={`text-xs ${item.ok ? "text-green-400" : "text-red-400"}`}>{item.ok ? "OK" : "Missing"}</div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Deploy Status Panel — real-time service overview */}
+      <DeployStatusPanel />
 
       {/* App Base URL */}
       <Section

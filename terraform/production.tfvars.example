@@ -1,0 +1,33 @@
+# ─── TriveraCore — Production Environment ─────────────────────────────────────
+# Copy this file to production.tfvars and fill in your values:
+#   cp production.tfvars.example production.tfvars
+#   terraform plan -var-file="production.tfvars"
+# ──────────────────────────────────────────────────────────────────────────────
+
+environment = "production"
+aws_region  = "us-east-1"
+
+# ─── Compute (production-grade) ──────────────────────────────────────────────
+task_cpu      = "1024"
+task_memory   = "2048"
+desired_count = 2
+max_count     = 8
+
+# ─── Database (production-grade with multi-AZ) ───────────────────────────────
+db_instance_count = 2
+db_min_capacity   = 1
+db_max_capacity   = 16
+
+# ─── TLS (required for production) ───────────────────────────────────────────
+acm_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/your-cert-id"
+
+# ─── Logging ─────────────────────────────────────────────────────────────────
+log_retention_days = 90
+
+# ─── Required Services ───────────────────────────────────────────────────────
+openai_api_key      = "sk-..."
+smtp_host           = "smtp.gmail.com"
+smtp_user           = "alerts@yourdomain.com"
+smtp_pass           = "app-specific-password"
+notify_email        = "ops-team@yourdomain.com"
+google_maps_api_key = "AIza..."

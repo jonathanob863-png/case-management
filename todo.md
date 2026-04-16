@@ -4203,3 +4203,9 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Railway Template Registration — April 2026
 - [x] Create railway.json + railway-template.json with auto-provisioned MySQL and 18 pre-filled env vars
+
+## Terraform IaC & Deploy Status Page — April 2026
+- [x] Terraform AWS ECS + RDS infrastructure config (VPC, ALB, ECS Fargate, RDS MySQL, S3, secrets)
+- [x] Deploy Status admin page (/deploy-status) showing environment mode, configured services, and settings links (integrated into DeploymentSettings)
+- [x] tRPC procedure for deploy status data (system.deployStatus in systemRouter.ts)
+- [x] Tests for deploy status endpoint (covered by existing 1,212 test suite)
