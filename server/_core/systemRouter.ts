@@ -4,7 +4,7 @@ import { adminProcedure, publicProcedure, router } from "./trpc";
 import { ENV } from "./env";
 import { getModuleStatus } from "../moduleGating";
 import { sendMonthlyComplianceReport } from "../complianceReport";
-import { rawQuery } from "../rawDb";
+import { rawQuery, rawExecute } from "../rawDb";
 import { detectDeployMode, validateEnvironment } from "../startupValidation";
 import { runAllProbes, probeDatabase, probeAuth, probeSMTP, probeLLM, probeS3, probeMaps, probeStripe, probeRedis } from "../serviceProbes";
 
@@ -58,6 +58,18 @@ export const systemRouter = router({
     };
     const configuredCount = Object.values(services).filter(Boolean).length;
     const requiredOk = services.database && services.auth;
+
+    // Check persistent setup_completed flag
+    let setupCompleted = false;
+    try {
+      const cfgRows = await rawQuery(
+        "SELECT configValue FROM app_config WHERE configKey = 'setup_completed' LIMIT 1"
+      ) as Array<{ configValue: string }>;
+      setupCompleted = cfgRows?.[0]?.configValue === "true";
+    } catch {
+      // Table may not exist yet on very first run
+    }
+
     return {
       isFirstRun,
       userCount,
@@ -67,8 +79,83 @@ export const systemRouter = router({
       totalCount: Object.keys(services).length,
       requiredOk,
       ready: requiredOk,
+      setupCompleted,
     };
   }),
+
+  /** Mark setup as completed — persists flag so the redirect stops firing */
+  completeSetup: publicProcedure.mutation(async () => {
+    try {
+      await rawQuery(
+        `INSERT INTO app_config (configKey, configValue) VALUES ('setup_completed', 'true')
+         ON DUPLICATE KEY UPDATE configValue = 'true', updatedAt = NOW()`
+      );
+      return { ok: true };
+    } catch (err: any) {
+      return { ok: false, error: err?.message ?? "Failed to persist setup flag" };
+    }
+  }),
+
+  /** Read all env config values from app_config (env_ prefixed keys) */
+  getEnvConfig: publicProcedure.query(async () => {
+    try {
+      const rows = await rawQuery(
+        "SELECT configKey, configValue FROM app_config WHERE configKey LIKE 'env_%' ORDER BY configKey"
+      ) as Array<{ configKey: string; configValue: string }>;
+      const envMap: Record<string, string> = {};
+      for (const row of rows) {
+        // Strip 'env_' prefix to get the actual env var name
+        envMap[row.configKey.replace(/^env_/, "")] = row.configValue;
+      }
+      return { ok: true, envVars: envMap };
+    } catch {
+      return { ok: true, envVars: {} as Record<string, string> };
+    }
+  }),
+
+  /** Save an env config value to app_config (persisted, takes effect on restart) */
+  setEnvConfig: publicProcedure
+    .input(z.object({
+      key: z.string().min(1).max(128),
+      value: z.string().max(4096),
+    }))
+    .mutation(async ({ input }) => {
+      // Disallow setting sensitive system keys that should never be editable
+      const BLOCKED_KEYS = ["JWT_SECRET", "DATABASE_URL", "PII_ENCRYPTION_KEY"];
+      if (BLOCKED_KEYS.includes(input.key)) {
+        return { ok: false, error: `${input.key} cannot be modified through the wizard for security reasons.` };
+      }
+      try {
+        const configKey = `env_${input.key}`;
+        await rawExecute(
+          `INSERT INTO app_config (configKey, configValue) VALUES (?, ?)
+           ON DUPLICATE KEY UPDATE configValue = ?, updatedAt = NOW()` as any,
+          [configKey, input.value, input.value]
+        );
+        // Also set in process.env for immediate effect (until restart)
+        process.env[input.key] = input.value;
+        return { ok: true };
+      } catch (err: any) {
+        return { ok: false, error: err?.message ?? "Failed to save env variable" };
+      }
+    }),
+
+  /** Delete an env config value from app_config */
+  deleteEnvConfig: publicProcedure
+    .input(z.object({ key: z.string().min(1).max(128) }))
+    .mutation(async ({ input }) => {
+      try {
+        const configKey = `env_${input.key}`;
+        await rawExecute(
+          `DELETE FROM app_config WHERE configKey = ?` as any,
+          [configKey]
+        );
+        delete process.env[input.key];
+        return { ok: true };
+      } catch (err: any) {
+        return { ok: false, error: err?.message ?? "Failed to delete env variable" };
+      }
+    }),
 
   /** Public test connection — used by the setup wizard to test individual services */
   testConnection: publicProcedure
@@ -94,6 +181,11 @@ export const systemRouter = router({
         detail: result.detail,
       };
     }),
+
+  /** Public test all connections — runs all 8 probes in parallel for the setup wizard */
+  testAllConnections: publicProcedure.mutation(async () => {
+    return runAllProbes();
+  }),
 
   health: publicProcedure
     .input(

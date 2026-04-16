@@ -1,13 +1,15 @@
 import { trpc } from "@/lib/trpc";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import {
   CheckCircle2, XCircle, ChevronRight, ChevronLeft,
   Database, Shield, Mail, Brain, HardDrive, Map,
   CreditCard, Zap, Rocket, ExternalLink, Copy, AlertTriangle,
-  ArrowRight, Server, Settings, Loader2, Wifi, WifiOff, Clock
+  ArrowRight, Server, Settings, Loader2, Wifi, WifiOff, Clock,
+  Save, Trash2, Eye, EyeOff, Edit3
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 /* ── Step Definitions ─────────────────────────────────────────────────── */
 
@@ -225,12 +227,24 @@ function StepCard({
 
 function StepDetail({ step, configured }: { step: SetupStep; configured: boolean }) {
   const testMutation = trpc.system.testConnection.useMutation();
+  const setEnvMutation = trpc.system.setEnvConfig.useMutation();
+  const deleteEnvMutation = trpc.system.deleteEnvConfig.useMutation();
+  const { data: envData } = trpc.system.getEnvConfig.useQuery();
+  const utils = trpc.useUtils();
+
   const [testResult, setTestResult] = useState<{
     ok: boolean;
     status: string;
     responseMs: number | null;
     detail: string;
   } | null>(null);
+
+  // Track which env vars are being edited and their draft values
+  const [editingVars, setEditingVars] = useState<Record<string, boolean>>({});
+  const [draftValues, setDraftValues] = useState<Record<string, string>>({});
+  const [showValues, setShowValues] = useState<Record<string, boolean>>({});
+
+  const BLOCKED_KEYS = ["JWT_SECRET", "DATABASE_URL", "PII_ENCRYPTION_KEY"];
 
   const handleTestConnection = async () => {
     setTestResult(null);
@@ -253,6 +267,49 @@ function StepDetail({ step, configured }: { step: SetupStep; configured: boolean
       toast.error(`${step.title}: ${errResult.detail}`);
     }
   };
+
+  const handleSaveEnv = async (key: string) => {
+    const value = draftValues[key];
+    if (value === undefined || value === "") {
+      toast.error("Value cannot be empty");
+      return;
+    }
+    try {
+      const result = await setEnvMutation.mutateAsync({ key, value });
+      if (result.ok) {
+        toast.success(`${key} saved successfully. Takes effect immediately.`);
+        setEditingVars(prev => ({ ...prev, [key]: false }));
+        utils.system.getEnvConfig.invalidate();
+        utils.system.setupStatus.invalidate();
+      } else {
+        toast.error((result as any).error ?? "Failed to save");
+      }
+    } catch (err: any) {
+      toast.error(err?.message ?? "Failed to save");
+    }
+  };
+
+  const handleDeleteEnv = async (key: string) => {
+    try {
+      const result = await deleteEnvMutation.mutateAsync({ key });
+      if (result.ok) {
+        toast.success(`${key} removed.`);
+        setEditingVars(prev => ({ ...prev, [key]: false }));
+        setDraftValues(prev => { const n = { ...prev }; delete n[key]; return n; });
+        utils.system.getEnvConfig.invalidate();
+        utils.system.setupStatus.invalidate();
+      } else {
+        toast.error((result as any).error ?? "Failed to delete");
+      }
+    } catch (err: any) {
+      toast.error(err?.message ?? "Failed to delete");
+    }
+  };
+
+  const getSavedValue = (key: string) => envData?.envVars?.[key] ?? "";
+  const isBlocked = (key: string) => BLOCKED_KEYS.includes(key);
+  const isSensitive = (key: string) =>
+    key.includes("SECRET") || key.includes("PASS") || key.includes("KEY") || key.includes("TOKEN");
 
   return (
     <div className="space-y-5">
@@ -304,9 +361,7 @@ function StepDetail({ step, configured }: { step: SetupStep; configured: boolean
       {testResult && (
         <div
           className={`flex items-center gap-3 p-3 rounded-lg ${
-            testResult.ok
-              ? "bg-green-500/5"
-              : "bg-red-500/5"
+            testResult.ok ? "bg-green-500/5" : "bg-red-500/5"
           }`}
           style={{ border: `1px solid ${testResult.ok ? "rgba(34,197,94,0.2)" : "rgba(239,68,68,0.2)"}` }}
         >
@@ -333,42 +388,157 @@ function StepDetail({ step, configured }: { step: SetupStep; configured: boolean
       {/* Description */}
       <p className="text-sm text-muted-foreground leading-relaxed">{step.description}</p>
 
-      {/* Environment Variables */}
+      {/* Environment Variables with Editor */}
       <div className="space-y-2">
-        <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">Environment Variables</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">Environment Variables</h3>
+          <span className="text-[10px] text-muted-foreground">Changes take effect immediately</span>
+        </div>
         <div className="rounded-lg overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
-          {step.envVars.map((env, i) => (
-            <div
-              key={env.name}
-              className={`flex items-start gap-3 px-3 py-2.5 ${i > 0 ? "border-t border-white/[0.04]" : ""}`}
-              style={{ background: i % 2 === 0 ? "rgba(255,255,255,0.01)" : "transparent" }}
-            >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
+          {step.envVars.map((env, i) => {
+            const saved = getSavedValue(env.name);
+            const isEditing = editingVars[env.name] ?? false;
+            const blocked = isBlocked(env.name);
+            const sensitive = isSensitive(env.name);
+            const visible = showValues[env.name] ?? false;
+
+            return (
+              <div
+                key={env.name}
+                className={`px-3 py-3 ${i > 0 ? "border-t border-white/[0.04]" : ""}`}
+                style={{ background: i % 2 === 0 ? "rgba(255,255,255,0.01)" : "transparent" }}
+              >
+                {/* Var name + badges */}
+                <div className="flex items-center gap-2 mb-1.5">
                   <code className="text-xs font-mono font-semibold text-foreground">{env.name}</code>
                   {env.required && (
                     <span className="text-[9px] px-1 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
                       required
                     </span>
                   )}
+                  {blocked && (
+                    <span className="text-[9px] px-1 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20">
+                      read-only
+                    </span>
+                  )}
+                  {saved && !isEditing && (
+                    <span className="text-[9px] px-1 py-0.5 rounded bg-green-500/10 text-green-400 border border-green-500/20">
+                      saved
+                    </span>
+                  )}
                   <button
                     onClick={() => copyToClipboard(env.name, env.name)}
-                    className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="text-muted-foreground hover:text-foreground"
                   >
                     <Copy className="w-3 h-3" />
                   </button>
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5">{env.description}</p>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[10px] text-zinc-500">Example:</span>
-                  <code className="text-[10px] text-zinc-400 bg-white/5 px-1.5 py-0.5 rounded font-mono">{env.example}</code>
-                  <button onClick={() => copyToClipboard(env.example, "Example")} className="text-zinc-600 hover:text-zinc-400">
-                    <Copy className="w-2.5 h-2.5" />
-                  </button>
-                </div>
+
+                {/* Description */}
+                <p className="text-xs text-muted-foreground mb-2">{env.description}</p>
+
+                {/* Editor row */}
+                {!blocked && (
+                  <div className="flex items-center gap-2">
+                    {isEditing ? (
+                      <>
+                        <div className="flex-1 relative">
+                          <Input
+                            type={sensitive && !visible ? "password" : "text"}
+                            value={draftValues[env.name] ?? saved}
+                            onChange={e => setDraftValues(prev => ({ ...prev, [env.name]: e.target.value }))}
+                            placeholder={env.example}
+                            className="h-8 text-xs font-mono pr-8"
+                          />
+                          {sensitive && (
+                            <button
+                              onClick={() => setShowValues(prev => ({ ...prev, [env.name]: !prev[env.name] }))}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                            >
+                              {visible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            </button>
+                          )}
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleSaveEnv(env.name)}
+                          disabled={setEnvMutation.isPending}
+                          className="h-8 gap-1 text-green-400 border-green-500/30 hover:bg-green-500/10"
+                        >
+                          {setEnvMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                          Save
+                        </Button>
+                        {saved && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDeleteEnv(env.name)}
+                            disabled={deleteEnvMutation.isPending}
+                            className="h-8 gap-1 text-red-400 border-red-500/30 hover:bg-red-500/10"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditingVars(prev => ({ ...prev, [env.name]: false }))}
+                          className="h-8 text-xs"
+                        >
+                          Cancel
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        {saved ? (
+                          <div className="flex-1 flex items-center gap-2">
+                            <code className="text-[11px] font-mono text-green-400/80 bg-green-500/5 px-2 py-1 rounded border border-green-500/10">
+                              {sensitive && !visible
+                                ? `${saved.slice(0, 4)}${"•".repeat(Math.min(saved.length - 4, 20))}`
+                                : saved}
+                            </code>
+                            {sensitive && (
+                              <button
+                                onClick={() => setShowValues(prev => ({ ...prev, [env.name]: !prev[env.name] }))}
+                                className="text-muted-foreground hover:text-foreground"
+                              >
+                                {visible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex-1">
+                            <span className="text-[11px] text-zinc-500 italic">Not set</span>
+                            <span className="text-[10px] text-zinc-600 ml-2">Example: {env.example}</span>
+                          </div>
+                        )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setDraftValues(prev => ({ ...prev, [env.name]: saved }));
+                            setEditingVars(prev => ({ ...prev, [env.name]: true }));
+                          }}
+                          className="h-7 gap-1 text-xs"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          {saved ? "Edit" : "Set"}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* Blocked key info */}
+                {blocked && (
+                  <p className="text-[10px] text-zinc-500 italic mt-1">
+                    This variable is managed by the system and cannot be edited here.
+                  </p>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -391,9 +561,144 @@ function StepDetail({ step, configured }: { step: SetupStep; configured: boolean
 
 /* ── Main Wizard ──────────────────────────────────────────────────────── */
 
+/* ── Test All Summary Grid ────────────────────────────────────────────── */
+
+interface ProbeResult {
+  service: string;
+  key: string;
+  status: "healthy" | "degraded" | "unreachable" | "not_configured";
+  responseMs: number | null;
+  detail: string;
+}
+
+function TestAllGrid({
+  probes,
+  totalMs,
+  onClose,
+}: {
+  probes: ProbeResult[];
+  totalMs: number;
+  onClose: () => void;
+}) {
+  const statusColor = (s: string) => {
+    if (s === "healthy") return "text-green-400 bg-green-500/10";
+    if (s === "degraded") return "text-amber-400 bg-amber-500/10";
+    if (s === "unreachable") return "text-red-400 bg-red-500/10";
+    return "text-zinc-400 bg-zinc-500/10";
+  };
+
+  const statusIcon = (s: string) => {
+    if (s === "healthy") return <CheckCircle2 className="w-4 h-4" />;
+    if (s === "degraded") return <AlertTriangle className="w-4 h-4" />;
+    if (s === "unreachable") return <XCircle className="w-4 h-4" />;
+    return <XCircle className="w-4 h-4 opacity-40" />;
+  };
+
+  const healthy = probes.filter(p => p.status === "healthy").length;
+  const degraded = probes.filter(p => p.status === "degraded").length;
+  const unreachable = probes.filter(p => p.status === "unreachable").length;
+  const notConfigured = probes.filter(p => p.status === "not_configured").length;
+
+  return (
+    <div className="space-y-4">
+      {/* Summary header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-indigo-500/10 text-indigo-400">
+            <Wifi className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">Connection Test Results</h2>
+            <p className="text-xs text-muted-foreground">Completed in {totalMs}ms</p>
+          </div>
+        </div>
+        <Button variant="outline" size="sm" onClick={onClose} className="gap-1.5">
+          <XCircle className="w-3.5 h-3.5" /> Close
+        </Button>
+      </div>
+
+      {/* Summary counters */}
+      <div className="grid grid-cols-4 gap-3">
+        {[
+          { label: "Healthy", count: healthy, color: "text-green-400", bg: "bg-green-500/5", border: "rgba(34,197,94,0.2)" },
+          { label: "Degraded", count: degraded, color: "text-amber-400", bg: "bg-amber-500/5", border: "rgba(245,158,11,0.2)" },
+          { label: "Unreachable", count: unreachable, color: "text-red-400", bg: "bg-red-500/5", border: "rgba(239,68,68,0.2)" },
+          { label: "Not Configured", count: notConfigured, color: "text-zinc-400", bg: "bg-zinc-500/5", border: "rgba(161,161,170,0.15)" },
+        ].map(item => (
+          <div
+            key={item.label}
+            className={`rounded-lg p-3 text-center ${item.bg}`}
+            style={{ border: `1px solid ${item.border}` }}
+          >
+            <p className={`text-xl font-bold ${item.color}`}>{item.count}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{item.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Probe grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {probes.map(probe => (
+          <div
+            key={probe.key}
+            className="flex items-center gap-3 p-3 rounded-lg"
+            style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}
+          >
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${statusColor(probe.status)}`}>
+              {statusIcon(probe.status)}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">{probe.service}</p>
+              <p className="text-[11px] text-muted-foreground truncate">{probe.detail}</p>
+            </div>
+            {probe.responseMs !== null && (
+              <div className="flex items-center gap-1 text-xs text-muted-foreground flex-shrink-0">
+                <Clock className="w-3 h-3" />
+                {probe.responseMs}ms
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Main Wizard ──────────────────────────────────────────────────────── */
+
 export default function SetupWizard() {
   const { data, isLoading, error } = trpc.system.setupStatus.useQuery();
   const [activeStep, setActiveStep] = useState(0);
+  const testAllMutation = trpc.system.testAllConnections.useMutation();
+  const [testAllResults, setTestAllResults] = useState<{
+    probes: ProbeResult[];
+    totalMs: number;
+  } | null>(null);
+
+  const handleTestAll = useCallback(async () => {
+    setTestAllResults(null);
+    try {
+      const result = await testAllMutation.mutateAsync();
+      setTestAllResults({ probes: result.probes, totalMs: result.totalMs });
+      const healthy = result.probes.filter((p: ProbeResult) => p.status === "healthy").length;
+      toast.success(`Test complete: ${healthy}/${result.probes.length} services healthy (${result.totalMs}ms)`);
+    } catch (err: any) {
+      toast.error(`Test All failed: ${err?.message ?? "Unknown error"}`);
+    }
+  }, [testAllMutation]);
+
+  const completeSetupMutation = trpc.system.completeSetup.useMutation();
+  const utils = trpc.useUtils();
+
+  const handleCompleteSetup = useCallback(async () => {
+    try {
+      await completeSetupMutation.mutateAsync();
+      toast.success("Setup marked as complete. The wizard redirect is now disabled.");
+      utils.system.setupStatus.invalidate();
+    } catch (err: any) {
+      toast.error(`Failed to save: ${err?.message ?? "Unknown error"}`);
+    }
+  }, [completeSetupMutation, utils]);
 
   const progress = useMemo(() => {
     if (!data) return { configured: 0, total: 8, percent: 0 };
@@ -473,6 +778,37 @@ export default function SetupWizard() {
           </div>
         </div>
 
+        {/* Test All button */}
+        <div className="flex items-center justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleTestAll}
+            disabled={testAllMutation.isPending}
+            className="gap-1.5"
+          >
+            {testAllMutation.isPending ? (
+              <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Testing All Services...</>
+            ) : (
+              <><Wifi className="w-3.5 h-3.5" /> Test All Connections</>
+            )}
+          </Button>
+        </div>
+
+        {/* Test All Results Grid */}
+        {testAllResults && (
+          <div
+            className="rounded-xl p-6"
+            style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}
+          >
+            <TestAllGrid
+              probes={testAllResults.probes}
+              totalMs={testAllResults.totalMs}
+              onClose={() => setTestAllResults(null)}
+            />
+          </div>
+        )}
+
         {/* Ready status */}
         {data?.requiredOk ? (
           <div className="flex items-center gap-3 p-4 rounded-xl" style={{ background: "rgba(34,197,94,0.06)", border: "1px solid rgba(34,197,94,0.2)" }}>
@@ -483,13 +819,35 @@ export default function SetupWizard() {
                 All required services are configured. {data.isFirstRun ? "Navigate to /login to create your admin account." : "Optional services can be added anytime."}
               </p>
             </div>
-            <a
-              href={data.isFirstRun ? "/login" : "/hub"}
-              className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors"
-            >
-              {data.isFirstRun ? "Create Admin Account" : "Go to Dashboard"}
-              <ArrowRight className="w-3.5 h-3.5" />
-            </a>
+            <div className="ml-auto flex items-center gap-2">
+              {!data.setupCompleted && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCompleteSetup}
+                  disabled={completeSetupMutation.isPending}
+                  className="gap-1.5 text-green-400 border-green-500/30 hover:bg-green-500/10"
+                >
+                  {completeSetupMutation.isPending ? (
+                    <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving...</>
+                  ) : (
+                    <><CheckCircle2 className="w-3.5 h-3.5" /> Mark Setup Complete</>
+                  )}
+                </Button>
+              )}
+              {data.setupCompleted && (
+                <span className="text-[10px] font-medium px-2 py-1 rounded bg-green-500/10 text-green-400 border border-green-500/20">
+                  Setup Completed
+                </span>
+              )}
+              <a
+                href={data.isFirstRun ? "/login" : "/hub"}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors"
+              >
+                {data.isFirstRun ? "Create Admin Account" : "Go to Dashboard"}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
           </div>
         ) : (
           <div className="flex items-start gap-3 p-4 rounded-xl" style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.2)" }}>

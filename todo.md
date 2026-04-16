@@ -4222,3 +4222,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Auto-redirect to /setup on first run for standalone deployments (zero users + standalone mode)
 - [x] Vitest coverage for setupStatus tRPC procedure (29 tests — first-run detection, service config checks, requiredOk flag, configuredCount)
 - [x] Inline "Test Connection" buttons in /setup wizard (DB ping, SMTP test, LLM probe, S3 endpoint, Stripe API, Redis, Maps, Auth) with response times and result banners
+
+## Setup Wizard Enhancements v2 — April 2026
+- [x] "Test All" button that runs all 8 probes in parallel with summary grid — runs via testAllConnections mutation, shows 4-counter summary (healthy/degraded/unreachable/not configured) + per-service cards with response times
+- [x] setup_completed persistence flag in DB so redirect only triggers on unconfigured deployments — stored in app_config table, SmartRoot respects the flag, "Mark Setup Complete" button in wizard
+- [x] Environment variable editor allowing admins to set/update env vars from the /setup wizard UI — inline edit/save/delete per env var with masked sensitive values, blocked system keys, immediate process.env update + DB persistence

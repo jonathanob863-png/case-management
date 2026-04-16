@@ -1,6 +1,7 @@
 /**
  * SmartRoot — renders the Landing page at "/".
- * On standalone first-run (zero users), auto-redirects to /setup wizard.
+ * On standalone first-run (zero users, setup not completed), auto-redirects to /setup wizard.
+ * Once setup is marked complete via the wizard, the redirect stops firing.
  * Authenticated users see a "Go to Dashboard" button in the nav;
  * unauthenticated users see "Access Platform" / "Sign In".
  */
@@ -21,6 +22,12 @@ export default function SmartRoot() {
 
   useEffect(() => {
     if (isLoading || checked) return;
+
+    // Skip redirect if setup has been explicitly completed
+    if (data?.setupCompleted) {
+      setChecked(true);
+      return;
+    }
 
     // Only redirect on standalone first-run (zero users + standalone mode)
     if (data && data.isFirstRun && data.mode === "standalone") {
