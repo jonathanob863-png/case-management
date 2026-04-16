@@ -6,6 +6,7 @@ import { getModuleStatus } from "../moduleGating";
 import { sendMonthlyComplianceReport } from "../complianceReport";
 import { rawQuery } from "../rawDb";
 import { detectDeployMode, validateEnvironment } from "../startupValidation";
+import { runAllProbes } from "../serviceProbes";
 
 export const systemRouter = router({
   /** Safe deployment configuration — no secrets, only booleans and non-sensitive values */
@@ -35,6 +36,37 @@ export const systemRouter = router({
       // Runtime
       nodeEnv: process.env.NODE_ENV ?? "development",
       version: process.env.npm_package_version ?? "unknown",
+    };
+  }),
+
+  /** Public setup status — used by the first-run onboarding wizard (no auth required) */
+  setupStatus: publicProcedure.query(async () => {
+    // Count users to detect first-run
+    const result = await rawQuery("SELECT COUNT(*) as cnt FROM users") as Array<{ cnt: number }>;
+    const userCount = result?.[0]?.cnt ?? 0;
+    const isFirstRun = userCount === 0;
+    const mode = detectDeployMode();
+    const services = {
+      database: !!ENV.databaseUrl,
+      auth: !!(ENV.localAuthEnabled || (ENV.appId && ENV.oAuthServerUrl)),
+      smtp: !!(ENV.smtpHost && ENV.smtpUser),
+      llm: !!ENV.openaiApiKey,
+      s3: !!(process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY),
+      maps: !!(process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY),
+      stripe: !!process.env.STRIPE_SECRET_KEY,
+      redis: !!process.env.REDIS_URL,
+    };
+    const configuredCount = Object.values(services).filter(Boolean).length;
+    const requiredOk = services.database && services.auth;
+    return {
+      isFirstRun,
+      userCount,
+      mode,
+      services,
+      configuredCount,
+      totalCount: Object.keys(services).length,
+      requiredOk,
+      ready: requiredOk,
     };
   }),
 
@@ -189,6 +221,11 @@ export const systemRouter = router({
       totalCount,
       warnings,
     };
+  }),
+
+  /** Active service health probes — pings each configured service and returns response times */
+  serviceProbes: adminProcedure.query(async () => {
+    return runAllProbes();
   }),
 
   /** List past compliance reports (admin only) */

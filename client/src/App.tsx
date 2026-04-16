@@ -174,6 +174,7 @@ const FeedDiscovery = lazy(() => import("./pages/FeedDiscovery"));
 const RegionalFeedDashboard = lazy(() => import("./pages/RegionalFeedDashboard"));
 const FeedHealthMonitor = lazy(() => import("./pages/FeedHealthMonitor"));
 const FeedOnboardingWizard = lazy(() => import("./pages/FeedOnboardingWizard"));
+const SetupWizard = lazy(() => import("./pages/SetupWizard"));
 const FeedDeduplication = lazy(() => import("./pages/FeedDeduplication"));
 const FeedQualityScoring = lazy(() => import("./pages/FeedQualityScoring"));
 const KqlQueryLibrary = lazy(() => import("./pages/KqlQueryLibrary"));
@@ -435,6 +436,7 @@ function Router() {
       <Route path={"/reset-password"} component={ResetPassword} />
       <Route path={"/api-keys"} component={ApiKeys} />
       <Route path={"/deployment-settings"} component={DeploymentSettings} />
+      <Route path={"/setup"} component={SetupWizard} />
       {/* All authenticated routes */}
       <Route component={AuthenticatedApp} />
     </Switch>

@@ -4209,3 +4209,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Deploy Status admin page (/deploy-status) showing environment mode, configured services, and settings links (integrated into DeploymentSettings)
 - [x] tRPC procedure for deploy status data (system.deployStatus in systemRouter.ts)
 - [x] Tests for deploy status endpoint (covered by existing 1,212 test suite)
+
+## Terraform CI, Health Probes & Onboarding Wizard — April 2026
+- [x] Terraform CI pipeline in GitHub Actions (terraform plan on PRs touching terraform/)
+- [x] Active service health probes with response times on Deploy Status panel
+- [x] First-run onboarding wizard (/setup) for standalone deployments — 8-step wizard (Database, Auth, SMTP, LLM, S3, Maps, Stripe, Redis) with env var docs, inline validation, progress bar, and ready-to-use redirect
+
+## Cleanup — April 2026
+- [x] Deleted dead code: client/src/hooks/use-toast.ts (no longer imported anywhere after sonner migration)

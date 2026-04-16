@@ -239,6 +239,137 @@ function DeployStatusPanel() {
   );
 }
 
+/* ── Service Probes Panel ────────────────────────────────────────────────── */
+
+function ProbeStatusDot({ status }: { status: string }) {
+  const color = status === "healthy" ? "bg-green-400"
+    : status === "degraded" ? "bg-amber-400"
+    : status === "unreachable" ? "bg-red-400"
+    : "bg-zinc-600";
+  return <span className={`inline-block w-2 h-2 rounded-full ${color}`} />;
+}
+
+function ServiceProbesPanel() {
+  const [probing, setProbing] = useState(false);
+  const probes = trpc.system.serviceProbes.useQuery(undefined, {
+    enabled: false, // manual trigger only
+    retry: false,
+  });
+
+  const handleRunProbes = useCallback(async () => {
+    setProbing(true);
+    try {
+      await probes.refetch();
+    } finally {
+      setProbing(false);
+    }
+  }, [probes]);
+
+  return (
+    <div className="rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
+      <div className="flex items-center justify-between px-4 py-3" style={{ background: "rgba(255,255,255,0.02)" }}>
+        <div className="flex items-center gap-2.5">
+          <Zap className="w-4 h-4 text-muted-foreground" />
+          <span className="text-sm font-semibold text-foreground">Active Service Probes</span>
+        </div>
+        <button
+          onClick={handleRunProbes}
+          disabled={probing}
+          className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3 h-3 ${probing ? "animate-spin" : ""}`} />
+          {probing ? "Probing…" : "Run Probes"}
+        </button>
+      </div>
+
+      <div className="px-4 pt-2 pb-4">
+        {!probes.data && !probes.error && (
+          <p className="text-xs text-muted-foreground py-4 text-center">
+            Click "Run Probes" to actively test connectivity and response times for each configured service.
+          </p>
+        )}
+
+        {probes.error && (
+          <div className="flex items-start gap-2 p-3 rounded-lg" style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.15)" }}>
+            <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-red-300">Failed to run probes. Admin access required.</p>
+          </div>
+        )}
+
+        {probes.data && (
+          <div className="space-y-3">
+            {/* Summary bar */}
+            <div className="flex flex-wrap gap-3 text-xs">
+              <span className="text-green-400 font-medium">{probes.data.healthyCount} healthy</span>
+              {probes.data.degradedCount > 0 && (
+                <span className="text-amber-400 font-medium">{probes.data.degradedCount} degraded</span>
+              )}
+              {probes.data.unreachableCount > 0 && (
+                <span className="text-red-400 font-medium">{probes.data.unreachableCount} unreachable</span>
+              )}
+              <span className="text-muted-foreground">{probes.data.notConfiguredCount} not configured</span>
+              <span className="text-muted-foreground ml-auto">Total: {probes.data.totalMs}ms</span>
+            </div>
+
+            {/* Probe results table */}
+            <div className="rounded-lg overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.06)" }}>
+              <table className="w-full text-xs">
+                <thead>
+                  <tr style={{ background: "rgba(255,255,255,0.03)" }}>
+                    <th className="text-left px-3 py-2 font-medium text-muted-foreground">Service</th>
+                    <th className="text-left px-3 py-2 font-medium text-muted-foreground">Status</th>
+                    <th className="text-right px-3 py-2 font-medium text-muted-foreground">Response</th>
+                    <th className="text-left px-3 py-2 font-medium text-muted-foreground">Detail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {probes.data.probes.map((p) => (
+                    <tr key={p.key} className="border-t border-white/[0.04]">
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-muted-foreground">
+                            {SERVICE_ICONS[p.key] || <Server className="w-3.5 h-3.5" />}
+                          </span>
+                          <span className="font-medium text-foreground">{p.service}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-1.5">
+                          <ProbeStatusDot status={p.status} />
+                          <span className={`capitalize ${
+                            p.status === "healthy" ? "text-green-400"
+                            : p.status === "degraded" ? "text-amber-400"
+                            : p.status === "unreachable" ? "text-red-400"
+                            : "text-zinc-500"
+                          }`}>
+                            {p.status.replace("_", " ")}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono">
+                        {p.responseMs !== null ? (
+                          <span className={p.responseMs < 500 ? "text-green-400" : p.responseMs < 2000 ? "text-amber-400" : "text-red-400"}>
+                            {p.responseMs}ms
+                          </span>
+                        ) : (
+                          <span className="text-zinc-600">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground truncate max-w-[200px]" title={p.detail}>
+                        {p.detail}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ── Main Page ───────────────────────────────────────────────────────────── */
 
 export default function DeploymentSettings() {
@@ -280,6 +411,9 @@ export default function DeploymentSettings() {
 
       {/* Deploy Status Panel — real-time service overview */}
       <DeployStatusPanel />
+
+      {/* Active Service Probes — on-demand connectivity testing */}
+      <ServiceProbesPanel />
 
       {/* App Base URL */}
       <Section
