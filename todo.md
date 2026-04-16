@@ -4217,3 +4217,8 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Cleanup — April 2026
 - [x] Deleted dead code: client/src/hooks/use-toast.ts (no longer imported anywhere after sonner migration)
+
+## Setup Wizard Enhancements — April 2026
+- [x] Auto-redirect to /setup on first run for standalone deployments (zero users + standalone mode)
+- [x] Vitest coverage for setupStatus tRPC procedure (29 tests — first-run detection, service config checks, requiredOk flag, configuredCount)
+- [x] Inline "Test Connection" buttons in /setup wizard (DB ping, SMTP test, LLM probe, S3 endpoint, Stripe API, Redis, Maps, Auth) with response times and result banners

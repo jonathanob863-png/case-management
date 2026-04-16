@@ -4,7 +4,7 @@ import {
   CheckCircle2, XCircle, ChevronRight, ChevronLeft,
   Database, Shield, Mail, Brain, HardDrive, Map,
   CreditCard, Zap, Rocket, ExternalLink, Copy, AlertTriangle,
-  ArrowRight, Server, Settings
+  ArrowRight, Server, Settings, Loader2, Wifi, WifiOff, Clock
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -224,6 +224,36 @@ function StepCard({
 /* ── Step Detail ──────────────────────────────────────────────────────── */
 
 function StepDetail({ step, configured }: { step: SetupStep; configured: boolean }) {
+  const testMutation = trpc.system.testConnection.useMutation();
+  const [testResult, setTestResult] = useState<{
+    ok: boolean;
+    status: string;
+    responseMs: number | null;
+    detail: string;
+  } | null>(null);
+
+  const handleTestConnection = async () => {
+    setTestResult(null);
+    try {
+      const result = await testMutation.mutateAsync({ service: step.key as any });
+      setTestResult({
+        ok: result.ok,
+        status: result.status ?? (result.ok ? "healthy" : "unreachable"),
+        responseMs: result.responseMs ?? null,
+        detail: result.detail ?? "",
+      });
+      if (result.ok) {
+        toast.success(`${step.title}: Connection successful (${result.responseMs}ms)`);
+      } else {
+        toast.error(`${step.title}: ${result.detail}`);
+      }
+    } catch (err: any) {
+      const errResult = { ok: false, status: "error", responseMs: null, detail: err?.message ?? "Test failed" };
+      setTestResult(errResult);
+      toast.error(`${step.title}: ${errResult.detail}`);
+    }
+  };
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -235,7 +265,7 @@ function StepDetail({ step, configured }: { step: SetupStep; configured: boolean
         >
           {step.icon}
         </div>
-        <div>
+        <div className="flex-1">
           <h2 className="text-lg font-bold text-foreground">{step.title}</h2>
           <div className="flex items-center gap-2 mt-0.5">
             {configured ? (
@@ -252,7 +282,53 @@ function StepDetail({ step, configured }: { step: SetupStep; configured: boolean
             )}
           </div>
         </div>
+        {/* Test Connection Button */}
+        {configured && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleTestConnection}
+            disabled={testMutation.isPending}
+            className="gap-1.5 flex-shrink-0"
+          >
+            {testMutation.isPending ? (
+              <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Testing...</>
+            ) : (
+              <><Wifi className="w-3.5 h-3.5" /> Test Connection</>
+            )}
+          </Button>
+        )}
       </div>
+
+      {/* Test Result Banner */}
+      {testResult && (
+        <div
+          className={`flex items-center gap-3 p-3 rounded-lg ${
+            testResult.ok
+              ? "bg-green-500/5"
+              : "bg-red-500/5"
+          }`}
+          style={{ border: `1px solid ${testResult.ok ? "rgba(34,197,94,0.2)" : "rgba(239,68,68,0.2)"}` }}
+        >
+          {testResult.ok ? (
+            <Wifi className="w-4 h-4 text-green-400 flex-shrink-0" />
+          ) : (
+            <WifiOff className="w-4 h-4 text-red-400 flex-shrink-0" />
+          )}
+          <div className="flex-1 min-w-0">
+            <p className={`text-xs font-semibold ${testResult.ok ? "text-green-400" : "text-red-400"}`}>
+              {testResult.ok ? "Connection Successful" : "Connection Failed"}
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{testResult.detail}</p>
+          </div>
+          {testResult.responseMs !== null && (
+            <div className="flex items-center gap-1 text-xs text-muted-foreground flex-shrink-0">
+              <Clock className="w-3 h-3" />
+              {testResult.responseMs}ms
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Description */}
       <p className="text-sm text-muted-foreground leading-relaxed">{step.description}</p>

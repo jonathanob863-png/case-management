@@ -6,7 +6,7 @@ import { getModuleStatus } from "../moduleGating";
 import { sendMonthlyComplianceReport } from "../complianceReport";
 import { rawQuery } from "../rawDb";
 import { detectDeployMode, validateEnvironment } from "../startupValidation";
-import { runAllProbes } from "../serviceProbes";
+import { runAllProbes, probeDatabase, probeAuth, probeSMTP, probeLLM, probeS3, probeMaps, probeStripe, probeRedis } from "../serviceProbes";
 
 export const systemRouter = router({
   /** Safe deployment configuration — no secrets, only booleans and non-sensitive values */
@@ -69,6 +69,31 @@ export const systemRouter = router({
       ready: requiredOk,
     };
   }),
+
+  /** Public test connection — used by the setup wizard to test individual services */
+  testConnection: publicProcedure
+    .input(z.object({ service: z.enum(["database", "auth", "smtp", "llm", "s3", "maps", "stripe", "redis"]) }))
+    .mutation(async ({ input }) => {
+      const probeMap: Record<string, () => Promise<any>> = {
+        database: probeDatabase,
+        auth: probeAuth,
+        smtp: probeSMTP,
+        llm: probeLLM,
+        s3: probeS3,
+        maps: probeMaps,
+        stripe: probeStripe,
+        redis: probeRedis,
+      };
+      const probeFn = probeMap[input.service];
+      if (!probeFn) return { ok: false, detail: "Unknown service" };
+      const result = await probeFn();
+      return {
+        ok: result.status === "healthy" || result.status === "degraded",
+        status: result.status,
+        responseMs: result.responseMs,
+        detail: result.detail,
+      };
+    }),
 
   health: publicProcedure
     .input(

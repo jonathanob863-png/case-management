@@ -30,7 +30,7 @@ async function timedProbe(
   }
 }
 
-async function probeDatabase(): Promise<ProbeResult> {
+export async function probeDatabase(): Promise<ProbeResult> {
   if (!ENV.databaseUrl) {
     return { service: "Database", key: "database", status: "not_configured", responseMs: null, detail: "DATABASE_URL not set" };
   }
@@ -49,7 +49,7 @@ async function probeDatabase(): Promise<ProbeResult> {
   };
 }
 
-async function probeSMTP(): Promise<ProbeResult> {
+export async function probeSMTP(): Promise<ProbeResult> {
   if (!(ENV.smtpHost && ENV.smtpUser)) {
     return { service: "Email / SMTP", key: "smtp", status: "not_configured", responseMs: null, detail: "SMTP not configured" };
   }
@@ -82,7 +82,7 @@ async function probeSMTP(): Promise<ProbeResult> {
   };
 }
 
-async function probeLLM(): Promise<ProbeResult> {
+export async function probeLLM(): Promise<ProbeResult> {
   if (!ENV.openaiApiKey) {
     return { service: "LLM / AI", key: "llm", status: "not_configured", responseMs: null, detail: "OPENAI_API_KEY not set" };
   }
@@ -105,7 +105,7 @@ async function probeLLM(): Promise<ProbeResult> {
   };
 }
 
-async function probeS3(): Promise<ProbeResult> {
+export async function probeS3(): Promise<ProbeResult> {
   const hasKey = !!(process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY);
   if (!hasKey) {
     return { service: "File Storage (S3)", key: "s3", status: "not_configured", responseMs: null, detail: "S3 credentials not set" };
@@ -129,7 +129,7 @@ async function probeS3(): Promise<ProbeResult> {
   };
 }
 
-async function probeStripe(): Promise<ProbeResult> {
+export async function probeStripe(): Promise<ProbeResult> {
   if (!process.env.STRIPE_SECRET_KEY) {
     return { service: "Stripe Payments", key: "stripe", status: "not_configured", responseMs: null, detail: "STRIPE_SECRET_KEY not set" };
   }
@@ -151,7 +151,7 @@ async function probeStripe(): Promise<ProbeResult> {
   };
 }
 
-async function probeRedis(): Promise<ProbeResult> {
+export async function probeRedis(): Promise<ProbeResult> {
   if (!process.env.REDIS_URL) {
     return { service: "Redis Cache", key: "redis", status: "not_configured", responseMs: null, detail: "Using in-process LRU cache" };
   }
@@ -185,7 +185,7 @@ async function probeRedis(): Promise<ProbeResult> {
   };
 }
 
-async function probeMaps(): Promise<ProbeResult> {
+export async function probeMaps(): Promise<ProbeResult> {
   const hasKey = !!(process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY);
   if (!hasKey) {
     return { service: "Google Maps", key: "maps", status: "not_configured", responseMs: null, detail: "No API key configured" };
@@ -207,7 +207,7 @@ async function probeMaps(): Promise<ProbeResult> {
   };
 }
 
-async function probeAuth(): Promise<ProbeResult> {
+export async function probeAuth(): Promise<ProbeResult> {
   if (ENV.localAuthEnabled) {
     return { service: "Authentication", key: "auth", status: "healthy", responseMs: 0, detail: "Local email/password (no external dependency)" };
   }
