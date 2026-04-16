@@ -4227,3 +4227,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] "Test All" button that runs all 8 probes in parallel with summary grid — runs via testAllConnections mutation, shows 4-counter summary (healthy/degraded/unreachable/not configured) + per-service cards with response times
 - [x] setup_completed persistence flag in DB so redirect only triggers on unconfigured deployments — stored in app_config table, SmartRoot respects the flag, "Mark Setup Complete" button in wizard
 - [x] Environment variable editor allowing admins to set/update env vars from the /setup wizard UI — inline edit/save/delete per env var with masked sensitive values, blocked system keys, immediate process.env update + DB persistence
+
+## Setup Wizard Enhancements v3 — April 2026
+- [x] Env var validation on save — 16 format rules covering DATABASE_URL, SMTP_HOST/PORT, OPENAI_API_KEY/URL, S3_ENDPOINT/REGION, Google Maps keys, Stripe keys, REDIS_URL, and boolean flags
+- [x] Export/import wizard config — "Export .env" downloads timestamped file with quoted values; "Import .env" bulk-upserts from uploaded .env/.txt with comment/blank-line handling and blocked-key skip
+- [x] Setup wizard access control — after first user exists, unauthenticated visitors see login prompt; non-admin users see "Admin Access Only" gate; first-run (zero users) remains open

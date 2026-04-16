@@ -1,11 +1,13 @@
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
 import { useState, useMemo, useCallback } from "react";
 import {
   CheckCircle2, XCircle, ChevronRight, ChevronLeft,
   Database, Shield, Mail, Brain, HardDrive, Map,
   CreditCard, Zap, Rocket, ExternalLink, Copy, AlertTriangle,
   ArrowRight, Server, Settings, Loader2, Wifi, WifiOff, Clock,
-  Save, Trash2, Eye, EyeOff, Edit3
+  Save, Trash2, Eye, EyeOff, Edit3, Download, Upload, FileText
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -668,6 +670,7 @@ function TestAllGrid({
 
 export default function SetupWizard() {
   const { data, isLoading, error } = trpc.system.setupStatus.useQuery();
+  const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [activeStep, setActiveStep] = useState(0);
   const testAllMutation = trpc.system.testAllConnections.useMutation();
   const [testAllResults, setTestAllResults] = useState<{
@@ -688,7 +691,55 @@ export default function SetupWizard() {
   }, [testAllMutation]);
 
   const completeSetupMutation = trpc.system.completeSetup.useMutation();
+  const importEnvMutation = trpc.system.importEnvConfig.useMutation();
   const utils = trpc.useUtils();
+
+  const handleExportConfig = useCallback(async () => {
+    try {
+      const result = await utils.system.exportEnvConfig.fetch();
+      if (!result.ok || !result.content) {
+        toast.error("No configuration to export");
+        return;
+      }
+      const blob = new Blob([result.content], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `triveracore-config-${new Date().toISOString().slice(0, 10)}.env`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${result.count} environment variable${result.count !== 1 ? "s" : ""}`);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Export failed");
+    }
+  }, [utils]);
+
+  const handleImportConfig = useCallback(() => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".env,.txt";
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      try {
+        const content = await file.text();
+        const result = await importEnvMutation.mutateAsync({ content });
+        if (result.ok) {
+          toast.success(`Imported ${result.imported} variable${result.imported !== 1 ? "s" : ""}${result.skipped ? ` (${result.skipped} skipped)` : ""}`);
+          if (result.errors && result.errors.length > 0) {
+            toast.error(`Errors: ${result.errors.join(", ")}`);
+          }
+          utils.system.getEnvConfig.invalidate();
+          utils.system.setupStatus.invalidate();
+        }
+      } catch (err: any) {
+        toast.error(err?.message ?? "Import failed");
+      }
+    };
+    input.click();
+  }, [importEnvMutation, utils]);
 
   const handleCompleteSetup = useCallback(async () => {
     try {
@@ -730,6 +781,48 @@ export default function SetupWizard() {
             Could not connect to the server. Make sure DATABASE_URL is set and the server is running.
           </p>
           <code className="text-xs text-red-300 block">{error.message}</code>
+        </div>
+      </div>
+    );
+  }
+
+  // Access control: after first user exists, only admins can access /setup
+  const hasUsers = data && !data.isFirstRun;
+  if (hasUsers && !authLoading && !isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="max-w-md text-center space-y-4">
+          <Shield className="w-12 h-12 text-amber-400 mx-auto" />
+          <h1 className="text-xl font-bold text-foreground">Authentication Required</h1>
+          <p className="text-sm text-muted-foreground">
+            The setup wizard is restricted to administrators. Please log in to continue.
+          </p>
+          <a
+            href={getLoginUrl() ?? "/login"}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-500 transition-colors"
+          >
+            <Shield className="w-4 h-4" /> Log In
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (hasUsers && isAuthenticated && user?.role !== "admin") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="max-w-md text-center space-y-4">
+          <Shield className="w-12 h-12 text-red-400 mx-auto" />
+          <h1 className="text-xl font-bold text-foreground">Admin Access Only</h1>
+          <p className="text-sm text-muted-foreground">
+            The setup wizard is restricted to administrators. Your current role (<code className="text-xs bg-white/5 px-1.5 py-0.5 rounded">{user?.role ?? "user"}</code>) does not have permission.
+          </p>
+          <a
+            href="/hub"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-zinc-700 text-white text-sm font-medium hover:bg-zinc-600 transition-colors"
+          >
+            <ArrowRight className="w-4 h-4" /> Go to Dashboard
+          </a>
         </div>
       </div>
     );
@@ -778,8 +871,8 @@ export default function SetupWizard() {
           </div>
         </div>
 
-        {/* Test All button */}
-        <div className="flex items-center justify-end">
+        {/* Action buttons */}
+        <div className="flex items-center justify-end gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -791,6 +884,27 @@ export default function SetupWizard() {
               <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Testing All Services...</>
             ) : (
               <><Wifi className="w-3.5 h-3.5" /> Test All Connections</>
+            )}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportConfig}
+            className="gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" /> Export .env
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleImportConfig}
+            disabled={importEnvMutation.isPending}
+            className="gap-1.5"
+          >
+            {importEnvMutation.isPending ? (
+              <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Importing...</>
+            ) : (
+              <><Upload className="w-3.5 h-3.5" /> Import .env</>
             )}
           </Button>
         </div>

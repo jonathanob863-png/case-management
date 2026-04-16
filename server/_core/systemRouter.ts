@@ -125,6 +125,80 @@ export const systemRouter = router({
       if (BLOCKED_KEYS.includes(input.key)) {
         return { ok: false, error: `${input.key} cannot be modified through the wizard for security reasons.` };
       }
+
+      // Format validation per key
+      const validationRules: Record<string, { validate: (v: string) => boolean; message: string }> = {
+        DATABASE_URL: {
+          validate: v => /^mysql(s)?:\/\/.+/.test(v),
+          message: "DATABASE_URL must start with mysql:// or mysqls://",
+        },
+        SMTP_HOST: {
+          validate: v => /^[a-zA-Z0-9][a-zA-Z0-9.\-]+$/.test(v),
+          message: "SMTP_HOST must be a valid hostname (e.g., smtp.gmail.com)",
+        },
+        SMTP_PORT: {
+          validate: v => /^\d+$/.test(v) && Number(v) > 0 && Number(v) <= 65535,
+          message: "SMTP_PORT must be a number between 1 and 65535",
+        },
+        SMTP_USER: {
+          validate: v => v.length >= 1,
+          message: "SMTP_USER cannot be empty",
+        },
+        OPENAI_API_KEY: {
+          validate: v => v.startsWith("sk-") || v.startsWith("sk_") || v.length >= 20,
+          message: "OPENAI_API_KEY should start with 'sk-' or be at least 20 characters",
+        },
+        OPENAI_API_URL: {
+          validate: v => /^https?:\/\/.+/.test(v),
+          message: "OPENAI_API_URL must be a valid URL starting with http:// or https://",
+        },
+        S3_ENDPOINT: {
+          validate: v => /^https?:\/\/.+/.test(v),
+          message: "S3_ENDPOINT must be a valid URL starting with http:// or https://",
+        },
+        S3_REGION: {
+          validate: v => /^[a-z]{2}-[a-z]+-\d+$/.test(v),
+          message: "S3_REGION should match format like 'us-east-1'",
+        },
+        GOOGLE_MAPS_API_KEY: {
+          validate: v => v.startsWith("AIza") || v.length >= 20,
+          message: "Google Maps API key should start with 'AIza'",
+        },
+        VITE_GOOGLE_MAPS_API_KEY: {
+          validate: v => v.startsWith("AIza") || v.length >= 20,
+          message: "Google Maps API key should start with 'AIza'",
+        },
+        STRIPE_SECRET_KEY: {
+          validate: v => v.startsWith("sk_test_") || v.startsWith("sk_live_") || v.startsWith("rk_"),
+          message: "Stripe secret key should start with 'sk_test_' or 'sk_live_'",
+        },
+        VITE_STRIPE_PUBLISHABLE_KEY: {
+          validate: v => v.startsWith("pk_test_") || v.startsWith("pk_live_"),
+          message: "Stripe publishable key should start with 'pk_test_' or 'pk_live_'",
+        },
+        STRIPE_WEBHOOK_SECRET: {
+          validate: v => v.startsWith("whsec_"),
+          message: "Stripe webhook secret should start with 'whsec_'",
+        },
+        REDIS_URL: {
+          validate: v => /^redis(s)?:\/\/.+/.test(v),
+          message: "REDIS_URL must start with redis:// or rediss://",
+        },
+        LOCAL_AUTH_ENABLED: {
+          validate: v => v === "true" || v === "false",
+          message: "LOCAL_AUTH_ENABLED must be 'true' or 'false'",
+        },
+        ALLOW_REGISTRATION: {
+          validate: v => v === "true" || v === "false",
+          message: "ALLOW_REGISTRATION must be 'true' or 'false'",
+        },
+      };
+
+      const rule = validationRules[input.key];
+      if (rule && !rule.validate(input.value)) {
+        return { ok: false, error: rule.message };
+      }
+
       try {
         const configKey = `env_${input.key}`;
         await rawExecute(
@@ -138,6 +212,75 @@ export const systemRouter = router({
       } catch (err: any) {
         return { ok: false, error: err?.message ?? "Failed to save env variable" };
       }
+    }),
+
+  /** Export all env config as .env file content */
+  exportEnvConfig: publicProcedure.query(async () => {
+    try {
+      const rows = await rawQuery(
+        "SELECT configKey, configValue FROM app_config WHERE configKey LIKE 'env_%' ORDER BY configKey"
+      ) as Array<{ configKey: string; configValue: string }>;
+      const lines = rows.map(r => {
+        const key = r.configKey.replace(/^env_/, "");
+        // Quote values that contain spaces, #, or special chars
+        const needsQuote = /[\s#"'\\]/.test(r.configValue);
+        const val = needsQuote ? `"${r.configValue.replace(/"/g, '\\"')}"` : r.configValue;
+        return `${key}=${val}`;
+      });
+      const content = `# TriveraCore Environment Configuration\n# Exported ${new Date().toISOString()}\n\n${lines.join("\n")}\n`;
+      return { ok: true, content, count: rows.length };
+    } catch (err: any) {
+      return { ok: false, content: "", count: 0, error: err?.message ?? "Failed to export" };
+    }
+  }),
+
+  /** Import env config from .env file content (bulk upsert) */
+  importEnvConfig: publicProcedure
+    .input(z.object({ content: z.string().max(65536) }))
+    .mutation(async ({ input }) => {
+      const BLOCKED_KEYS = ["JWT_SECRET", "DATABASE_URL", "PII_ENCRYPTION_KEY"];
+      const lines = input.content.split("\n");
+      let imported = 0;
+      let skipped = 0;
+      const errors: string[] = [];
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        // Skip comments and empty lines
+        if (!trimmed || trimmed.startsWith("#")) continue;
+
+        // Parse KEY=VALUE (handle quoted values)
+        const eqIdx = trimmed.indexOf("=");
+        if (eqIdx === -1) continue;
+
+        const key = trimmed.slice(0, eqIdx).trim();
+        let value = trimmed.slice(eqIdx + 1).trim();
+
+        // Remove surrounding quotes
+        if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+          value = value.slice(1, -1);
+        }
+
+        if (!key || BLOCKED_KEYS.includes(key)) {
+          skipped++;
+          continue;
+        }
+
+        try {
+          const configKey = `env_${key}`;
+          await rawExecute(
+            `INSERT INTO app_config (configKey, configValue) VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE configValue = ?, updatedAt = NOW()` as any,
+            [configKey, value, value]
+          );
+          process.env[key] = value;
+          imported++;
+        } catch (err: any) {
+          errors.push(`${key}: ${err?.message ?? "failed"}`);
+        }
+      }
+
+      return { ok: true, imported, skipped, errors };
     }),
 
   /** Delete an env config value from app_config */
