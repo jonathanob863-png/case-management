@@ -1,7 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import {
   CheckCircle2, XCircle, ChevronRight, ChevronLeft,
   Database, Shield, Mail, Brain, HardDrive, Map,
@@ -178,11 +178,13 @@ function StepCard({
   configured,
   isActive,
   onSelect,
+  reviewed,
 }: {
   step: SetupStep;
   configured: boolean;
   isActive: boolean;
   onSelect: () => void;
+  reviewed?: boolean;
 }) {
   return (
     <button
@@ -213,7 +215,12 @@ function StepCard({
           </div>
           <p className="text-xs text-muted-foreground mt-0.5 truncate">{step.description.slice(0, 60)}...</p>
         </div>
-        <div className="flex-shrink-0">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {reviewed && (
+            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+              Reviewed
+            </span>
+          )}
           {configured ? (
             <CheckCircle2 className="w-5 h-5 text-green-400" />
           ) : (
@@ -672,6 +679,31 @@ export default function SetupWizard() {
   const { data, isLoading, error } = trpc.system.setupStatus.useQuery();
   const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [activeStep, setActiveStep] = useState(0);
+
+  // Step progress tracking
+  const userId = user?.id;
+  const { data: stepProgressData } = trpc.system.getStepProgress.useQuery(
+    { userId: userId! },
+    { enabled: !!userId }
+  );
+  const markStepMutation = trpc.system.markStepReviewed.useMutation();
+  const markedRef = useRef<Set<string>>(new Set());
+
+  // Auto-mark step as reviewed after 3 seconds on a step
+  useEffect(() => {
+    if (!userId) return;
+    const stepKey = STEPS[activeStep]?.key;
+    if (!stepKey || markedRef.current.has(stepKey)) return;
+    if (stepProgressData?.steps?.[stepKey]) {
+      markedRef.current.add(stepKey);
+      return;
+    }
+    const timer = setTimeout(() => {
+      markedRef.current.add(stepKey);
+      markStepMutation.mutate({ userId, stepKey, reviewed: true });
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [activeStep, userId, stepProgressData, markStepMutation]);
   const testAllMutation = trpc.system.testAllConnections.useMutation();
   const [testAllResults, setTestAllResults] = useState<{
     probes: ProbeResult[];
@@ -733,13 +765,31 @@ export default function SetupWizard() {
           }
           utils.system.getEnvConfig.invalidate();
           utils.system.setupStatus.invalidate();
+
+          // Auto-run Test All Connections after import
+          if (result.imported > 0) {
+            toast.info("Running connection tests on imported configuration...");
+            try {
+              const testResult = await testAllMutation.mutateAsync();
+              setTestAllResults({ probes: testResult.probes, totalMs: testResult.totalMs });
+              const healthy = testResult.probes.filter((p: ProbeResult) => p.status === "healthy").length;
+              const failed = testResult.probes.filter((p: ProbeResult) => p.status === "unreachable").length;
+              if (failed > 0) {
+                toast.warning(`Import complete. ${healthy}/${testResult.probes.length} services healthy, ${failed} unreachable. Review results below.`);
+              } else {
+                toast.success(`Import complete. ${healthy}/${testResult.probes.length} services healthy (${testResult.totalMs}ms)`);
+              }
+            } catch {
+              toast.error("Import succeeded but connection tests failed to run.");
+            }
+          }
         }
       } catch (err: any) {
         toast.error(err?.message ?? "Import failed");
       }
     };
     input.click();
-  }, [importEnvMutation, utils]);
+  }, [importEnvMutation, utils, testAllMutation, setTestAllResults]);
 
   const handleCompleteSetup = useCallback(async () => {
     try {
@@ -986,6 +1036,7 @@ export default function SetupWizard() {
                 configured={isConfigured(step.key)}
                 isActive={idx === activeStep}
                 onSelect={() => setActiveStep(idx)}
+                reviewed={stepProgressData?.steps?.[step.key] || markedRef.current.has(step.key)}
               />
             ))}
           </div>

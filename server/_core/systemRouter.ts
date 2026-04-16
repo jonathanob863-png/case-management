@@ -8,6 +8,50 @@ import { rawQuery, rawExecute } from "../rawDb";
 import { detectDeployMode, validateEnvironment } from "../startupValidation";
 import { runAllProbes, probeDatabase, probeAuth, probeSMTP, probeLLM, probeS3, probeMaps, probeStripe, probeRedis } from "../serviceProbes";
 
+/* ── Audit helper ─────────────────────────────────────────────────────── */
+const SENSITIVE_KEYS = new Set([
+  "OPENAI_API_KEY", "SMTP_PASS", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET",
+  "S3_SECRET_KEY", "S3_ACCESS_KEY", "AWS_SECRET_ACCESS_KEY", "REDIS_URL",
+  "JWT_SECRET", "PII_ENCRYPTION_KEY", "DATABASE_URL",
+]);
+
+function maskValue(key: string, value: string | null | undefined): string | null {
+  if (!value) return null;
+  if (SENSITIVE_KEYS.has(key)) {
+    if (value.length <= 8) return "****";
+    return value.slice(0, 4) + "****" + value.slice(-4);
+  }
+  return value;
+}
+
+async function logSetupAudit(opts: {
+  action: string;
+  envKey?: string | null;
+  oldValue?: string | null;
+  newValue?: string | null;
+  userId?: number | null;
+  userName?: string | null;
+  metadata?: Record<string, any> | null;
+}) {
+  try {
+    await rawExecute(
+      `INSERT INTO setup_audit_log (action, envKey, oldValue, newValue, userId, userName, metadata)
+       VALUES (?, ?, ?, ?, ?, ?, ?)` as any,
+      [
+        opts.action,
+        opts.envKey ?? null,
+        opts.envKey ? maskValue(opts.envKey, opts.oldValue ?? null) : (opts.oldValue ?? null),
+        opts.envKey ? maskValue(opts.envKey, opts.newValue ?? null) : (opts.newValue ?? null),
+        opts.userId ?? null,
+        opts.userName ?? null,
+        opts.metadata ? JSON.stringify(opts.metadata) : null,
+      ]
+    );
+  } catch (e) {
+    console.warn("[SetupAudit] Failed to log:", (e as Error).message);
+  }
+}
+
 export const systemRouter = router({
   /** Safe deployment configuration — no secrets, only booleans and non-sensitive values */
   deploymentConfig: adminProcedure.query(() => {
@@ -86,6 +130,7 @@ export const systemRouter = router({
   /** Mark setup as completed — persists flag so the redirect stops firing */
   completeSetup: publicProcedure.mutation(async () => {
     try {
+      await logSetupAudit({ action: "complete_setup" });
       await rawQuery(
         `INSERT INTO app_config (configKey, configValue) VALUES ('setup_completed', 'true')
          ON DUPLICATE KEY UPDATE configValue = 'true', updatedAt = NOW()`
@@ -200,6 +245,16 @@ export const systemRouter = router({
       }
 
       try {
+        // Fetch old value for audit
+        let oldValue: string | null = null;
+        try {
+          const oldRows = await rawQuery(
+            "SELECT configValue FROM app_config WHERE configKey = ? LIMIT 1",
+            [`env_${input.key}`]
+          ) as Array<{ configValue: string }>;
+          oldValue = oldRows?.[0]?.configValue ?? null;
+        } catch { /* first run, table may be empty */ }
+
         const configKey = `env_${input.key}`;
         await rawExecute(
           `INSERT INTO app_config (configKey, configValue) VALUES (?, ?)
@@ -208,6 +263,14 @@ export const systemRouter = router({
         );
         // Also set in process.env for immediate effect (until restart)
         process.env[input.key] = input.value;
+
+        await logSetupAudit({
+          action: "save",
+          envKey: input.key,
+          oldValue,
+          newValue: input.value,
+        });
+
         return { ok: true };
       } catch (err: any) {
         return { ok: false, error: err?.message ?? "Failed to save env variable" };
@@ -228,6 +291,12 @@ export const systemRouter = router({
         return `${key}=${val}`;
       });
       const content = `# TriveraCore Environment Configuration\n# Exported ${new Date().toISOString()}\n\n${lines.join("\n")}\n`;
+
+      await logSetupAudit({
+        action: "export",
+        metadata: { count: rows.length },
+      });
+
       return { ok: true, content, count: rows.length };
     } catch (err: any) {
       return { ok: false, content: "", count: 0, error: err?.message ?? "Failed to export" };
@@ -280,6 +349,11 @@ export const systemRouter = router({
         }
       }
 
+      await logSetupAudit({
+        action: "import",
+        metadata: { imported, skipped, errorCount: errors.length, errors: errors.slice(0, 5) },
+      });
+
       return { ok: true, imported, skipped, errors };
     }),
 
@@ -288,12 +362,30 @@ export const systemRouter = router({
     .input(z.object({ key: z.string().min(1).max(128) }))
     .mutation(async ({ input }) => {
       try {
+        // Fetch old value for audit
+        let oldValue: string | null = null;
+        try {
+          const oldRows = await rawQuery(
+            "SELECT configValue FROM app_config WHERE configKey = ? LIMIT 1",
+            [`env_${input.key}`]
+          ) as Array<{ configValue: string }>;
+          oldValue = oldRows?.[0]?.configValue ?? null;
+        } catch { /* ignore */ }
+
         const configKey = `env_${input.key}`;
         await rawExecute(
           `DELETE FROM app_config WHERE configKey = ?` as any,
           [configKey]
         );
         delete process.env[input.key];
+
+        await logSetupAudit({
+          action: "delete",
+          envKey: input.key,
+          oldValue,
+          newValue: null,
+        });
+
         return { ok: true };
       } catch (err: any) {
         return { ok: false, error: err?.message ?? "Failed to delete env variable" };
@@ -507,6 +599,80 @@ export const systemRouter = router({
         open_findings: number;
         overdue_cas: number;
         created_at: number;
-      }>>;
+       }>>;
+    }),
+
+  /** Query the setup audit log — admin only */
+  setupAuditLog: adminProcedure
+    .input(z.object({
+      limit: z.number().min(1).max(200).default(50),
+      offset: z.number().min(0).default(0),
+    }).optional())
+    .query(async ({ input }) => {
+      const limit = input?.limit ?? 50;
+      const offset = input?.offset ?? 0;
+      try {
+        const rows = await rawQuery(
+          `SELECT id, action, envKey, oldValue, newValue, userId, userName, metadata, createdAt
+           FROM setup_audit_log ORDER BY createdAt DESC LIMIT ? OFFSET ?`,
+          [limit, offset]
+        ) as Array<{
+          id: number; action: string; envKey: string | null;
+          oldValue: string | null; newValue: string | null;
+          userId: number | null; userName: string | null;
+          metadata: string | null; createdAt: Date;
+        }>;
+        const countRows = await rawQuery("SELECT COUNT(*) as cnt FROM setup_audit_log") as Array<{ cnt: number }>;
+        return {
+          ok: true,
+          entries: rows.map(r => ({
+            ...r,
+            metadata: r.metadata ? JSON.parse(r.metadata as string) : null,
+          })),
+          total: countRows?.[0]?.cnt ?? 0,
+        };
+      } catch {
+        return { ok: true, entries: [] as any[], total: 0 };
+      }
+    }),
+
+  /** Get step progress for the current user (or all steps if no user) */
+  getStepProgress: publicProcedure
+    .input(z.object({ userId: z.number().optional() }).optional())
+    .query(async ({ input }) => {
+      const userId = input?.userId;
+      if (!userId) return { ok: true, steps: {} as Record<string, boolean> };
+      try {
+        const rows = await rawQuery(
+          "SELECT stepKey, reviewed FROM setup_step_progress WHERE userId = ?",
+          [userId]
+        ) as Array<{ stepKey: string; reviewed: number }>;
+        const steps: Record<string, boolean> = {};
+        for (const r of rows) steps[r.stepKey] = r.reviewed === 1;
+        return { ok: true, steps };
+      } catch {
+        return { ok: true, steps: {} as Record<string, boolean> };
+      }
+    }),
+
+  /** Mark a wizard step as reviewed for the current user */
+  markStepReviewed: publicProcedure
+    .input(z.object({
+      userId: z.number(),
+      stepKey: z.string().min(1).max(64),
+      reviewed: z.boolean().default(true),
+    }))
+    .mutation(async ({ input }) => {
+      try {
+        await rawExecute(
+          `INSERT INTO setup_step_progress (userId, stepKey, reviewed, reviewedAt)
+           VALUES (?, ?, ?, NOW())
+           ON DUPLICATE KEY UPDATE reviewed = ?, reviewedAt = NOW(), updatedAt = NOW()` as any,
+          [input.userId, input.stepKey, input.reviewed ? 1 : 0, input.reviewed ? 1 : 0]
+        );
+        return { ok: true };
+      } catch (err: any) {
+        return { ok: false, error: err?.message ?? "Failed to save step progress" };
+      }
     }),
 });

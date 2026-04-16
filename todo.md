@@ -4232,3 +4232,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Env var validation on save — 16 format rules covering DATABASE_URL, SMTP_HOST/PORT, OPENAI_API_KEY/URL, S3_ENDPOINT/REGION, Google Maps keys, Stripe keys, REDIS_URL, and boolean flags
 - [x] Export/import wizard config — "Export .env" downloads timestamped file with quoted values; "Import .env" bulk-upserts from uploaded .env/.txt with comment/blank-line handling and blocked-key skip
 - [x] Setup wizard access control — after first user exists, unauthenticated visitors see login prompt; non-admin users see "Admin Access Only" gate; first-run (zero users) remains open
+
+## Setup Wizard Enhancements v4 — April 2026
+- [x] Audit log for setup changes — setup_audit_log table with masked sensitive values, logs save/delete/import/export/complete_setup actions with old/new values and metadata
+- [x] Wizard step completion indicators — setup_step_progress table, auto-marks steps as "Reviewed" after 3s dwell time, persisted per userId, shown as indigo badge on StepCard
+- [x] Bulk "Test & Save" workflow — after importing .env, auto-runs testAllConnections, shows results grid with healthy/unreachable counts and per-service response times
