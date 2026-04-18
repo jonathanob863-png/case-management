@@ -11,8 +11,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
   Brain, Plus, BarChart2, Shield, AlertTriangle, Eye,
-  CheckCircle, Clock, Activity, FileText, Zap, ListChecks, Crosshair, Play, XCircle
+  CheckCircle, Clock, Activity, FileText, Zap, ListChecks, Crosshair, Play, XCircle, PenTool, Loader2
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { PageLoadingState } from "@/components/PageLoadingState";
 
 const RISK_COLORS: Record<string, string> = {
@@ -407,6 +408,7 @@ export default function AiGovernanceDashboard() {
           <TabsTrigger value="policies"><Shield className="w-4 h-4 mr-1" /> Policy Compliance</TabsTrigger>
           <TabsTrigger value="redteam"><Crosshair className="w-4 h-4 mr-1" /> Red Teaming</TabsTrigger>
           <TabsTrigger value="discipline"><ListChecks className="w-4 h-4 mr-1" /> AI Discipline</TabsTrigger>
+          <TabsTrigger value="writing-audit"><PenTool className="w-4 h-4 mr-1" /> Writing Audit</TabsTrigger>
         </TabsList>
 
         {/* OVERVIEW TAB */}
@@ -791,6 +793,11 @@ export default function AiGovernanceDashboard() {
         <TabsContent value="discipline" className="space-y-4">
           <AiDisciplinePanel />
         </TabsContent>
+
+        {/* WRITING AUDIT TAB */}
+        <TabsContent value="writing-audit" className="space-y-4">
+          <WritingAuditPanel />
+        </TabsContent>
       </Tabs>
 
       {/* Register Model Dialog */}
@@ -912,6 +919,164 @@ export default function AiGovernanceDashboard() {
       </Dialog>
     </div>
     </PageLoadingState>
+  );
+}
+
+// ─── Writing Audit Panel ──────────────────────────────────────────────────────
+function WritingAuditPanel() {
+  const [text, setText] = useState("");
+  const [mode, setMode] = useState<"detect" | "rewrite">("rewrite");
+  const [profile, setProfile] = useState<string>("technical-blog");
+  const [result, setResult] = useState<any>(null);
+
+  const toggleQuery = trpc.aiWriting.getAutoAuditEnabled.useQuery();
+  const toggleMut = trpc.aiWriting.setAutoAuditEnabled.useMutation({
+    onSuccess: (d) => {
+      toast.success(`Auto-audit ${d.enabled ? "enabled" : "disabled"}`);
+      toggleQuery.refetch();
+    },
+  });
+  const auditMut = trpc.aiWriting.auditText.useMutation({
+    onSuccess: (d) => {
+      setResult(d);
+      toast.success(`Audit complete — ${d.counts.total} issue${d.counts.total === 1 ? "" : "s"} found`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const PROFILES = ["linkedin", "blog", "technical-blog", "investor-email", "docs", "casual"];
+  const SEVERITY_COLORS: Record<string, string> = {
+    P0: "bg-red-600/20 text-red-300 border-red-500/30",
+    P1: "bg-amber-600/20 text-amber-300 border-amber-500/30",
+    P2: "bg-blue-600/20 text-blue-300 border-blue-500/30",
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Auto-audit toggle */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-base">AI Writing Audit</CardTitle>
+              <p className="text-sm text-muted-foreground mt-1">
+                Automatically detect and remove AI writing patterns from generated content.
+                Based on <span className="font-mono text-xs">avoid-ai-writing</span> (109 word replacements, 36 pattern categories).
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">{toggleQuery.data?.enabled ? "On" : "Off"}</span>
+              <Switch
+                checked={toggleQuery.data?.enabled ?? true}
+                onCheckedChange={(v) => toggleMut.mutate({ enabled: v })}
+                disabled={toggleMut.isPending}
+              />
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* On-demand audit */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">On-Demand Audit</CardTitle>
+          <p className="text-sm text-muted-foreground">Paste any text to scan for AI writing patterns or rewrite it.</p>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Textarea
+            placeholder="Paste AI-generated text here..."
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={6}
+            className="font-mono text-sm"
+          />
+          <div className="flex items-center gap-3 flex-wrap">
+            <Select value={mode} onValueChange={(v) => setMode(v as "detect" | "rewrite")}>
+              <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="detect">Detect Only</SelectItem>
+                <SelectItem value="rewrite">Detect & Rewrite</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={profile} onValueChange={setProfile}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {PROFILES.map((p) => (
+                  <SelectItem key={p} value={p}>{p.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              onClick={() => auditMut.mutate({ text, mode, profile: profile as any })}
+              disabled={!text.trim() || auditMut.isPending}
+            >
+              {auditMut.isPending ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Auditing...</> : <><PenTool className="w-4 h-4 mr-1" /> Run Audit</>}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Results */}
+      {result && (
+        <>
+          {/* Issues */}
+          {result.issues?.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Issues Found ({result.counts.total})</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2 max-h-80 overflow-y-auto">
+                  {result.issues.map((issue: any, i: number) => (
+                    <div key={i} className={`p-2 rounded border text-sm ${SEVERITY_COLORS[issue.severity] || "bg-muted/20"}`}>
+                      <div className="flex items-center gap-2 mb-1">
+                        <Badge variant="outline" className="text-xs">{issue.severity}</Badge>
+                        <span className="font-medium">{issue.category}</span>
+                      </div>
+                      <p className="opacity-80">“{issue.matchedText}” → {issue.suggestion}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Rewritten text */}
+          {result.rewritten && (
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base">Rewritten Text</CardTitle>
+                  <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(result.rewritten); toast.success("Copied"); }}>
+                    Copy
+                  </Button>
+                </div>
+                {result.changeSummary && (
+                  <p className="text-sm text-muted-foreground mt-1">{result.changeSummary}</p>
+                )}
+              </CardHeader>
+              <CardContent>
+                <div className="p-3 rounded bg-muted/20 border border-border/30 text-sm whitespace-pre-wrap max-h-64 overflow-y-auto">
+                  {result.rewritten}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Second pass notes */}
+          {result.secondPassNotes && (
+            <Card>
+              <CardContent className="pt-4">
+                <p className="text-sm text-amber-400">
+                  <AlertTriangle className="w-4 h-4 inline mr-1" />
+                  {result.secondPassNotes}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

@@ -17,6 +17,7 @@ import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
+import { cleanAiWriting } from "../services/aiWritingAudit";
 import { sendEmailNotification } from "../emailNotifications";
 import { ENV } from "../_core/env";
 
@@ -472,7 +473,9 @@ Do NOT include any client-specific branding — this is a white-label report.`
         ]
       });
 
-      const content = llmResponse.choices[0]?.message?.content || "Report generation failed — no data available.";
+      const rawContent = llmResponse.choices[0]?.message?.content || "Report generation failed — no data available.";
+      // Post-process: remove AI writing patterns
+      const content = await cleanAiWriting(String(rawContent), "docs");
       const title = `Weekly Recap — ${input.region} — ${weekLabel}`;
 
       const result = await rawExecute(
@@ -956,9 +959,10 @@ Keep it data-driven and actionable. Do NOT include any client-specific branding.
         ]
       });
 
-      const content = llmResponse.choices[0]?.message?.content || "Report generation failed.";
+      const rawAutoContent = llmResponse.choices[0]?.message?.content || "Report generation failed.";
+      // Post-process: remove AI writing patterns
+      const content = await cleanAiWriting(String(rawAutoContent), "docs");
       const title = `Weekly Recap — ${sched.region} — ${weekLabel}`;
-
       const result = await rawExecute(
         `INSERT INTO automated_reports (reportType, title, periodStart, periodEnd, status, content, generatedBy, createdBy) VALUES (?,?,?,?,?,?,?,?)`,
         ["weekly_recap", title, weekStart, weekEnd, "draft", content, "Automated Scheduler", sched.createdBy || 1]

@@ -16,6 +16,7 @@ import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
+import { cleanAiWriting, auditText, type ContextProfile, type AuditMode } from "../services/aiWritingAudit";
 
 // ─── System prompt for writing assistant ──────────────────────────────────────
 const SYSTEM_PROMPT = `You are a professional writing assistant for investigation reports and compliance documents.
@@ -260,7 +261,9 @@ Write a professional, factual draft for this section. Use British English. Be co
 If you don't have enough factual information, write placeholder text clearly marked with [PLACEHOLDER] tags.
 Return ONLY the section content, no headers or explanations.`;
 
-      const draft = await callProvider(config, SYSTEM_PROMPT, draftPrompt);
+      const rawDraft = await callProvider(config, SYSTEM_PROMPT, draftPrompt);
+      // Post-process: remove AI writing patterns
+      const draft = await cleanAiWriting(rawDraft, "technical-blog");
       return { draft, provider: config.provider || "builtin" };
     }),
 
@@ -275,5 +278,50 @@ Return ONLY the section content, no headers or explanations.`;
       const prompt = `Summarise the following text in approximately ${limit} words. Preserve all key facts, names, dates, and findings. Use British English.\n\n${input.text}`;
       const summary = await callProvider(config, SYSTEM_PROMPT, prompt);
       return { summary, provider: config.provider || "builtin" };
+    }),
+
+  /**
+   * On-demand AI Writing Audit — detect or rewrite AI patterns in any text
+   */
+  auditText: protectedProcedure
+    .input(z.object({
+      text: z.string().min(1).max(100000),
+      mode: z.enum(["detect", "rewrite"]).default("rewrite"),
+      profile: z.enum(["linkedin", "blog", "technical-blog", "investor-email", "docs", "casual"]).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const result = await auditText(
+        input.text,
+        input.mode as AuditMode,
+        input.profile as ContextProfile | undefined,
+      );
+      return result;
+    }),
+
+  /**
+   * Get/set the auto-audit toggle — controls whether AI output is automatically cleaned
+   */
+  getAutoAuditEnabled: protectedProcedure
+    .query(async ({ ctx }) => {
+      const rows = await rawQueryScoped(
+        `SELECT config_value FROM app_config WHERE config_key = 'ai_writing_audit_enabled' LIMIT 1`,
+        [],
+        ctx.user.tenantId ?? 1,
+      ) as Array<{ config_value: string }>;
+      return { enabled: rows.length > 0 ? rows[0].config_value === "true" : true };
+    }),
+
+  setAutoAuditEnabled: protectedProcedure
+    .input(z.object({ enabled: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = ctx.user.tenantId ?? 1;
+      // Upsert into app_config
+      await rawExecuteScoped(
+        `INSERT INTO app_config (config_key, config_value) VALUES ('ai_writing_audit_enabled', ?)
+         ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()`,
+        [input.enabled ? "true" : "false"],
+        tenantId,
+      );
+      return { enabled: input.enabled };
     }),
 });

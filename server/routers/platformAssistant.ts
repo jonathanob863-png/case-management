@@ -10,6 +10,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
+import { cleanAiWriting } from "../services/aiWritingAudit";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
 
@@ -288,7 +289,9 @@ ${globalSearchContext}` : ""}`.trim();
       messages.push({ role: "user", content: input.question });
 
       const response = await invokeLLM({ messages });
-      const answer = response.choices?.[0]?.message?.content ?? "I'm sorry, I couldn't process that question. Please try again.";
+      const rawAnswer = response.choices?.[0]?.message?.content ?? "I'm sorry, I couldn't process that question. Please try again.";
+      // Post-process: remove AI writing patterns from assistant responses
+      const answer = await cleanAiWriting(String(rawAnswer), "casual");
 
       return { answer };
     }),

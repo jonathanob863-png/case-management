@@ -1,5 +1,6 @@
 import { invokeLLM } from "../_core/llm";
 import { disciplinedLLM } from "./aiDiscipline";
+import { cleanAiWriting } from "./aiWritingAudit";
 import { getDb } from "../db";
 import {
   orpProfiles,
@@ -456,7 +457,9 @@ export async function runPipeline(
   for (const step of steps) {
     const stepStart = Date.now();
     try {
-      const content = await runSingleStep(step, reportType, contextData, results);
+      const rawContent = await runSingleStep(step, reportType, contextData, results);
+      // Post-process: remove AI writing patterns
+      const content = await cleanAiWriting(rawContent, "technical-blog");
       results[step.id] = content;
       const result: PipelineResult = {
         stepId: step.id,

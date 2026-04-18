@@ -4237,3 +4237,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Audit log for setup changes — setup_audit_log table with masked sensitive values, logs save/delete/import/export/complete_setup actions with old/new values and metadata
 - [x] Wizard step completion indicators — setup_step_progress table, auto-marks steps as "Reviewed" after 3s dwell time, persisted per userId, shown as indigo badge on StepCard
 - [x] Bulk "Test & Save" workflow — after importing .env, auto-runs testAllConnections, shows results grid with healthy/unreachable counts and per-service response times
+
+## AI Writing Audit Integration (avoid-ai-writing)
+- [x] Extract SKILL.md patterns, word tables (109 entries, 3 tiers), and 36 pattern categories into server module
+- [x] Build server-side aiWritingAudit service with detect and rewrite modes — cleanAiWriting, auditText, detectProfile exports
+- [x] Integrate audit into AI output pipelines — agentic pipeline, weekly recap (manual + scheduled), AI writing drafts, platform assistant
+- [x] Add tRPC procedures (auditText, getAutoAuditEnabled, setAutoAuditEnabled) + Writing Audit tab in AI Governance Dashboard with on-demand audit UI
+- [x] Write vitest tests — 23 tests covering detectProfile, tier 1/2 word detection, pattern detection, mode behavior, cleanAiWriting, profile behavior, edge cases
