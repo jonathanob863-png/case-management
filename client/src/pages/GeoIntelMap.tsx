@@ -1,10 +1,11 @@
-import { useState, useCallback, useRef, useMemo } from "react";
+import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { MapView } from "@/components/Map";
 import {
   Loader2, MapPin, AlertTriangle, X, Clock, ChevronDown, ChevronUp,
   Globe, BarChart2, Shield, ExternalLink, Filter,
-  TrendingUp, TrendingDown, Minus, Siren, Heart, Activity, Car, Flame
+  TrendingUp, TrendingDown, Minus, Siren, Heart, Activity, Car, Flame,
+  Sword, Zap, DollarSign, CloudLightning, Layers
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +69,9 @@ export default function GeoIntelMap() {
   const [selectedCountry, setSelectedCountry] = useState<any>(null);
   const [showIntelTable, setShowIntelTable] = useState(true);
   const [showChoropleth, setShowChoropleth] = useState(false);
+  const [activeLayers, setActiveLayers] = useState<Set<string>>(new Set());
+  const [showLayerPanel, setShowLayerPanel] = useState(false);
+  const dataLayersRef = useRef<any[]>([]);
   const [, navigate] = useLocation();
   const [tableSearch, setTableSearch] = useState("");
   const [tableSortCol, setTableSortCol] = useState<"severity" | "region" | "created_at">("created_at");
@@ -86,6 +90,12 @@ export default function GeoIntelMap() {
   const isLoading = osintQuery.isLoading;
 
   const { data: countryRisks = [] } = trpc.countryRisk.list.useQuery({});
+
+  // WorldMonitor data for enhanced map layers
+  const { data: normalisedFeed } = trpc.worldMonitor.getNormalisedFeed.useQuery(
+    { limit: 200, sinceHours: 72 },
+    { refetchInterval: 120000 }
+  );
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
@@ -144,6 +154,77 @@ export default function GeoIntelMap() {
     choroplethLayersRef.current.forEach((l: any) => l.setMap(null));
     choroplethLayersRef.current = [];
   };
+
+  const clearDataLayers = () => {
+    dataLayersRef.current.forEach((m: any) => m.setMap(null));
+    dataLayersRef.current = [];
+  };
+
+  // Data layer category → icon shape + color
+  const DATA_LAYER_CONFIG: Record<string, { color: string; label: string; icon: string; categories: string[] }> = {
+    military: { color: "#ef4444", label: "Military Activity", icon: "⚔", categories: ["military", "maritime", "aviation"] },
+    cyber: { color: "#a855f7", label: "Cyber Incidents", icon: "⚡", categories: ["cyber", "technology"] },
+    disaster: { color: "#f97316", label: "Disaster Alerts", icon: "🌩", categories: ["climate", "health", "infrastructure"] },
+    financial: { color: "#eab308", label: "Financial Stress", icon: "💰", categories: ["finance", "energy", "sanctions"] },
+    civil: { color: "#ec4899", label: "Civil Unrest", icon: "🔥", categories: ["civil_unrest", "elections", "geopolitics"] },
+  };
+
+  const renderDataLayers = useCallback(() => {
+    if (!mapRef.current || !normalisedFeed?.events) return;
+    clearDataLayers();
+    const g = (window as any).google;
+    if (!g) return;
+
+    const items = normalisedFeed.events as any[];
+    items.forEach((item: any) => {
+      const lat = parseFloat(item.lat);
+      const lng = parseFloat(item.lng);
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      // Check if this item's category matches any active layer
+      const cat = (item.category ?? "").toLowerCase();
+      let matchedLayer: string | null = null;
+      for (const [layerKey, cfg] of Object.entries(DATA_LAYER_CONFIG)) {
+        if (activeLayers.has(layerKey) && cfg.categories.some(c => cat.includes(c))) {
+          matchedLayer = layerKey;
+          break;
+        }
+      }
+      if (!matchedLayer) return;
+
+      const layerCfg = DATA_LAYER_CONFIG[matchedLayer];
+      const marker = new g.maps.Marker({
+        position: { lat, lng },
+        map: mapRef.current,
+        title: item.title,
+        icon: {
+          path: g.maps.SymbolPath.BACKWARD_CLOSED_ARROW,
+          scale: 7,
+          fillColor: layerCfg.color,
+          fillOpacity: 0.85,
+          strokeColor: "#fff",
+          strokeWeight: 1,
+        },
+        zIndex: 10,
+      });
+
+      marker.addListener("click", () => {
+        setSelectedEntry(item);
+        mapRef.current?.panTo({ lat, lng });
+      });
+
+      dataLayersRef.current.push(marker);
+    });
+  }, [normalisedFeed, activeLayers]);
+
+  // Re-render data layers when active layers or feed data changes
+  useEffect(() => {
+    if (activeLayers.size > 0) {
+      renderDataLayers();
+    } else {
+      clearDataLayers();
+    }
+  }, [activeLayers, normalisedFeed, renderDataLayers]);
 
   const renderChoropleth = useCallback(() => {
     if (!mapRef.current) return;
@@ -416,7 +497,18 @@ export default function GeoIntelMap() {
                   borderColor: showChoropleth ? "rgba(139,92,246,0.4)" : "rgba(255,255,255,0.1)",
                 }}>
                 <Globe size={10} />
-                Country Risk Overlay
+                Country Risk
+              </button>
+              {/* Data Layers toggle */}
+              <button onClick={() => setShowLayerPanel(v => !v)}
+                className="text-[10px] px-2 py-1 rounded border transition-colors flex items-center gap-1"
+                style={{
+                  background: activeLayers.size > 0 ? "rgba(234,179,8,0.2)" : "rgba(255,255,255,0.05)",
+                  color: activeLayers.size > 0 ? "#facc15" : "#6b7280",
+                  borderColor: activeLayers.size > 0 ? "rgba(234,179,8,0.4)" : "rgba(255,255,255,0.1)",
+                }}>
+                <Layers size={10} />
+                Data Layers {activeLayers.size > 0 && `(${activeLayers.size})`}
               </button>
               {/* Intel table toggle */}
               <button onClick={() => setShowIntelTable(v => !v)}
@@ -440,6 +532,48 @@ export default function GeoIntelMap() {
               </div>
             </div>
           </div>
+
+          {/* Data Layer Panel */}
+          {showLayerPanel && (
+            <div className="absolute top-10 right-2 z-20 rounded-lg border p-3 w-56"
+              style={{ background: "rgba(13,21,32,0.97)", borderColor: "#1e2a3a", backdropFilter: "blur(8px)" }}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-semibold text-foreground">Data Layers</span>
+                <button onClick={() => setShowLayerPanel(false)} className="text-muted-foreground hover:text-foreground">
+                  <X size={12} />
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {Object.entries(DATA_LAYER_CONFIG).map(([key, cfg]) => {
+                  const isActive = activeLayers.has(key);
+                  return (
+                    <button key={key}
+                      onClick={() => setActiveLayers(prev => {
+                        const next = new Set(prev);
+                        if (next.has(key)) next.delete(key); else next.add(key);
+                        return next;
+                      })}
+                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-[10px] transition-colors"
+                      style={{
+                        background: isActive ? `${cfg.color}20` : "rgba(255,255,255,0.03)",
+                        color: isActive ? cfg.color : "#6b7280",
+                        border: `1px solid ${isActive ? `${cfg.color}40` : "rgba(255,255,255,0.08)"}`,
+                      }}>
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ background: isActive ? cfg.color : "#374151" }} />
+                      <span className="font-medium">{cfg.label}</span>
+                      <span className="ml-auto text-[9px]">{cfg.icon}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {activeLayers.size > 0 && (
+                <button onClick={() => setActiveLayers(new Set())}
+                  className="w-full mt-2 text-[10px] text-muted-foreground hover:text-foreground py-1 rounded border border-white/10">
+                  Clear All
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Map */}
           <MapView

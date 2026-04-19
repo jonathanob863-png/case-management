@@ -1,0 +1,37 @@
+# TriveraCore — robots.txt
+# Allow search engines to index public marketing pages only.
+# Authenticated workspace routes are excluded via sitemap scope.
+
+User-agent: *
+Allow: /
+Disallow: /hub
+Disallow: /exec-summary
+Disallow: /team-workload
+Disallow: /financial-intelligence
+Disallow: /intel-hub
+Disallow: /manage-feeds
+Disallow: /razor
+Disallow: /cases
+Disallow: /reports
+Disallow: /scorecard
+Disallow: /sop-bot
+Disallow: /knowledge
+Disallow: /td-dashboard
+Disallow: /team-dashboard
+Disallow: /cms-*
+Disallow: /tool/
+Disallow: /api/
+Disallow: /api-keys
+Disallow: /deployment-settings
+Disallow: /setup
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /onboard
+Disallow: /payment-success
+Disallow: /payments
+Disallow: /my-dashboard
+Disallow: /saved-snapshots
+Disallow: /projects
+
+Sitemap: /sitemap.xml

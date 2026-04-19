@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import {
   Globe, Activity, AlertTriangle, TrendingUp, TrendingDown, Minus,
-  Search, RefreshCw, Loader2, ChevronRight, Shield, Zap, FileText,
+  Search, RefreshCw, Loader2, ChevronRight, Shield, Zap, FileText, DollarSign,
 } from "lucide-react";
 
 // ── Severity colours ─────────────────────────────────────────────────
@@ -77,12 +77,14 @@ export default function WorldMonitorPanel() {
           <TabsTrigger value="country" className="text-xs">Country Index</TabsTrigger>
           <TabsTrigger value="correlation" className="text-xs">Correlations</TabsTrigger>
           <TabsTrigger value="distribution" className="text-xs">Distribution</TabsTrigger>
+          <TabsTrigger value="finance" className="text-xs">Finance Signals</TabsTrigger>
         </TabsList>
 
         <TabsContent value="feed"><NormalisedFeedTab /></TabsContent>
         <TabsContent value="country"><CountryIndexTab /></TabsContent>
         <TabsContent value="correlation"><CorrelationTab /></TabsContent>
         <TabsContent value="distribution"><DistributionTab /></TabsContent>
+        <TabsContent value="finance"><FinanceSignalTab /></TabsContent>
       </Tabs>
     </div>
   );
@@ -598,6 +600,199 @@ function DistributionTab() {
             </CardContent>
           </Card>
         </>
+      )}
+    </div>
+  );
+}
+
+
+// ── Finance Signal Tab ──────────────────────────────────────────────
+const STRESS_COLORS: Record<string, string> = {
+  critical: "bg-red-900/50 text-red-300 border-red-700",
+  severe: "bg-orange-900/50 text-orange-300 border-orange-700",
+  elevated: "bg-yellow-900/50 text-yellow-300 border-yellow-700",
+  moderate: "bg-blue-900/50 text-blue-300 border-blue-700",
+  low: "bg-green-900/50 text-green-300 border-green-700",
+};
+
+const SIGNAL_LABELS: Record<string, string> = {
+  equity_volatility: "Equity Volatility",
+  commodity_shock: "Commodity Shock",
+  crypto_sentiment: "Crypto Sentiment",
+  sanctions_pressure: "Sanctions Pressure",
+  currency_instability: "Currency Instability",
+  sovereign_debt: "Sovereign Debt",
+  trade_disruption: "Trade Disruption",
+  capital_flight: "Capital Flight",
+};
+
+function FinanceSignalTab() {
+  const [selectedCountry, setSelectedCountry] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const { data: overview, isLoading: overviewLoading } =
+    trpc.worldMonitor.getGlobalFinanceOverview.useQuery();
+
+  const { data: composite, isLoading: compositeLoading } =
+    trpc.worldMonitor.getMarketComposite.useQuery(
+      { countryCode: selectedCountry },
+      { enabled: !!selectedCountry }
+    );
+
+  const filteredOverview = useMemo(() => {
+    if (!overview) return [];
+    const q = searchQuery.toLowerCase();
+    return overview
+      .filter((c: any) => !q || c.countryName.toLowerCase().includes(q) || c.countryCode.toLowerCase().includes(q))
+      .sort((a: any, b: any) => b.compositeScore - a.compositeScore);
+  }, [overview, searchQuery]);
+
+  return (
+    <div className="space-y-4">
+      {/* Global Finance Stress Overview */}
+      <Card className="bg-card/50 border-border">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <DollarSign size={14} className="text-emerald-400" />
+            Global Finance Stress Overview
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {overviewLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="animate-spin text-muted-foreground" size={20} />
+            </div>
+          ) : (
+            <>
+              {/* Summary counters */}
+              <div className="grid grid-cols-5 gap-2 mb-4">
+                {(["critical", "severe", "elevated", "moderate", "low"] as const).map((level) => {
+                  const count = (overview ?? []).filter((c: any) => c.stressLevel === level).length;
+                  return (
+                    <div key={level} className={`rounded border px-2 py-1 text-center text-xs ${STRESS_COLORS[level]}`}>
+                      <div className="text-lg font-bold">{count}</div>
+                      <div className="capitalize">{level}</div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Search */}
+              <div className="relative mb-3">
+                <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search country..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-7 h-7 text-xs bg-muted/30"
+                />
+              </div>
+
+              {/* Country list */}
+              <div className="space-y-1 max-h-64 overflow-y-auto">
+                {filteredOverview.slice(0, 30).map((c: any) => (
+                  <button
+                    key={c.countryCode}
+                    onClick={() => setSelectedCountry(c.countryCode)}
+                    className={`w-full flex items-center justify-between p-2 rounded text-xs hover:bg-muted/30 transition-colors ${
+                      selectedCountry === c.countryCode ? "bg-muted/50 border border-border" : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-muted-foreground">{c.countryCode}</span>
+                      <span>{c.countryName}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className={`text-[10px] ${STRESS_COLORS[c.stressLevel] ?? ""}`}>
+                        {c.stressLevel}
+                      </Badge>
+                      <span className="font-mono w-8 text-right">{c.compositeScore}</span>
+                      <span className="text-muted-foreground">{c.eventCount7d} events</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Country Market Composite Detail */}
+      {selectedCountry && (
+        <Card className="bg-card/50 border-border">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <Activity size={14} className="text-emerald-400" />
+              Market Composite — {composite?.countryName ?? selectedCountry}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {compositeLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="animate-spin text-muted-foreground" size={20} />
+              </div>
+            ) : composite ? (
+              <>
+                {/* Headline */}
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="text-3xl font-bold">{composite.compositeScore}</div>
+                  <Badge className={`${STRESS_COLORS[composite.stressLevel]} text-xs`}>
+                    {composite.stressLevel.toUpperCase()}
+                  </Badge>
+                  <div className="text-xs text-muted-foreground ml-auto">
+                    24h: {composite.eventCount24h} events · 7d: {composite.eventCount7d} events
+                  </div>
+                </div>
+
+                {/* Signal breakdown */}
+                <div className="grid grid-cols-2 gap-2">
+                  {composite.signals.map((sig: any) => (
+                    <div key={sig.type} className="bg-muted/20 border border-border rounded p-2">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-medium">{SIGNAL_LABELS[sig.type] ?? sig.type}</span>
+                        <div className="flex items-center gap-1">
+                          {TREND_ICONS[sig.trend]}
+                          <span className="text-xs font-mono">{sig.score}</span>
+                        </div>
+                      </div>
+                      {/* Score bar */}
+                      <div className="w-full bg-muted/30 rounded-full h-1.5 mb-1">
+                        <div
+                          className={`h-1.5 rounded-full ${
+                            sig.score >= 60 ? "bg-red-500" :
+                            sig.score >= 30 ? "bg-yellow-500" : "bg-green-500"
+                          }`}
+                          style={{ width: `${sig.score}%` }}
+                        />
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        {sig.eventCount} events · {sig.trend}
+                      </div>
+                      {/* Top events */}
+                      {sig.topEvents.length > 0 && (
+                        <div className="mt-1 space-y-0.5">
+                          {sig.topEvents.slice(0, 2).map((evt: any, i: number) => (
+                            <div key={i} className="text-[10px] text-muted-foreground truncate flex items-center gap-1">
+                              <span className={`w-1.5 h-1.5 rounded-full inline-block ${
+                                evt.severity === "critical" ? "bg-red-500" :
+                                evt.severity === "high" ? "bg-orange-500" : "bg-yellow-500"
+                              }`} />
+                              {evt.title}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground text-center py-4">
+                No finance data available for this country.
+              </p>
+            )}
+          </CardContent>
+        </Card>
       )}
     </div>
   );

@@ -26,6 +26,11 @@ import {
   generateCorrelationNarrative,
   getCorrelationSummary,
 } from "../services/crossStreamCorrelation";
+import {
+  FINANCE_SIGNAL_TYPES,
+  calculateMarketComposite,
+  getGlobalFinanceOverview,
+} from "../services/financeSignals";
 
 export const worldMonitorRouter = router({
   // ── Feed Normaliser ────────────────────────────────────────────────
@@ -135,4 +140,17 @@ export const worldMonitorRouter = router({
       };
       return generateCorrelationNarrative(cluster);
     }),
+
+  // ── Finance Signal Integration ──────────────────────────────────────
+
+  /** Get the 8 finance signal types */
+  getFinanceSignalTypes: protectedProcedure.query(() => FINANCE_SIGNAL_TYPES),
+
+  /** Calculate market composite for a country */
+  getMarketComposite: protectedProcedure
+    .input(z.object({ countryCode: z.string().min(2).max(3) }))
+    .query(async ({ input }) => calculateMarketComposite(input.countryCode)),
+
+  /** Get global finance stress overview for map/dashboard */
+  getGlobalFinanceOverview: protectedProcedure.query(async () => getGlobalFinanceOverview()),
 });

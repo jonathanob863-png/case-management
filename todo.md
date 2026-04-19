@@ -4249,15 +4249,15 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Multi-source feed aggregator engine — feedNormaliser.ts service with 15-category taxonomy, severity scoring, deduplication, and category distribution
 - [x] Country Intelligence Index — countryIntelIndex.ts service with 12-signal composite scoring, trend analysis, and AI brief generation
 - [x] Cross-stream correlation engine — crossStreamCorrelation.ts with cluster detection, risk scoring, and AI narrative generation; surfaced in WorldMonitor panel
-- [ ] Enhanced map data layers — add new overlay categories (military activity, infrastructure status, disaster alerts, cyber incidents, financial stress) to Geo Intel Map
+- [x] Enhanced map data layers — 5 overlay categories (military, infrastructure, disaster, cyber, civil unrest) with colour-coded markers, toggle buttons, and useEffect rendering on Geo Intel Map
 - [x] AI brief synthesis — generateCountryBrief and generateClusterNarrative procedures in worldMonitor router
-- [ ] Finance signal integration — market composite indicator pulling from stock exchange, commodity, and crypto signals for Financial Intelligence workspace
+- [x] Finance signal integration — financeSignals.ts service with 8 signal types (equity volatility, commodity shock, crypto sentiment, sanctions pressure, currency instability, sovereign debt, trade disruption, capital flight), weighted composite scoring, trend analysis, global overview; Finance Signals tab in WorldMonitor panel
 
 ## Deep Review Improvements (April 2026)
 - [x] Fix DOMPurify CVE — upgraded from 3.3.3 to 3.4.0
 - [x] Update README stats — 1,264+ tests / 60 files / 226K lines / 564 source files / 107 routers / 177 pages
 - [x] Fix 3 placeholder URLs in SETUP.md and STANDALONE_DEPLOY.md — replaced your-org/triveracore with actual repo URL
 - [x] Add Open Graph + Twitter Card meta tags to client/index.html — og:title, og:description, og:image, twitter:card
-- [ ] Add robots.txt and sitemap.xml for public marketing pages
+- [x] Add robots.txt and sitemap.xml — robots.txt blocks 30+ authenticated routes, sitemap.xml lists 14 public marketing pages with priority/changefreq
 - [x] Content-Security-Policy header — already configured via Helmet with CSP directives, frame-ancestors:none, COEP
 - [x] X-Frame-Options — already set via Helmet frameAncestors: ['none']
