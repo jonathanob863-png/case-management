@@ -2,9 +2,9 @@
 
 TriveraCore is a full-stack operations platform built for intelligence, investigations, executive protection, financial crime, and compliance teams. It consolidates over 160 operational modules into a single authenticated web application with 9 dedicated workspaces and 116 sidebar navigation items, covering the complete lifecycle from case intake through regulatory audit to executive reporting.
 
-The platform ships with 187 routes, 95 tRPC routers, 132 database tables, 85 standard operating procedures, 85 reusable UI components, 168 page-level views, 895 automated tests across 38 test suites, 14 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
+The platform ships with 200+ routes, 107 tRPC routers, 140+ database tables, 85 standard operating procedures, 90+ reusable UI components, 177 page-level views, 1,264+ automated tests across 60 test suites, 14 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
 
-**Codebase:** ~197,000 lines of TypeScript across 493 source files (81K server, 113K client, 3K schema).
+**Codebase:** ~226,000 lines of TypeScript across 564 source files (90K+ server, 130K+ client, 6K schema).
 
 ---
 
@@ -56,7 +56,7 @@ The platform ships with 187 routes, 95 tRPC routers, 132 database tables, 85 sta
 | **Maps** | Google Maps JavaScript API (geocoding, directions, drawing, Places, choropleth) |
 | **Payments** | Stripe Checkout with webhook handling |
 | **Email** | SMTP with HTML templates + 4-trigger drip sequence engine |
-| **Testing** | Vitest (895 tests across 38 suites) |
+| **Testing** | Vitest (1,264+ tests across 60 suites) |
 | **Build** | Vite 6 (frontend) + esbuild (server) |
 | **Typography** | Playfair Display (headings), Inter (body), JetBrains Mono (code) via Google Fonts |
 
@@ -543,7 +543,7 @@ Create a `.env` file in the project root. See `server/_core/env.ts` for the full
 pnpm test
 ```
 
-Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **895 tests across 38 test files**:
+Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **1,264+ tests across 60 test files**. Key test files include:
 
 | Test File | Coverage |
 |---|---|

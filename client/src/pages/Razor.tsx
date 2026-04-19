@@ -20,9 +20,10 @@ import { SearchBuilder, RazorAI, ShiftBriefView, WatchlistView, EscalationsView 
 import { AddEntryDialog, FeedSourcesView } from "./razor/FeedViews";
 import MonitoringGroupsView from "./razor/MonitoringGroupsView";
 import EscalationRulesView from "./razor/EscalationRulesView";
+import WorldMonitorPanel from "./razor/WorldMonitorPanel";
 
 // ── Types & Constants ────────────────────────────────────────────────────────
-type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds" | "monitoring" | "autoescalation";
+type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds" | "monitoring" | "autoescalation" | "worldmonitor";
 
 const REFRESH_OPTIONS = [
   { label: "Off", value: 0 },
@@ -110,6 +111,7 @@ export default function Razor() {
     { id: "feeds", label: "Feed Sources", icon: <Rss size={14} /> },
     { id: "monitoring", label: "Monitoring Groups", icon: <Layers size={14} /> },
     { id: "autoescalation", label: "Auto-Escalation", icon: <Zap size={14} /> },
+    { id: "worldmonitor", label: "World Monitor", icon: <Globe size={14} /> },
   ];
 
   return (
@@ -195,6 +197,7 @@ export default function Razor() {
         {activeView === "feeds" && <FeedSourcesView />}
         {activeView === "monitoring" && <MonitoringGroupsView />}
         {activeView === "autoescalation" && <EscalationRulesView />}
+        {activeView === "worldmonitor" && <WorldMonitorPanel />}
       </div>
 
       {/* Global Escalate to Requester/Team Dialog */}

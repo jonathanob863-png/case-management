@@ -4244,3 +4244,20 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Integrate audit into AI output pipelines — agentic pipeline, weekly recap (manual + scheduled), AI writing drafts, platform assistant
 - [x] Add tRPC procedures (auditText, getAutoAuditEnabled, setAutoAuditEnabled) + Writing Audit tab in AI Governance Dashboard with on-demand audit UI
 - [x] Write vitest tests — 23 tests covering detectProfile, tier 1/2 word detection, pattern detection, mode behavior, cleanAiWriting, profile behavior, edge cases
+
+## WorldMonitor Integration into RAZOR (April 2026)
+- [x] Multi-source feed aggregator engine — feedNormaliser.ts service with 15-category taxonomy, severity scoring, deduplication, and category distribution
+- [x] Country Intelligence Index — countryIntelIndex.ts service with 12-signal composite scoring, trend analysis, and AI brief generation
+- [x] Cross-stream correlation engine — crossStreamCorrelation.ts with cluster detection, risk scoring, and AI narrative generation; surfaced in WorldMonitor panel
+- [ ] Enhanced map data layers — add new overlay categories (military activity, infrastructure status, disaster alerts, cyber incidents, financial stress) to Geo Intel Map
+- [x] AI brief synthesis — generateCountryBrief and generateClusterNarrative procedures in worldMonitor router
+- [ ] Finance signal integration — market composite indicator pulling from stock exchange, commodity, and crypto signals for Financial Intelligence workspace
+
+## Deep Review Improvements (April 2026)
+- [x] Fix DOMPurify CVE — upgraded from 3.3.3 to 3.4.0
+- [x] Update README stats — 1,264+ tests / 60 files / 226K lines / 564 source files / 107 routers / 177 pages
+- [x] Fix 3 placeholder URLs in SETUP.md and STANDALONE_DEPLOY.md — replaced your-org/triveracore with actual repo URL
+- [x] Add Open Graph + Twitter Card meta tags to client/index.html — og:title, og:description, og:image, twitter:card
+- [ ] Add robots.txt and sitemap.xml for public marketing pages
+- [x] Content-Security-Policy header — already configured via Helmet with CSP directives, frame-ancestors:none, COEP
+- [x] X-Frame-Options — already set via Helmet frameAncestors: ['none']

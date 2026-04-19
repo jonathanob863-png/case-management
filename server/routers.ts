@@ -11,6 +11,7 @@ import { sopDownloadRouter } from "./routers/sopDownload";
 import { isoAuditRouter } from "./routers/isoAudit";
 import { rssFeedsRouter } from "./routers/rssFeeds";
 import { countryRiskRouter } from "./routers/countryRisk";
+import { worldMonitorRouter } from "./routers/worldMonitor";
 import { entityRegisterRouter } from "./routers/entityRegister";
 import { periodicReviewsRouter } from "./routers/periodicReviews";
 import { stakeholderPortalRouter } from "./routers/stakeholderPortal";
@@ -224,6 +225,7 @@ export const appRouter = router({
   geoAlertZones: geoAlertZonesRouter,
   aiDiscipline: aiDisciplineRouter,
   opsHealth: opsHealthRouter,
+  worldMonitor: worldMonitorRouter,
   // ── Admin: user management ─────────────────────────────────────────────────
   admin: router({
     // ── Report Scheduling ─────────────────────────────────────────────────────

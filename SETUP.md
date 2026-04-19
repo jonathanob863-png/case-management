@@ -18,7 +18,7 @@ This guide gets a production-ready TriveraCore instance running in five steps. F
 ## Step 1 — Clone and install
 
 ```bash
-git clone https://github.com/your-org/triveracore.git
+git clone https://github.com/jonathanob863-png/team-portal-showcase.git
 cd triveracore
 pnpm install
 ```

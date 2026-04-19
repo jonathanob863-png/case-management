@@ -86,7 +86,7 @@ The repository includes a `docker-compose.yml` that provisions MySQL, Redis, and
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/your-org/triveracore.git
+   git clone https://github.com/jonathanob863-png/team-portal-showcase.git
    cd triveracore
    ```
 
@@ -148,7 +148,7 @@ For production Docker Compose deployments:
 1. **Clone and install:**
 
    ```bash
-   git clone https://github.com/your-org/triveracore.git
+   git clone https://github.com/jonathanob863-png/team-portal-showcase.git
    cd triveracore
    pnpm install
    ```

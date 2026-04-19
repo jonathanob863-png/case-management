@@ -73,7 +73,7 @@
     "d3": "^7.9.0",
     "date-fns": "^4.1.0",
     "docx": "^9.6.1",
-    "dompurify": ">=3.3.3",
+    "dompurify": "^3.4.0",
     "dotenv": "^17.2.2",
     "drizzle-orm": "^0.45.2",
     "embla-carousel-react": "^8.6.0",
