@@ -10,6 +10,7 @@ import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
 import { searchOpenCorporates, getEdgarFilings, getClearbitLogoUrl } from "../services/publicApis";
+import { logger } from "../logger";
 
 /**
  * Standalone corporate lookup function for use by auto-triggers.
@@ -31,7 +32,7 @@ export async function runCorporateLookup(companyName: string, jurisdiction?: str
     const cleaned = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
     return JSON.parse(cleaned);
   } catch (err) {
-    console.error('[runCorporateLookup Error]', err);
+    logger.error({ err: err }, '[runCorporateLookup Error]');
     return null;
   }
 }

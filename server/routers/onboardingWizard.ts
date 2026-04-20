@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
+import { logger } from "../logger";
 
 // ── Onboarding Steps Definition ──────────────────────────────────────────
 const ONBOARDING_STEPS = [
@@ -24,7 +25,7 @@ const ensureTable = async () => {
     await rawExecute(`CREATE TABLE IF NOT EXISTS user_onboarding_state (user_id VARCHAR(255) PRIMARY KEY, dismissed TINYINT(1) DEFAULT 0, dismissed_at BIGINT, current_step INT DEFAULT 0, created_at BIGINT, updated_at BIGINT)`);
     _tableReady = true;
   } catch (err) {
-    console.error("[Onboarding] Failed to ensure tables:", (err as Error).message);
+    logger.error({ err }, "[Onboarding] Failed to ensure tables:");
     // Don't set _tableReady so it retries next call
     throw err;
   }
@@ -61,7 +62,7 @@ export const onboardingWizardRouter = router({
       }>(`SELECT * FROM user_onboarding_state WHERE user_id = ?`, [userId]);
       state = stateRows.length > 0 ? stateRows[0] : null;
     } catch (err) {
-      console.error("[Onboarding] Failed to get state:", (err as Error).message);
+      logger.error({ err }, "[Onboarding] Failed to get state:");
     }
 
     // Get completed steps
@@ -72,7 +73,7 @@ export const onboardingWizardRouter = router({
       );
       completedSteps = new Set(completedRows.map(r => r.step_id));
     } catch (err) {
-      console.error("[Onboarding] Failed to get completed steps:", (err as Error).message);
+      logger.error({ err }, "[Onboarding] Failed to get completed steps:");
     }
 
     const steps = ONBOARDING_STEPS.map(s => ({

@@ -7,6 +7,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
+import { logger } from "../logger";
 
 // ── Helper: log a decision ────────────────────────────────────────────────────
 async function logDecision(params: {
@@ -215,10 +216,10 @@ Respond with a JSON object containing:
 
       if (aiResponse.verdict === "false_positive" && aiResponse.confidence >= fpThreshold) {
         finalAction = "close_fp";
-        try { await rawExecute(`UPDATE cases SET status = 'closed', updatedAt = NOW() WHERE id = ?`, [input.caseId]); } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
+        try { await rawExecute(`UPDATE cases SET status = 'closed', updatedAt = NOW() WHERE id = ?`, [input.caseId]); } catch (e: any) { logger.warn({ err: e?.message ?? e }, "[non-critical]"); }
       } else if (aiResponse.verdict === "true_positive" && aiResponse.confidence >= tpThreshold) {
         finalAction = "escalate_to_l2";
-        try { await rawExecute(`UPDATE cases SET priority = ?, updatedAt = NOW() WHERE id = ?`, [aiResponse.priority, input.caseId]); } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
+        try { await rawExecute(`UPDATE cases SET priority = ?, updatedAt = NOW() WHERE id = ?`, [aiResponse.priority, input.caseId]); } catch (e: any) { logger.warn({ err: e?.message ?? e }, "[non-critical]"); }
       } else {
         finalAction = "handoff_to_human";
         status = "pending";

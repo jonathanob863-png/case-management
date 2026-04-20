@@ -11,6 +11,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
+import { logger } from "../logger";
 
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureThreatIntelTables() {
@@ -82,7 +83,7 @@ export async function ensureThreatIntelTables() {
     await upsertNewFeeds();
     await upsertNewAlerts();
   }
-  console.log("[ThreatIntel] Tables ready");
+  logger.info("[ThreatIntel] Tables ready");
 }
 
 async function seedFeeds() {
@@ -274,7 +275,7 @@ async function upsertNewFeeds() {
       );
     } catch { /* already exists */ }
   }
-  console.log("[ThreatIntel] Upserted new feeds (TIF-013–016)");
+  logger.info("[ThreatIntel] Upserted new feeds (TIF-013–016)");
 }
 
 async function upsertNewAlerts() {
@@ -314,7 +315,7 @@ async function upsertNewAlerts() {
       );
     } catch { /* already exists */ }
   }
-  console.log("[ThreatIntel] Upserted new alerts (TIA-009–012)");
+  logger.info("[ThreatIntel] Upserted new alerts (TIA-009–012)");
 }
 
 // ─── Router ──────────────────────────────────────────────────────────────────────────────

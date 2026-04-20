@@ -7,6 +7,7 @@ import { invokeLLM } from "../_core/llm";
 import { sendEmailNotification } from "../emailNotifications";
 import { curriculum, practiceAssignments, type TrainingTrack } from "../training/curriculum";
 import { nanoid } from "nanoid";
+import { logger } from "../logger";
 
 // Available tracks defined in curriculum.ts
 
@@ -309,7 +310,7 @@ export const lmsRouter = router({
         const assignment = practiceAssignments.find(a => a.id === input.assignmentId);
         if (assignment) {
           // Generate AI feedback asynchronously
-          generateAIFeedback(db, String(userId), input.assignmentId, input.submissionText, assignment).catch(console.error);
+          generateAIFeedback(db, String(userId), input.assignmentId, input.submissionText, assignment).catch((e: any) => logger.error(e));
         }
       }
 
@@ -591,6 +592,6 @@ Format your response as JSON with this structure:
       [feedbackText, feedback.score, feedback.grade, now, userId, assignmentId]
     );
   } catch (err) {
-    console.error("[LMS] AI feedback generation failed:", err);
+    logger.error({ err: err }, "[LMS] AI feedback generation failed:");
   }
 }

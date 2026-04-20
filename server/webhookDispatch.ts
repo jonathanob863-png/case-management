@@ -7,6 +7,7 @@
 import mysql from "mysql2/promise";
 import { ENV } from "./_core/env";
 import crypto from "crypto";
+import { logger } from "./logger";
 
 function getConn() {
   return mysql.createConnection(ENV.databaseUrl);
@@ -103,7 +104,7 @@ export async function dispatchWebhooks(event: WebhookEventPayload): Promise<void
       );
     }
   } catch (err) {
-    console.error("[SIEM Webhook] Dispatch error:", err);
+    logger.error({ err: err }, "[SIEM Webhook] Dispatch error:");
   } finally {
     if (conn) await conn.end().catch(() => {});
   }

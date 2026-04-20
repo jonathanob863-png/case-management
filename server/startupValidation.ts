@@ -1,3 +1,4 @@
+import { logger } from "./logger";
 /**
  * Startup Validation — Environment & Service Readiness Checks
  *
@@ -113,30 +114,30 @@ export function validateEnvironment(): ValidationResult {
 export function runStartupValidation(): void {
   const { mode, errors, warnings } = validateEnvironment();
 
-  console.log(`\n╔══════════════════════════════════════════════════════════════╗`);
-  console.log(`║  TriveraCore — Startup Validation                          ║`);
-  console.log(`║  Deploy mode: ${mode.padEnd(46)}║`);
-  console.log(`╚══════════════════════════════════════════════════════════════╝\n`);
+  logger.info(`\n╔══════════════════════════════════════════════════════════════╗`);
+  logger.info(`║  TriveraCore — Startup Validation                          ║`);
+  logger.info(`║  Deploy mode: ${mode.padEnd(46)}║`);
+  logger.info(`╚══════════════════════════════════════════════════════════════╝\n`);
 
   if (warnings.length > 0) {
-    console.log(`⚠  ${warnings.length} warning(s):`);
+    logger.info(`⚠  ${warnings.length} warning(s):`);
     for (const w of warnings) {
-      console.log(`   → ${w}`);
+      logger.info(`   → ${w}`);
     }
-    console.log();
+    logger.info("");
   }
 
   if (errors.length > 0) {
-    console.error(`✖  ${errors.length} critical error(s):`);
+    logger.error(`✖  ${errors.length} critical error(s):`);
     for (const e of errors) {
-      console.error(`   → ${e}`);
+      logger.error(`   → ${e}`);
     }
-    console.error(
+    logger.error(
       `\nCannot start TriveraCore. Fix the errors above and try again.` +
       `\nSee ENV_VARS.md for the full environment variable reference.\n`
     );
     process.exit(1);
   }
 
-  console.log(`✔  Environment validated — all critical requirements met\n`);
+  logger.info(`✔  Environment validated — all critical requirements met\n`);
 }

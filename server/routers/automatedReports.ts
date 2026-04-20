@@ -4,6 +4,7 @@ import { protectedProcedure, tenantProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 import { sendEmailNotification } from "../emailNotifications";
+import { logger } from "../logger";
 
 // ─── AUTOMATED REPORT BUILDER ROUTER ─────────────────────────────────────────
 // Generates Daily Brief, Weekly Ops Report, Monthly Summary, and QBR Pack
@@ -393,7 +394,7 @@ Use tables where appropriate. Be specific with numbers — do not round or gener
           const urlMatch = output.match(/https:\/\/docs\.google\.com\/presentation\/d\/[^\s]+/);
           if (urlMatch) slidesUrl = urlMatch[0];
         } catch (e: any) {
-          console.error("[QBR] Slides export failed:", e.message);
+          logger.error({ err: e.message }, "[QBR] Slides export failed:");
         }
       }
 
@@ -462,7 +463,7 @@ Use tables where appropriate. Be specific with numbers — do not round or gener
           }
         }
       } catch (err) {
-        console.error("[AutomatedReports] Failed to send rejection notification:", err);
+        logger.error({ err: err }, "[AutomatedReports] Failed to send rejection notification:");
       }
 
       return { success: true, message: "Report rejected and returned to draft." };
@@ -572,7 +573,7 @@ Provide a professional, structured report with sections, bullet points, and data
           });
           deliveryResults.push({ email, success });
         } catch (err) {
-          console.error(`[AutomatedReports] Failed to send to ${email}:`, err);
+          logger.error({ err: err }, `[AutomatedReports] Failed to send to ${email}:`);
           deliveryResults.push({ email, success: false });
         }
       }

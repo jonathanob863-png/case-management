@@ -1,3 +1,4 @@
+import { logger } from "../logger";
 /**
  * Live Geospatial Data Layers Service
  * Fetches real-time data from free public APIs:
@@ -89,7 +90,7 @@ export async function fetchEarthquakes(minMagnitude = 2.5, period: "hour" | "day
     cache[cacheKey] = result;
     return result;
   } catch (err: any) {
-    console.error("[GeoLayers] USGS fetch error:", err.message);
+    logger.error({ err: err.message }, "[GeoLayers] USGS fetch error:");
     if (cache[cacheKey]) return cache[cacheKey]; // return stale
     return { layer: "earthquakes", points: [], fetchedAt: Date.now(), source: "USGS", sourceUrl: "https://earthquake.usgs.gov" };
   }
@@ -163,7 +164,7 @@ export async function fetchFireHotspots(hours = 24): Promise<LayerData> {
     cache[cacheKey] = result;
     return result;
   } catch (err: any) {
-    console.error("[GeoLayers] NASA FIRMS fetch error:", err.message);
+    logger.error({ err: err.message }, "[GeoLayers] NASA FIRMS fetch error:");
     if (cache[cacheKey]) return cache[cacheKey];
     return { layer: "fires", points: [], fetchedAt: Date.now(), source: "NASA FIRMS", sourceUrl: "https://firms.modaps.eosdis.nasa.gov" };
   }
@@ -233,7 +234,7 @@ export async function fetchAviationTraffic(bounds?: { lamin: number; lamax: numb
     cache[cacheKey] = result;
     return result;
   } catch (err: any) {
-    console.error("[GeoLayers] OpenSky fetch error:", err.message);
+    logger.error({ err: err.message }, "[GeoLayers] OpenSky fetch error:");
     if (cache[cacheKey]) return cache[cacheKey];
     return { layer: "aviation", points: [], fetchedAt: Date.now(), source: "OpenSky Network", sourceUrl: "https://opensky-network.org" };
   }
@@ -330,7 +331,7 @@ export async function fetchInternetOutages(): Promise<LayerData> {
     cache[cacheKey] = result;
     return result;
   } catch (err: any) {
-    console.error("[GeoLayers] IODA fetch error:", err.message);
+    logger.error({ err: err.message }, "[GeoLayers] IODA fetch error:");
     if (cache[cacheKey]) return cache[cacheKey];
     return { layer: "outages", points: [], fetchedAt: Date.now(), source: "Georgia Tech IODA", sourceUrl: "https://ioda.inetintel.cc.gatech.edu" };
   }

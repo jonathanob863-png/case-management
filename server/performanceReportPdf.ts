@@ -10,6 +10,7 @@
 import { Router } from "express";
 import PDFDocument from "pdfkit";
 import { rawQuery } from "./rawDb";
+import { logger } from "./logger";
 
 export const performanceReportPdfRouter = Router();
 
@@ -249,7 +250,7 @@ performanceReportPdfRouter.get("/weekly-pdf", async (req, res) => {
 
     doc.end();
   } catch (err: any) {
-    console.error("[WeeklyPDF] Error:", err?.message);
+    logger.error({ err: err?.message }, "[WeeklyPDF] Error:");
     if (!res.headersSent) res.status(500).json({ error: "PDF generation failed" });
   }
 });
@@ -385,7 +386,7 @@ performanceReportPdfRouter.get("/monthly-pdf", async (req, res) => {
 
     doc.end();
   } catch (err: any) {
-    console.error("[MonthlyPDF] Error:", err?.message);
+    logger.error({ err: err?.message }, "[MonthlyPDF] Error:");
     if (!res.headersSent) res.status(500).json({ error: "PDF generation failed" });
   }
 });

@@ -4,6 +4,7 @@
  * that need subCategory, serviceType, estimatedDays, searchRequirements, reviewChecklist.
  */
 import { rawExecute } from "../rawDb";
+import { logger } from "../logger";
 
 interface Fill {
   name: string;
@@ -119,8 +120,8 @@ export async function fillLegacyTemplates2() {
       if (result.affectedRows > 0) updated++;
       else skipped++;
     } catch (e: any) {
-      console.error(`[LegacyFill2] Error updating "${fill.name}":`, e?.message);
+      logger.error({ err: e?.message }, `[LegacyFill2] Error updating "${fill.name}":`);
     }
   }
-  console.log(`[LegacyFill2] Complete — ${updated} updated, ${skipped} skipped (${FILLS.length} total)`);
+  logger.info(`[LegacyFill2] Complete — ${updated} updated, ${skipped} skipped (${FILLS.length} total)`);
 }

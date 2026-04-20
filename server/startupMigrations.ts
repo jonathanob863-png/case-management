@@ -25,6 +25,7 @@
  */
 
 import { rawExecute } from "./rawDb.js";
+import { logger } from "./logger";
 
 const TABLES: { name: string; ddl: string }[] = [
   // ─── Email Notifications ──────────────────────────────────────────────────
@@ -581,7 +582,7 @@ const TABLES: { name: string; ddl: string }[] = [
  * Safe to call on every startup — uses CREATE TABLE IF NOT EXISTS.
  */
 export async function runStartupMigrations(): Promise<void> {
-  console.log(`[StartupMigrations] Creating ${TABLES.length} tables...`);
+  logger.info(`[StartupMigrations] Creating ${TABLES.length} tables...`);
   let created = 0;
   let skipped = 0;
 
@@ -594,13 +595,13 @@ export async function runStartupMigrations(): Promise<void> {
       if (e?.code === "ER_TABLE_EXISTS_ERROR") {
         skipped++;
       } else {
-        console.error(`[StartupMigrations] Error creating ${table.name}:`, e?.message);
+        logger.error({ err: e?.message }, `[StartupMigrations] Error creating ${table.name}:`);
         skipped++;
       }
     }
   }
 
-  console.log(`[StartupMigrations] Complete — ${created} created/verified, ${skipped} skipped`);
+  logger.info(`[StartupMigrations] Complete — ${created} created/verified, ${skipped} skipped`);
 
   // ─── ALTER TABLE additions (idempotent) ─────────────────────────────────────────
   const alterStatements = [

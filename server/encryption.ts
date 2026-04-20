@@ -13,6 +13,7 @@
  */
 
 import crypto from "crypto";
+import { logger } from "./logger";
 
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 16; // 128-bit IV
@@ -24,7 +25,7 @@ function getEncryptionKey(): Buffer {
   if (!keyHex) {
     throw new Error(
       "PII_ENCRYPTION_KEY environment variable is not set. " +
-      "Generate one with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
+      "Generate one with: node -e \"logger.info(require('crypto').randomBytes(32).toString('hex'))\""
     );
   }
   if (keyHex.length !== 64) {
@@ -94,7 +95,7 @@ export function decryptField(encryptedText: string | null | undefined): string |
     return decrypted;
   } catch (err) {
     // If decryption fails (wrong key, corrupted data), return as-is
-    console.error("[Encryption] Decryption failed, returning raw value:", (err as Error).message);
+    logger.error({ err }, "[Encryption] Decryption failed, returning raw value:");
     return encryptedText;
   }
 }

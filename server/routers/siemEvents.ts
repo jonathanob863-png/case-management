@@ -12,6 +12,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { ENV } from "../_core/env";
 import crypto from "crypto";
+import { logger } from "../logger";
 
 // ─── Webhook delivery helper ──────────────────────────────────────────────────
 export async function dispatchWebhooks(event: {
@@ -92,7 +93,7 @@ export async function dispatchWebhooks(event: {
       );
     }
   } catch (err) {
-    console.error("[SIEM Webhook] Dispatch error:", err);
+    logger.error({ err: err }, "[SIEM Webhook] Dispatch error:");
   }
 }
 
@@ -151,7 +152,7 @@ export async function checkAndBlockBruteForce(ipAddress: string): Promise<boolea
 
     return true;
   } catch (err) {
-    console.error("[SIEM Anomaly] Brute-force check error:", err);
+    logger.error({ err: err }, "[SIEM Anomaly] Brute-force check error:");
     return false;
   }
 }

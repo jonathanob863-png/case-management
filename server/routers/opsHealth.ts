@@ -1,3 +1,4 @@
+import { logger } from "../logger";
 /**
  * Ops Health Router
  *
@@ -31,7 +32,7 @@ import {
 import { TRPCError } from "@trpc/server";
 
 // Ensure tables on import
-ensureOpsHealthTables().catch(console.error);
+ensureOpsHealthTables().catch((e: any) => logger.error(e));
 
 export const opsHealthRouter = router({
   // ─── Health Score ───────────────────────────────────────────────────────────

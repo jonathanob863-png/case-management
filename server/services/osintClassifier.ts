@@ -12,6 +12,7 @@
  */
 import { safeLLM } from "../llmCircuitBreaker";
 import { rawExecute, rawQuery } from "../rawDb";
+import { logger } from "../logger";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -166,7 +167,7 @@ export async function classifyOsintEntry(
 
     return { category, severity, workspace, confidence, reasoning, tags };
   } catch (err) {
-    console.error("[OSINT Classifier] LLM classification failed:", err);
+    logger.error({ err: err }, "[OSINT Classifier] LLM classification failed:");
     // Deterministic fallback based on monitor ID
     return {
       category: fallbackCategory(monitorId),

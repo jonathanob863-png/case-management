@@ -6,6 +6,7 @@
 import { Router } from "express";
 import PDFDocument from "pdfkit";
 import mysql from "mysql2/promise";
+import { logger } from "./logger";
 
 export const ddPdfRouter = Router();
 
@@ -167,7 +168,7 @@ ddPdfRouter.get("/:reportId/pdf", async (req, res) => {
     doc.end();
   } catch (err: any) {
     if (conn) { try { await conn.end(); } catch {} }
-    console.error("[DD PDF Export]", err);
+    logger.error({ err: err }, "[DD PDF Export]");
     if (!res.headersSent) res.status(500).json({ error: err.message });
   }
 });

@@ -5,6 +5,7 @@
  */
 
 import mysql from "mysql2/promise";
+import { logger } from "./logger";
 
 const ACTIONS = [
   "social_media_search",
@@ -216,7 +217,7 @@ export async function seedActionPermissions() {
     // Check if already seeded
     const [existing] = await conn.execute("SELECT COUNT(*) as cnt FROM action_permissions") as [any[], any];
     if (existing[0].cnt > 0) {
-      console.log(`[Action Permissions] Already seeded (${existing[0].cnt} rules). Skipping.`);
+      logger.info(`[Action Permissions] Already seeded (${existing[0].cnt} rules). Skipping.`);
       await conn.end();
       return;
     }
@@ -233,9 +234,9 @@ export async function seedActionPermissions() {
       }
     }
 
-    console.log(`[Action Permissions] Seeded ${inserted} rules across ${PERMISSION_MATRIX.length} regional frameworks`);
+    logger.info(`[Action Permissions] Seeded ${inserted} rules across ${PERMISSION_MATRIX.length} regional frameworks`);
   } catch (err: any) {
-    console.error("[Action Permissions] Seed error:", err.message);
+    logger.error({ err: err.message }, "[Action Permissions] Seed error:");
   } finally {
     await conn.end();
   }

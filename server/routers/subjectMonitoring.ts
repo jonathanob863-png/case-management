@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped, rawTransaction } from "../rawDb";
+import { logger } from "../logger";
 
 // ─── Search Query Schema ──────────────────────────────────────────────────────
 const SearchQuerySchema = z.object({
@@ -62,7 +63,7 @@ async function fetchSearchResults(query: string): Promise<Array<{
       try {
         const uddg = new URL("https://duckduckgo.com" + rawUrl).searchParams.get("uddg");
         if (uddg) url = decodeURIComponent(uddg);
-      } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
+      } catch (e: any) { logger.warn({ err: e?.message ?? e }, "[non-critical]"); }
       const source = (() => { try { return new URL(url).hostname.replace("www.", ""); } catch { return "unknown"; } })();
       if (title && url) results.push({ title, url, snippet, source });
     }
@@ -110,7 +111,7 @@ async function classifySentiment(title: string, snippet: string, subjectName: st
     });
     const content = resp.choices?.[0]?.message?.content;
     if (content) return JSON.parse(String(content));
-  } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
+  } catch (e: any) { logger.warn({ err: e?.message ?? e }, "[non-critical]"); }
   return { sentiment: "unknown", score: 0, reasoning: "Classification failed" };
 }
 

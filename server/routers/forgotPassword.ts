@@ -17,6 +17,7 @@ import bcrypt from "bcryptjs";
 import { getDb } from "../db";
 import { users, passwordResetTokens } from "../../drizzle/schema";
 import { ENV } from "../_core/env";
+import { logger } from "../logger";
 
 const TOKEN_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const BCRYPT_ROUNDS = 12;
@@ -25,7 +26,7 @@ const BCRYPT_ROUNDS = 12;
 
 async function sendResetEmail(toEmail: string, resetUrl: string): Promise<void> {
   if (!ENV.smtpHost || !ENV.smtpUser || !ENV.smtpPass) {
-    console.warn("[ForgotPassword] SMTP not configured — reset link:", resetUrl);
+    logger.warn({ err: resetUrl }, "[ForgotPassword] SMTP not configured — reset link:");
     return; // Silently skip in dev if SMTP not set up
   }
   const nodemailer = await import("nodemailer");
@@ -109,12 +110,12 @@ export function registerForgotPasswordRoutes(app: Express): void {
 
       // Send email (fire-and-forget — don't block the response)
       sendResetEmail(user.email!, resetUrl).catch(err =>
-        console.error("[ForgotPassword] Email send error:", err)
+        logger.error({ err: err }, "[ForgotPassword] Email send error:")
       );
 
       return res.json({ ok: true });
     } catch (error) {
-      console.error("[ForgotPassword] Error:", error);
+      logger.error({ err: error }, "[ForgotPassword] Error:");
       return res.status(500).json({ error: "An unexpected error occurred." });
     }
   });
@@ -182,7 +183,7 @@ export function registerForgotPasswordRoutes(app: Express): void {
 
       return res.json({ ok: true });
     } catch (error) {
-      console.error("[ResetPassword] Error:", error);
+      logger.error({ err: error }, "[ResetPassword] Error:");
       return res.status(500).json({ error: "An unexpected error occurred." });
     }
   });

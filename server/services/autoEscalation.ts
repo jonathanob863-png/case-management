@@ -8,6 +8,7 @@
 
 import { rawQuery, rawExecute } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
+import { logger } from "../logger";
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -191,12 +192,12 @@ export async function evaluateAndEscalate(
     }
 
     if (triggeredRules.length > 0) {
-      console.log(`[AutoEscalation] Entry ${entryId} triggered ${triggeredRules.length} rule(s): ${triggeredRules.join(", ")}`);
+      logger.info(`[AutoEscalation] Entry ${entryId} triggered ${triggeredRules.length} rule(s): ${triggeredRules.join(", ")}`);
     }
 
     return triggeredRules;
   } catch (err: any) {
-    console.error("[AutoEscalation] Evaluation error:", err.message);
+    logger.error({ err: err.message }, "[AutoEscalation] Evaluation error:");
     return [];
   }
 }
@@ -267,5 +268,5 @@ export async function seedDefaultEscalationRules(): Promise<void> {
       ]
     );
   }
-  console.log("[AutoEscalation] Seeded 3 default escalation rules");
+  logger.info("[AutoEscalation] Seeded 3 default escalation rules");
 }

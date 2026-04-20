@@ -10,6 +10,7 @@ import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
 import { enqueueDripEmails } from "../emailDrip";
+import { logger } from "../logger";
 
 /** Generate a unique reference number like DEMO-20260407-B4K9 */
 function generateRefNumber(): string {
@@ -61,7 +62,7 @@ export const demoBookingRouter = router({
           content: `**Reference:** ${refNumber}\n**Name:** ${input.name}\n**Email:** ${input.email}\n**Company:** ${input.company}\n**Role:** ${input.role || "N/A"}\n**Team Size:** ${input.teamSize || "N/A"}\n**Phone:** ${input.phone || "N/A"}\n**Preferred Date:** ${input.preferredDate || "Flexible"}\n**Preferred Time:** ${input.preferredTime || "Flexible"}\n**Timezone:** ${input.timezone || "N/A"}\n**Interests:** ${interestsList}\n\n**Notes:**\n${input.message || "None"}`,
         });
       } catch (e) {
-        console.error("[DemoBooking] Failed to notify owner:", e);
+        logger.error({ err: e }, "[DemoBooking] Failed to notify owner:");
       }
 
       // Enqueue drip email sequence
@@ -74,7 +75,7 @@ export const demoBookingRouter = router({
           metadata: { refNumber, preferredDate: input.preferredDate, preferredTime: input.preferredTime, interests: input.interests },
         });
       } catch (e) {
-        console.error("[DemoBooking] Failed to enqueue drip emails:", e);
+        logger.error({ err: e }, "[DemoBooking] Failed to enqueue drip emails:");
       }
 
       return {

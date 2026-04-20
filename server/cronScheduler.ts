@@ -6,6 +6,7 @@
  * Uses node-cron (v4) — cron expressions are 6-field (second minute hour dom month dow).
  */
 import cron, { ScheduledTask } from "node-cron";
+import { logger, cronLog } from "./logger";
 
 interface RegisteredJob {
   name: string;
@@ -26,11 +27,11 @@ export function registerCronJob(name: string, schedule: string, fn: () => Promis
     try {
       await fn();
     } catch (e: any) {
-      console.error(`[Cron:${name}] Error:`, e?.message);
+      logger.error({ err: e?.message }, `[Cron:${name}] Error:`);
     }
   }, { timezone: "UTC" });
   _jobs.push({ name, schedule, task });
-  console.log(`[Cron] Registered: "${name}" → ${schedule}`);
+  cronLog.info(`[Cron] Registered: "${name}" → ${schedule}`);
 }
 
 /**
@@ -40,7 +41,7 @@ export function stopAllCronJobs(): void {
   for (const job of _jobs) {
     job.task.stop();
   }
-  console.log(`[Cron] Stopped ${_jobs.length} scheduled jobs`);
+  cronLog.info(`[Cron] Stopped ${_jobs.length} scheduled jobs`);
 }
 
 /**

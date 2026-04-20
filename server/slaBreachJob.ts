@@ -11,6 +11,7 @@
 import { rawQuery, rawExecute } from "./rawDb";
 import { notifyOwner } from "./_core/notification";
 import { dispatchComplianceWebhooks } from "./routers/aiTimeline";
+import { logger } from "./logger";
 
 const INTERVAL_MS = 5 * 60 * 1000;       // 5 minutes
 const STARTUP_DELAY_MS = 3 * 60 * 1000;  // 3 minutes
@@ -118,7 +119,7 @@ Please review the Subject Intelligence → Alerts panel for details.`;
         content: msg,
       });
 
-      console.log(`[SLA] Breach check complete — escalated: ${escalatedCount} of ${openAlerts.length} open alerts`);
+      logger.info(`[SLA] Breach check complete — escalated: ${escalatedCount} of ${openAlerts.length} open alerts`);
 
       // Dispatch compliance webhooks for SLA breach events
       try {
@@ -132,7 +133,7 @@ Please review the Subject Intelligence → Alerts panel for details.`;
       } catch { /* webhook dispatch should never block main flow */ }
     }
   } catch (err: any) {
-    console.error("[SLA] Breach check error:", err.message);
+    logger.error({ err: err.message }, "[SLA] Breach check error:");
   }
 }
 
@@ -141,14 +142,14 @@ let slaStartupTimeout: ReturnType<typeof setTimeout> | null = null;
 
 export function startSlaBreachJob() {
   slaStartupTimeout = setTimeout(() => {
-    runSlaBreachCheck().catch(console.error);
+    runSlaBreachCheck().catch((e: any) => logger.error(e));
   }, STARTUP_DELAY_MS);
 
   slaIntervalHandle = setInterval(() => {
-    runSlaBreachCheck().catch(console.error);
+    runSlaBreachCheck().catch((e: any) => logger.error(e));
   }, INTERVAL_MS);
 
-  console.log(`[SLA] Breach scanner scheduled — first run in ${STARTUP_DELAY_MS / 60000} min, then every ${INTERVAL_MS / 60000} min`);
+  logger.info(`[SLA] Breach scanner scheduled — first run in ${STARTUP_DELAY_MS / 60000} min, then every ${INTERVAL_MS / 60000} min`);
 }
 
 export function stopSlaBreachJob() {

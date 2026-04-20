@@ -8,6 +8,7 @@
 import { rawQuery, rawExecute } from "./rawDb";
 import { sendEmailNotification } from "./emailNotifications";
 import { notifyOwner } from "./_core/notification";
+import { logger } from "./logger";
 
 interface ComplianceStats {
   totalAudits: number;
@@ -235,7 +236,7 @@ export async function sendMonthlyComplianceReport(triggeredBy?: string): Promise
       });
       if (ok) sent++;
     } catch (err) {
-      console.error(`[ComplianceReport] Failed to email ${admin.email}:`, err);
+      logger.error({ err: err }, `[ComplianceReport] Failed to email ${admin.email}:`);
     }
   }
 

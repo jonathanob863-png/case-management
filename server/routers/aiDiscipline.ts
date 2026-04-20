@@ -1,3 +1,4 @@
+import { logger } from "../logger";
 /**
  * AI Discipline Router
  *
@@ -16,7 +17,7 @@ import {
 } from "../services/aiDiscipline";
 
 // Ensure tables on import
-ensureAiDisciplineTables().catch(console.error);
+ensureAiDisciplineTables().catch((e: any) => logger.error(e));
 
 export const aiDisciplineRouter = router({
   // Get discipline analytics dashboard

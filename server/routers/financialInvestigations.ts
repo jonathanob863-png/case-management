@@ -4,6 +4,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { logMlroDecision, logDataExport } from "../siemLogger";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
+import { logger } from "../logger";
 
 // ─── Levenshtein distance for fuzzy name matching ───────────────────────────
 function levenshtein(a: string, b: string): number {
@@ -788,7 +789,7 @@ export const financialInvestigationsRouter = router({
 
           screened++;
         } catch (err) {
-          console.error(`[BatchScreen] Error on report ${reportId}:`, err);
+          logger.error({ err: err }, `[BatchScreen] Error on report ${reportId}:`);
           errors++;
         }
       }
@@ -893,7 +894,7 @@ export const financialInvestigationsRouter = router({
             title: `DD Report Escalated — Report #${input.reportId}`,
             content: `MLRO ${actor} has escalated report #${input.reportId}${input.escalatedTo ? ` to ${input.escalatedTo}` : ''}. Notes: ${input.notes ?? 'None'}`,
           });
-        } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
+        } catch (e: any) { logger.warn({ err: e?.message ?? e }, "[non-critical]"); }
       }
       return { success: true, decision: input.decision };
     }),

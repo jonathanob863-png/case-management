@@ -14,6 +14,7 @@
  *   await cacheDel(`cases:${tenantId}`);
  */
 import Redis from "ioredis";
+import { logger } from "./logger";
 
 // ─── Redis client (optional) ──────────────────────────────────────────────────
 let redis: Redis | null = null;
@@ -29,19 +30,19 @@ export async function initCache(): Promise<void> {
       });
       redis.on("error", (err) => {
         // Log but don't crash — fall through to in-process cache
-        console.warn("[Cache] Redis error, falling back to in-process cache:", err.message);
+        logger.warn({ err: err.message }, "[Cache] Redis error, falling back to in-process cache:");
         redis = null;
       });
       await redis.connect().catch(() => {
-        console.warn("[Cache] Redis unavailable — using in-process cache");
+        logger.warn("[Cache] Redis unavailable — using in-process cache");
         redis = null;
       });
-      if (redis) console.log("[Cache] Redis connected:", process.env.REDIS_URL);
+      if (redis) logger.info({ err: process.env.REDIS_URL }, "[Cache] Redis connected:");
     } catch {
       redis = null;
     }
   } else {
-    console.log("[Cache] REDIS_URL not set — using in-process LRU cache");
+    logger.info("[Cache] REDIS_URL not set — using in-process LRU cache");
   }
 }
 

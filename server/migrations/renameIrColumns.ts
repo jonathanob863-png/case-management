@@ -8,6 +8,7 @@
  * Idempotent — checks column existence before altering.
  */
 import { rawQuery, rawExecute } from "../rawDb";
+import { logger } from "../logger";
 
 export async function renameIrColumns(): Promise<void> {
   const tag = "[Migration:RenameIrColumns]";
@@ -23,7 +24,7 @@ export async function renameIrColumns(): Promise<void> {
     // Drop the empty legacy ccnGsoc column (caseRef already exists with data)
     if (colNames.includes("ccnGsoc")) {
       await rawExecute(`ALTER TABLE ir_reports DROP COLUMN ccnGsoc`, []);
-      console.log(`${tag} Dropped legacy ccnGsoc column`);
+      logger.info(`${tag} Dropped legacy ccnGsoc column`);
     }
 
     // Drop the empty legacy ccnGsii column
@@ -34,14 +35,14 @@ export async function renameIrColumns(): Promise<void> {
           `ALTER TABLE ir_reports ADD COLUMN secondaryRef VARCHAR(64) DEFAULT NULL AFTER caseRef`,
           []
         );
-        console.log(`${tag} Added secondaryRef column`);
+        logger.info(`${tag} Added secondaryRef column`);
       }
       await rawExecute(`ALTER TABLE ir_reports DROP COLUMN ccnGsii`, []);
-      console.log(`${tag} Dropped legacy ccnGsii column`);
+      logger.info(`${tag} Dropped legacy ccnGsii column`);
     }
 
-    console.log(`${tag} Migration complete`);
+    logger.info(`${tag} Migration complete`);
   } catch (e: any) {
-    console.error(`${tag} Error:`, e?.message);
+    logger.error({ err: e?.message }, `${tag} Error:`);
   }
 }

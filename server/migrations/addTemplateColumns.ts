@@ -3,6 +3,7 @@
  * and seed comprehensive product templates with sub-categories, priorities, SLAs
  */
 import { rawExecute, rawQuery } from "../rawDb";
+import { logger } from "../logger";
 
 export async function addTemplateColumns() {
   const cols = [
@@ -16,7 +17,7 @@ export async function addTemplateColumns() {
   for (const sql of cols) {
     try { await rawExecute(sql); } catch (_) { /* column may already exist */ }
   }
-  console.log("[Migration] case_templates columns ensured");
+  logger.info("[Migration] case_templates columns ensured");
 }
 
 /** Comprehensive template seed — 33 templates across all products */
@@ -121,8 +122,8 @@ export async function seedComprehensiveTemplates() {
         inserted++;
       }
     } catch (e: any) {
-      console.error(`[TemplateSeed] Error seeding "${tpl.name}":`, e?.message);
+      logger.error({ err: e?.message }, `[TemplateSeed] Error seeding "${tpl.name}":`);
     }
   }
-  console.log(`[TemplateSeed] Complete — ${inserted} inserted, ${updated} updated (${TEMPLATES.length} total)`);
+  logger.info(`[TemplateSeed] Complete — ${inserted} inserted, ${updated} updated (${TEMPLATES.length} total)`);
 }

@@ -10,6 +10,7 @@
  */
 import mysql from "mysql2/promise";
 import { notifyOwner } from "./_core/notification.js";
+import { logger } from "./logger";
 
 async function getConn() {
   return mysql.createConnection(process.env.DATABASE_URL!);
@@ -87,10 +88,10 @@ export async function runDDReviewReminder(): Promise<{ checked: number; notified
       );
     }
 
-    console.log(`[DD Review Reminder] Checked: ${reports.length}, Notified: ${sent ? reports.length : 0}`);
+    logger.info(`[DD Review Reminder] Checked: ${reports.length}, Notified: ${sent ? reports.length : 0}`);
     return { checked: reports.length, notified: sent ? reports.length : 0 };
   } catch (err) {
-    console.error("[DD Review Reminder] Error:", err);
+    logger.error({ err: err }, "[DD Review Reminder] Error:");
     return { checked: 0, notified: 0 };
   } finally {
     await conn.end().catch(() => {});
@@ -105,5 +106,5 @@ export function startDDReviewReminderScheduler() {
   const INTERVAL_MS = 24 * 60 * 60 * 1000;
   setInterval(() => runDDReviewReminder(), INTERVAL_MS);
 
-  console.log("[DD Review Reminder] Scheduler started — runs every 24h");
+  logger.info("[DD Review Reminder] Scheduler started — runs every 24h");
 }

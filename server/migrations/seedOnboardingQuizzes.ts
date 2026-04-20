@@ -9,6 +9,7 @@
  *   { id, question, type, options?, correctAnswer, explanation?, points }
  */
 import { rawQuery, rawExecute } from "../rawDb.js";
+import { logger } from "../logger";
 
 interface QuizQuestion {
   id: number;
@@ -711,7 +712,7 @@ export async function seedOnboardingQuizzes(): Promise<{ seeded: number; skipped
     seeded++;
   }
 
-  console.log(`[SeedOnboardingQuizzes] Seeded ${seeded}, skipped ${skipped} (already exist).`);
+  logger.info(`[SeedOnboardingQuizzes] Seeded ${seeded}, skipped ${skipped} (already exist).`);
   return { seeded, skipped };
 }
 

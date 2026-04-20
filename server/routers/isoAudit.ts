@@ -65,6 +65,7 @@ export const isoAuditRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const [result] = await (await getDb()).insert(isoAudits).values({
+        title: input.name,
         name: input.name,
         standard: input.standard,
         auditType: input.auditType,

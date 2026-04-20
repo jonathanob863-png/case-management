@@ -10,6 +10,7 @@
  * When SMTP is not configured, emails are logged to console but not sent.
  */
 import { ENV } from "./_core/env";
+import { logger } from "./logger";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 type TriggerEvent = "whitepaper_download" | "demo_booking" | "trial_signup" | "inquiry";
@@ -261,7 +262,7 @@ export async function enqueueDripEmails(params: EnqueueParams): Promise<number> 
       count++;
     }
 
-    console.log(`[EmailDrip] Enqueued ${count} emails for ${params.triggerEvent} → ${params.recipientEmail}`);
+    logger.info(`[EmailDrip] Enqueued ${count} emails for ${params.triggerEvent} → ${params.recipientEmail}`);
     return count;
   } finally {
     await conn.end();
@@ -322,18 +323,18 @@ export async function processDripQueue(): Promise<{ sent: number; failed: number
             [Date.now(), item.id]
           );
           sent++;
-          console.log(`[EmailDrip] Sent: "${item.sequence_name}" → ${item.recipient_email}`);
+          logger.info(`[EmailDrip] Sent: "${item.sequence_name}" → ${item.recipient_email}`);
         } catch (err: any) {
           await conn.execute(
             "UPDATE email_drip_queue SET status = 'failed', error_message = ? WHERE id = ?",
             [err.message?.slice(0, 500) || "Unknown error", item.id]
           );
           failed++;
-          console.warn(`[EmailDrip] Failed: "${item.sequence_name}" → ${item.recipient_email}:`, err.message);
+          logger.warn({ err: err.message }, `[EmailDrip] Failed: "${item.sequence_name}" → ${item.recipient_email}:`);
         }
       } else {
         // No SMTP — log and mark as pending (will retry when SMTP is configured)
-        console.log(`[EmailDrip] SMTP not configured. Queued: "${item.sequence_name}" → ${item.recipient_email} (will send when SMTP is set up)`);
+        logger.info(`[EmailDrip] SMTP not configured. Queued: "${item.sequence_name}" → ${item.recipient_email} (will send when SMTP is set up)`);
       }
     }
 
@@ -404,15 +405,15 @@ let intervalId: ReturnType<typeof setInterval> | null = null;
  */
 export function startDripProcessor(): void {
   if (intervalId) return;
-  console.log("[EmailDrip] Drip queue processor started (every 5 minutes)");
+  logger.info("[EmailDrip] Drip queue processor started (every 5 minutes)");
   intervalId = setInterval(async () => {
     try {
       const result = await processDripQueue();
       if (result.sent > 0 || result.failed > 0) {
-        console.log(`[EmailDrip] Processed: ${result.sent} sent, ${result.failed} failed`);
+        logger.info(`[EmailDrip] Processed: ${result.sent} sent, ${result.failed} failed`);
       }
     } catch (err) {
-      console.warn("[EmailDrip] Queue processing error:", err);
+      logger.warn({ err: err }, "[EmailDrip] Queue processing error:");
     }
   }, 5 * 60 * 1000);
 
@@ -424,6 +425,6 @@ export function stopDripProcessor(): void {
   if (intervalId) {
     clearInterval(intervalId);
     intervalId = null;
-    console.log("[EmailDrip] Drip queue processor stopped");
+    logger.info("[EmailDrip] Drip queue processor stopped");
   }
 }

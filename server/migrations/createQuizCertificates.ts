@@ -2,6 +2,7 @@
  * Migration: Create quiz_certificates table
  */
 import { rawExecute, rawQuery } from "../rawDb";
+import { logger } from "../logger";
 
 export async function createQuizCertificatesTable(): Promise<void> {
   const tables = await rawQuery<any>(
@@ -27,5 +28,5 @@ export async function createQuizCertificatesTable(): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `, []);
 
-  console.log("[Migration] quiz_certificates table created");
+  logger.info("[Migration] quiz_certificates table created");
 }

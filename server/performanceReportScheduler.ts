@@ -11,6 +11,7 @@
 import { rawQuery, rawExecute } from "./rawDb";
 import { sendEmailNotification } from "./emailNotifications";
 import { notifyOwner } from "./_core/notification";
+import { logger } from "./logger";
 
 // ─── table init ───────────────────────────────────────────────────────────────
 export async function initReportSchedulerTables() {
@@ -67,7 +68,7 @@ async function fetchWeeklyPdfBuffer(weekStart: string): Promise<Buffer | null> {
     const { generateWeeklyPdfBuffer } = await import('./performanceReportPdfBuffer.js');
     return await generateWeeklyPdfBuffer(weekStart);
   } catch (e: any) {
-    console.error('[ReportScheduler] Weekly PDF generation error:', e?.message);
+    logger.error({ err: e?.message }, '[ReportScheduler] Weekly PDF generation error:');
     return null;
   }
 }
@@ -77,7 +78,7 @@ async function fetchMonthlyPdfBuffer(year: number, month: number): Promise<Buffe
     const { generateMonthlyPdfBuffer } = await import('./performanceReportPdfBuffer.js');
     return await generateMonthlyPdfBuffer(year, month);
   } catch (e: any) {
-    console.error('[ReportScheduler] Monthly PDF generation error:', e?.message);
+    logger.error({ err: e?.message }, '[ReportScheduler] Monthly PDF generation error:');
     return null;
   }
 }
@@ -132,7 +133,7 @@ export async function sendScheduledWeeklyReport(): Promise<{ sent: number; skipp
     sent = 1;
   }
 
-  console.log(`[ReportScheduler] Weekly report sent — week: ${weekStartStr}, recipients: ${sent}`);
+  logger.info(`[ReportScheduler] Weekly report sent — week: ${weekStartStr}, recipients: ${sent}`);
   return { sent, skipped: false };
 }
 
@@ -183,6 +184,6 @@ export async function sendScheduledMonthlyReport(): Promise<{ sent: number; mont
     sent = 1;
   }
 
-  console.log(`[ReportScheduler] Monthly report sent — month: ${monthName}, recipients: ${sent}`);
+  logger.info(`[ReportScheduler] Monthly report sent — month: ${monthName}, recipients: ${sent}`);
   return { sent, month: monthName, skipped: false };
 }

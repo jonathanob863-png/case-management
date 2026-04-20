@@ -8,6 +8,7 @@
 
 import { rawQuery, rawExecute } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
+import { logger } from "../logger";
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -188,12 +189,12 @@ export async function evaluateGeoEvent(event: GeoEvent): Promise<string[]> {
     }
 
     if (triggeredZones.length > 0) {
-      console.log(`[GeoAlertZones] Event "${event.title}" triggered ${triggeredZones.length} zone(s): ${triggeredZones.join(", ")}`);
+      logger.info(`[GeoAlertZones] Event "${event.title}" triggered ${triggeredZones.length} zone(s): ${triggeredZones.join(", ")}`);
     }
 
     return triggeredZones;
   } catch (err: any) {
-    console.error("[GeoAlertZones] Evaluation error:", err.message);
+    logger.error({ err: err.message }, "[GeoAlertZones] Evaluation error:");
     return [];
   }
 }

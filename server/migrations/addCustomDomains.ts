@@ -1,3 +1,4 @@
+import { logger } from "../logger";
 import { rawExecute } from "../rawDb";
 
 export async function migrateCustomDomains() {
@@ -21,5 +22,5 @@ export async function migrateCustomDomains() {
       INDEX idx_domain_tenant (tenantId)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
-  console.log("[Migration] custom_domains table ready");
+  logger.info("[Migration] custom_domains table ready");
 }

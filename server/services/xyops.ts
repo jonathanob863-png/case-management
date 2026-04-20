@@ -1,3 +1,4 @@
+import { logger } from "../logger";
 /**
  * xyOps Integration Service
  * 
@@ -258,7 +259,7 @@ export async function initJobRegistry(): Promise<void> {
   for (const def of JOB_DEFINITIONS) {
     registerLocalJob(def);
   }
-  console.log(`[xyOps] Registered ${JOB_DEFINITIONS.length} jobs in local registry`);
+  logger.info(`[xyOps] Registered ${JOB_DEFINITIONS.length} jobs in local registry`);
 
   // If xyOps is connected, sync events
   if (isXyOpsConnected()) {
@@ -277,15 +278,15 @@ export async function initJobRegistry(): Promise<void> {
               { type: "manual", enabled: true },
             ],
           });
-          console.log(`[xyOps] Created event: ${def.title}`);
+          logger.info(`[xyOps] Created event: ${def.title}`);
         }
       }
-      console.log(`[xyOps] Synced ${JOB_DEFINITIONS.length} events to remote xyOps instance`);
+      logger.info(`[xyOps] Synced ${JOB_DEFINITIONS.length} events to remote xyOps instance`);
     } catch (e: any) {
-      console.error(`[xyOps] Failed to sync events to remote instance: ${e.message}`);
-      console.log("[xyOps] Falling back to local-only mode");
+      logger.error(`[xyOps] Failed to sync events to remote instance: ${e.message}`);
+      logger.info("[xyOps] Falling back to local-only mode");
     }
   } else {
-    console.log("[xyOps] No remote instance configured — running in local-only mode");
+    logger.info("[xyOps] No remote instance configured — running in local-only mode");
   }
 }

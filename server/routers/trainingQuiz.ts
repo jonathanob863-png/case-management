@@ -6,6 +6,7 @@ import { z } from "zod";
 import { router, protectedProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
+import { logger } from "../logger";
 
 /** Fisher-Yates shuffle — returns a new shuffled copy */
 function shuffleArray<T>(arr: T[]): T[] {
@@ -321,7 +322,7 @@ export const trainingQuizRouter = router({
             );
           } catch { /* table may not exist yet */ }
         } catch (e) {
-          console.error("[Certificate] Generation failed:", e);
+          logger.error({ err: e }, "[Certificate] Generation failed:");
         }
       }
 
@@ -359,7 +360,7 @@ export const trainingQuizRouter = router({
           } catch { /* no manager email configured */ }
         }
       } catch (e) {
-        console.error("[QuizEmail] Notification failed:", e);
+        logger.error({ err: e }, "[QuizEmail] Notification failed:");
       }
 
       return {

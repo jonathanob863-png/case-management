@@ -17,6 +17,7 @@ import {
 import { eq, desc, asc, and, sql, isNull, isNotNull, count, like, inArray, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import crypto from "crypto";
+import { logger } from "../logger";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -3999,7 +4000,7 @@ export async function dispatchComplianceWebhooks(event: {
       await checkWebhookAlertThreshold(wh.id);
     }
   } catch (err) {
-    console.error("[Compliance Webhook] Dispatch error:", err);
+    logger.error({ err: err }, "[Compliance Webhook] Dispatch error:");
   }
 }
 
@@ -4040,7 +4041,7 @@ async function checkAndAutoDisableWebhook(webhookId: number): Promise<void> {
     if (recent.length >= CONSECUTIVE_FAILURES_DISABLE && recent.every((r: any) => r.status === "failed")) {
       await db.update(complianceWebhooks).set({ enabled: false } as any)
         .where(eq(complianceWebhooks.id, webhookId));
-      console.log(`[Compliance Webhook] Auto-disabled webhook #${webhookId} after ${CONSECUTIVE_FAILURES_DISABLE} consecutive failures`);
+      logger.info(`[Compliance Webhook] Auto-disabled webhook #${webhookId} after ${CONSECUTIVE_FAILURES_DISABLE} consecutive failures`);
     }
   } catch { /* ignore */ }
 }
@@ -4100,10 +4101,10 @@ export async function retryFailedWebhookDeliveries(): Promise<number> {
     }
 
     if (retried > 0) {
-      console.log(`[Compliance Webhook Retry] Processed ${retried} retries`);
+      logger.info(`[Compliance Webhook Retry] Processed ${retried} retries`);
     }
   } catch (err) {
-    console.error("[Compliance Webhook Retry] Error:", err);
+    logger.error({ err: err }, "[Compliance Webhook Retry] Error:");
   }
   return retried;
 }
@@ -4226,7 +4227,7 @@ export async function checkWebhookAlertThreshold(webhookId: number): Promise<voi
       } catch { /* notification optional */ }
     }
   } catch (err) {
-    console.error("[Webhook Alert Threshold] Check error:", err);
+    logger.error({ err: err }, "[Webhook Alert Threshold] Check error:");
   }
 }
 
@@ -4262,7 +4263,7 @@ export async function processCalendarReminders(): Promise<number> {
     }
     return sent;
   } catch (err) {
-    console.error("[Calendar Reminders] Processing error:", err);
+    logger.error({ err: err }, "[Calendar Reminders] Processing error:");
     return 0;
   }
 }

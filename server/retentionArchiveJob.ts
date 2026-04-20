@@ -1,9 +1,10 @@
+import { logger } from "./logger";
 import { rawQuery, rawExecute } from "./rawDb";
 
 let retentionInterval: ReturnType<typeof setInterval> | null = null;
 
 export function startRetentionArchiveJob() {
-  console.log("[RetentionArchive] Job started — checking every 60 minutes");
+  logger.info("[RetentionArchive] Job started — checking every 60 minutes");
 
   retentionInterval = setInterval(async () => {
     try {
@@ -20,7 +21,7 @@ export function startRetentionArchiveJob() {
         if (hoursSinceLast < 23) return;
       }
 
-      console.log(`[RetentionArchive] Running retention check — ${retentionDays} day window, autoArchive: ${autoArchive}`);
+      logger.info(`[RetentionArchive] Running retention check — ${retentionDays} day window, autoArchive: ${autoArchive}`);
 
       const cutoffDate = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
       const cutoffStr = cutoffDate.toISOString().slice(0, 19).replace("T", " ");
@@ -130,7 +131,7 @@ export function startRetentionArchiveJob() {
       );
 
       if (totalArchived > 0) {
-        console.log(`[RetentionArchive] Archived ${totalArchived} events older than ${retentionDays} days`);
+        logger.info(`[RetentionArchive] Archived ${totalArchived} events older than ${retentionDays} days`);
         const { notifyOwner } = await import("./_core/notification");
         await notifyOwner({
           title: `Audit Log Retention — ${totalArchived} Events Archived`,
@@ -149,10 +150,10 @@ export function startRetentionArchiveJob() {
           });
         } catch { /* webhook dispatch should never block main flow */ }
       } else {
-        console.log("[RetentionArchive] No events to archive");
+        logger.info("[RetentionArchive] No events to archive");
       }
     } catch (err) {
-      console.error("[RetentionArchive] Error:", err);
+      logger.error({ err: err }, "[RetentionArchive] Error:");
     }
   }, 60 * 60 * 1000); // Check every 60 minutes
 }
@@ -161,6 +162,6 @@ export function stopRetentionArchiveJob() {
   if (retentionInterval) {
     clearInterval(retentionInterval);
     retentionInterval = null;
-    console.log("[RetentionArchive] Job stopped");
+    logger.info("[RetentionArchive] Job stopped");
   }
 }

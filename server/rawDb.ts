@@ -16,6 +16,7 @@
  */
 import mysql from "mysql2/promise";
 import type { Pool } from "mysql2/promise";
+import { logger, dbLog } from "./logger";
 
 let pool: Pool | null = null;
 let connectionAttempts = 0;
@@ -36,7 +37,7 @@ export async function getRawDb(): Promise<Pool> {
       connection.release();
       return pool;
     } catch {
-      console.warn("[DB] Pool connection failed, reinitialising...");
+      dbLog.warn("[DB] Pool connection failed, reinitialising...");
       pool = null;
     }
   }
@@ -48,7 +49,7 @@ async function initializePool(): Promise<Pool> {
   if (!databaseUrl) throw new Error("DATABASE_URL environment variable not set");
 
   try {
-    console.log("[DB] Initialising connection pool...");
+    dbLog.info("[DB] Initialising connection pool...");
 
     pool = mysql.createPool({
       uri: databaseUrl,
@@ -65,18 +66,18 @@ async function initializePool(): Promise<Pool> {
     await testConnection.ping();
     testConnection.release();
 
-    console.log("✅ Database pool initialised successfully\n");
+    logger.info("✅ Database pool initialised successfully\n");
     connectionAttempts = 0;
     return pool;
   } catch (error) {
     connectionAttempts++;
     const msg = error instanceof Error ? error.message : String(error);
-    console.error(`\n❌ Database connection failed (attempt ${connectionAttempts}/${MAX_RETRY_ATTEMPTS}):`);
-    console.error(`   ${msg}\n`);
+    logger.error(`\n❌ Database connection failed (attempt ${connectionAttempts}/${MAX_RETRY_ATTEMPTS}):`);
+    logger.error(`   ${msg}\n`);
     pool = null;
 
     if (connectionAttempts < MAX_RETRY_ATTEMPTS) {
-      console.log(`Retrying in ${RETRY_DELAY_MS / 1000} seconds...\n`);
+      logger.info(`Retrying in ${RETRY_DELAY_MS / 1000} seconds...\n`);
       await sleep(RETRY_DELAY_MS);
       return initializePool();
     }
@@ -199,7 +200,7 @@ export async function closeDb(): Promise<void> {
   if (pool) {
     await pool.end();
     pool = null;
-    console.log("[DB] Database connections closed");
+    dbLog.info("[DB] Database connections closed");
   }
 }
 
@@ -216,10 +217,10 @@ function startKeepAlive() {
       const p = await getRawDb();
       await p.query('SELECT 1');
     } catch (e) {
-      console.warn('[DB] Keep-alive ping failed:', (e as Error).message);
+      dbLog.warn({ err: (e as Error).message }, '[DB] Keep-alive ping failed:');
     }
   }, KEEP_ALIVE_INTERVAL_MS);
-  console.log('[DB] Keep-alive ping started (every 2 min)');
+  dbLog.info('[DB] Keep-alive ping started (every 2 min)');
 }
 
 // Start keep-alive once pool is ready
@@ -269,17 +270,17 @@ export function validateEnvironment(): void {
   }
 
   if (missing.length > 0) {
-    console.error("\n❌ STARTUP ERROR: Missing required environment variables:");
-    missing.forEach(k => console.error(`   - ${k}`));
-    console.error("\nSet these in your .env file and try again.\n");
+    logger.error("\n❌ STARTUP ERROR: Missing required environment variables:");
+    missing.forEach(k => logger.error(`   - ${k}`));
+    logger.error("\nSet these in your .env file and try again.\n");
     process.exit(1);
   }
 
   if (warnings.length > 0) {
-    console.warn("\n⚠️  WARNING: Optional features disabled (env vars not set):");
-    warnings.forEach(k => console.warn(`   - ${k} (some features will be limited)`));
-    console.warn("\nSee README.md for setup instructions.\n");
+    logger.warn("\n⚠️  WARNING: Optional features disabled (env vars not set):");
+    warnings.forEach(k => logger.warn(`   - ${k} (some features will be limited)`));
+    logger.warn("\nSee README.md for setup instructions.\n");
   }
 
-  console.log("✅ Environment validation passed\n");
+  logger.info("✅ Environment validation passed\n");
 }

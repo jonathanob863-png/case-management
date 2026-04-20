@@ -9,6 +9,7 @@
 import mysql from "mysql2/promise";
 import { safeLLM } from "./llmCircuitBreaker";
 import { notifyOwner } from "./_core/notification";
+import { logger } from "./logger";
 
 // ─── Feed definitions ────────────────────────────────────────────────────────
 
@@ -255,7 +256,7 @@ export async function runRegulatoryMonitor(): Promise<{ checked: number; alerts:
     return { checked: totalChecked, alerts: totalAlerts };
   } catch (err: any) {
     if (conn) { try { await conn.end(); } catch {} }
-    console.error("[RegMonitor] Error:", err.message);
+    logger.error({ err: err.message }, "[RegMonitor] Error:");
     return { checked: totalChecked, alerts: 0 };
   }
 }

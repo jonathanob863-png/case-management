@@ -13,6 +13,7 @@
 
 import { rawQuery, rawExecute } from "./rawDb";
 import { notifyOwner } from "./_core/notification";
+import { logger } from "./logger";
 
 const INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const STARTUP_DELAY_MS = 5 * 60 * 1000;  // 5 minutes — prevents duplicate runs on rapid restarts
@@ -63,7 +64,7 @@ async function getActiveTenantIds(): Promise<number[]> {
 
 async function runGdprNotificationJob() {
   try {
-    console.log("[GDPR] Running notification and purge check...");
+    logger.info("[GDPR] Running notification and purge check...");
 
     // Try tenant-scoped first; fall back to global if no tenantId column
     const tenantIds = await getActiveTenantIds();
@@ -139,7 +140,7 @@ Failure to act will result in automatic purge on ${formatDate(record.purge_due_a
           [record.id]
         );
 
-        console.log(`[GDPR]${scopeLabel} 30-day warning sent for record ${record.id} (${record.subject_name})`);
+        logger.info(`[GDPR]${scopeLabel} 30-day warning sent for record ${record.id} (${record.subject_name})`);
       }
 
       // ── 3. 14-day escalation warnings ───────────────────────────────────────
@@ -186,7 +187,7 @@ A 30-day warning was previously issued. If no extension has been logged, the sys
           [record.id]
         );
 
-        console.log(`[GDPR]${scopeLabel} 14-day escalation sent for record ${record.id} (${record.subject_name})`);
+        logger.info(`[GDPR]${scopeLabel} 14-day escalation sent for record ${record.id} (${record.subject_name})`);
       }
 
       // ── 4. Auto-purge overdue records ────────────────────────────────────────
@@ -236,7 +237,7 @@ If you believe this deletion was in error or if a Data Subject Access Request is
           content: msg,
         });
 
-        console.log(`[GDPR]${scopeLabel} Auto-purged record ${record.id} (${record.subject_name})`);
+        logger.info(`[GDPR]${scopeLabel} Auto-purged record ${record.id} (${record.subject_name})`);
       }
 
       const summary = {
@@ -246,10 +247,10 @@ If you believe this deletion was in error or if a Data Subject Access Request is
         autoPurged: purgeReady.length,
       };
 
-      console.log(`[GDPR] Job complete${scopeLabel}:`, summary);
+      logger.info({ err: summary }, `[GDPR] Job complete${scopeLabel}:`);
     }
   } catch (err: any) {
-    console.error("[GDPR] Notification job error:", err.message);
+    logger.error({ err: err.message }, "[GDPR] Notification job error:");
   }
 }
 
@@ -259,15 +260,15 @@ let gdprStartupTimeout: ReturnType<typeof setTimeout> | null = null;
 export function startGdprNotificationJob() {
   // Delay first run by 5 minutes to prevent duplicate execution on rapid restarts
   gdprStartupTimeout = setTimeout(() => {
-    runGdprNotificationJob().catch(console.error);
+    runGdprNotificationJob().catch((e: any) => logger.error(e));
   }, STARTUP_DELAY_MS);
 
   // Then run every 24 hours
   gdprIntervalHandle = setInterval(() => {
-    runGdprNotificationJob().catch(console.error);
+    runGdprNotificationJob().catch((e: any) => logger.error(e));
   }, INTERVAL_MS);
 
-  console.log(`[GDPR] Notification job scheduled — first run in ${STARTUP_DELAY_MS / 60000} min, then every 24 hours`);
+  logger.info(`[GDPR] Notification job scheduled — first run in ${STARTUP_DELAY_MS / 60000} min, then every 24 hours`);
 }
 
 /** Cleanup function for graceful shutdown */

@@ -17,6 +17,7 @@ import type { Express, Request, Response } from "express";
 import { reportJobRun, markJobRunning, getLocalJob } from "./services/xyops.js";
 import { notifyOwner } from "./_core/notification.js";
 import { rawExecute } from "./rawDb.js";
+import { logger } from "./logger";
 
 interface XyOpsWebhookPayload {
   action: "job_start" | "job_complete" | "job_failure" | "job_timeout" | "alert_triggered";
@@ -46,7 +47,7 @@ export function registerXyOpsWebhook(app: Express): void {
       if (XYOPS_WEBHOOK_SECRET) {
         const authHeader = req.headers["x-webhook-secret"] || req.headers["authorization"];
         if (authHeader !== XYOPS_WEBHOOK_SECRET && authHeader !== `Bearer ${XYOPS_WEBHOOK_SECRET}`) {
-          console.warn("[xyOps Webhook] Invalid secret — rejecting");
+          logger.warn("[xyOps Webhook] Invalid secret — rejecting");
           return res.status(401).json({ error: "Unauthorized" });
         }
       }
@@ -54,7 +55,7 @@ export function registerXyOpsWebhook(app: Express): void {
       const payload = req.body as XyOpsWebhookPayload;
       const { action, event: eventId, elapsed, code, description } = payload;
 
-      console.log(`[xyOps Webhook] Received: ${action} for event=${eventId ?? "?"}`);
+      logger.info(`[xyOps Webhook] Received: ${action} for event=${eventId ?? "?"}`);
 
       switch (action) {
         case "job_start": {
@@ -116,7 +117,7 @@ export function registerXyOpsWebhook(app: Express): void {
               ]
             );
           } catch (e: any) {
-            console.error("[xyOps Webhook] Failed to log SIEM event:", e?.message);
+            logger.error({ err: e?.message }, "[xyOps Webhook] Failed to log SIEM event:");
           }
           break;
         }
@@ -148,22 +149,22 @@ export function registerXyOpsWebhook(app: Express): void {
                 ]
               );
             } catch (e: any) {
-              console.error("[xyOps Webhook] Failed to log SIEM event:", e?.message);
+              logger.error({ err: e?.message }, "[xyOps Webhook] Failed to log SIEM event:");
             }
           }
           break;
         }
 
         default:
-          console.log(`[xyOps Webhook] Unknown action: ${action}`);
+          logger.info(`[xyOps Webhook] Unknown action: ${action}`);
       }
 
       res.json({ ok: true });
     } catch (err: any) {
-      console.error("[xyOps Webhook] Error:", err?.message);
+      logger.error({ err: err?.message }, "[xyOps Webhook] Error:");
       res.status(500).json({ error: "Internal error" });
     }
   });
 
-  console.log("[xyOps] Webhook endpoint registered at POST /api/xyops/webhook");
+  logger.info("[xyOps] Webhook endpoint registered at POST /api/xyops/webhook");
 }

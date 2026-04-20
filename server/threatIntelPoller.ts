@@ -9,6 +9,7 @@
 import mysql from "mysql2/promise";
 import { safeLLM } from "./llmCircuitBreaker";
 import { notifyOwner } from "./_core/notification";
+import { logger } from "./logger";
 
 // ─── Feed definitions ────────────────────────────────────────────────────────
 
@@ -242,12 +243,12 @@ export async function runThreatIntelPoller(): Promise<{ checked: number; alerts:
           signal: AbortSignal.timeout(20000),
         });
         if (!res.ok) {
-          console.log(`[ThreatIntelPoller] ${feed.name} HTTP ${res.status}`);
+          logger.info(`[ThreatIntelPoller] ${feed.name} HTTP ${res.status}`);
           continue;
         }
         data = await res.json();
       } catch (fetchErr: any) {
-        console.log(`[ThreatIntelPoller] ${feed.name} fetch error: ${fetchErr?.message}`);
+        logger.info(`[ThreatIntelPoller] ${feed.name} fetch error: ${fetchErr?.message}`);
         continue;
       }
 
@@ -304,7 +305,7 @@ export async function runThreatIntelPoller(): Promise<{ checked: number; alerts:
     return { checked: totalChecked, alerts: totalAlerts };
   } catch (err: any) {
     if (conn) { try { await conn.end(); } catch {} }
-    console.error("[ThreatIntelPoller] Error:", err.message);
+    logger.error({ err: err.message }, "[ThreatIntelPoller] Error:");
     return { checked: totalChecked, alerts: 0 };
   }
 }

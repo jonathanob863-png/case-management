@@ -5,6 +5,7 @@ import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
 import { rawQuery, rawExecute } from "../rawDb";
 import { cacheDel } from "../cache";
+import { logger } from "../logger";
 
 // Send workspace webhook notification
 async function sendWorkspaceAlert(title: string, body: string) {
@@ -25,7 +26,7 @@ async function sendWorkspaceAlert(title: string, body: string) {
         body: JSON.stringify(payload),
       }).catch(() => {}); // fire and forget
     }
-  } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
+  } catch (e: any) { logger.warn({ err: e?.message ?? e }, "[non-critical]"); }
 }
 
 export const gdprBreachRouter = router({
@@ -174,8 +175,8 @@ export const gdprBreachRouter = router({
       if (!breach) throw new TRPCError({ code: "NOT_FOUND", message: "Breach not found" });
 
       const hoursElapsed = Math.floor((Date.now() - new Date(breach.discovered_at).getTime()) / 3600000);
-      const regions = JSON.parse(breach.affected_regions || "[]");
-      const dataCategories = JSON.parse(breach.data_categories || "[]");
+      const regions = typeof breach.affected_regions === "string" ? JSON.parse(breach.affected_regions || "[]") : (breach.affected_regions ?? []);
+      const dataCategories = typeof breach.data_categories === "string" ? JSON.parse(breach.data_categories || "[]") : (breach.data_categories ?? []);
 
       const response = await invokeLLM({
         messages: [

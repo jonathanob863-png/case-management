@@ -6,6 +6,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { rawQuery, rawExecute, rawTransaction } from "../rawDb";
+import { logger } from "../logger";
 
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureEntityGraphTables() {
@@ -72,7 +73,7 @@ export async function ensureEntityGraphTables() {
     )
   `);
 
-  console.log("[EntityGraph] Tables ready");
+  logger.info("[EntityGraph] Tables ready");
 }
 
 // ─── Entity Types ─────────────────────────────────────────────────────────────
@@ -199,7 +200,7 @@ export const entityGraphRouter = router({
           await conn.execute(`DELETE FROM entity_graphs WHERE id = ?`, [input.graphId]);
         });
       } catch (txErr) {
-        console.error('[EntityGraph] Delete transaction failed:', txErr);
+        logger.error({ err: txErr }, '[EntityGraph] Delete transaction failed:');
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to delete graph' });
       }
       return { ok: true };

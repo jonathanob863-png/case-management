@@ -12,6 +12,7 @@ import { rawQuery, rawExecute } from "./rawDb";
 import { notifyOwner } from "./_core/notification";
 import { dispatchComplianceWebhooks } from "./routers/aiTimeline";
 import crypto from "crypto";
+import { logger } from "./logger";
 
 const CHECK_INTERVAL_MS = 60 * 1000; // Check every minute if it's time to run
 
@@ -63,7 +64,7 @@ async function runIntegrityCheck(): Promise<void> {
       if (todayStr === lastRunStr) return; // Already ran today
     }
 
-    console.log("[IntegrityCheck] Starting scheduled daily integrity check...");
+    logger.info("[IntegrityCheck] Starting scheduled daily integrity check...");
 
     // Fetch all evidence items
     const items: any[] = await rawQuery(
@@ -124,7 +125,7 @@ _Automated scan — configured to run daily at ${String(config.cronHour).padStar
       content: summary,
     });
 
-    console.log(`[IntegrityCheck] Complete — checked: ${totalChecked}, passed: ${passed}, failed: ${failed}, missing: ${missingHash}`);
+    logger.info(`[IntegrityCheck] Complete — checked: ${totalChecked}, passed: ${passed}, failed: ${failed}, missing: ${missingHash}`);
 
     // Dispatch compliance webhooks — integrity_tamper if failures detected
     if (failed > 0) {
@@ -139,7 +140,7 @@ _Automated scan — configured to run daily at ${String(config.cronHour).padStar
       } catch { /* webhook dispatch should never block main flow */ }
     }
   } catch (err: any) {
-    console.error("[IntegrityCheck] Scheduled check error:", err.message);
+    logger.error({ err: err.message }, "[IntegrityCheck] Scheduled check error:");
   }
 }
 
@@ -147,10 +148,10 @@ let integrityIntervalHandle: ReturnType<typeof setInterval> | null = null;
 
 export function startIntegrityCheckJob() {
   integrityIntervalHandle = setInterval(() => {
-    runIntegrityCheck().catch(console.error);
+    runIntegrityCheck().catch((e: any) => logger.error(e));
   }, CHECK_INTERVAL_MS);
 
-  console.log("[IntegrityCheck] Daily integrity check scheduler started — checks every minute for configured run time");
+  logger.info("[IntegrityCheck] Daily integrity check scheduler started — checks every minute for configured run time");
 }
 
 export function stopIntegrityCheckJob() {

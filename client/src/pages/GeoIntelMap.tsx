@@ -793,7 +793,44 @@ function getFlagEmoji(code: string): string {
   return String.fromCodePoint(...codePoints);
 }
 
+// Signal label mapping for Country Intelligence Index
+const INTEL_SIGNAL_LABELS: Record<string, string> = {
+  political_stability: "Political Stability",
+  military_activity: "Military Activity",
+  cyber_threat: "Cyber Threat",
+  economic_stress: "Economic Stress",
+  climate_disaster: "Climate & Disaster",
+  health_crisis: "Health Crisis",
+  civil_unrest: "Civil Unrest",
+  sanctions_exposure: "Sanctions Exposure",
+  terrorism_risk: "Terrorism Risk",
+  infrastructure: "Infrastructure",
+  media_freedom: "Media Freedom",
+  corruption: "Corruption",
+};
+
+const FINANCE_SIGNAL_LABELS: Record<string, string> = {
+  equity_volatility: "Equity Volatility",
+  commodity_shock: "Commodity Shock",
+  crypto_sentiment: "Crypto Sentiment",
+  sanctions_pressure: "Sanctions Pressure",
+  currency_instability: "Currency Instability",
+  sovereign_debt: "Sovereign Debt",
+  trade_disruption: "Trade Disruption",
+  capital_flight: "Capital Flight",
+};
+
+const STRESS_LEVEL_COLORS: Record<string, string> = {
+  critical: "bg-red-900/50 text-red-300 border-red-700",
+  severe: "bg-orange-900/50 text-orange-300 border-orange-700",
+  elevated: "bg-yellow-900/50 text-yellow-300 border-yellow-700",
+  moderate: "bg-blue-900/50 text-blue-300 border-blue-700",
+  low: "bg-green-900/50 text-green-300 border-green-700",
+};
+
 function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any; open: boolean; onClose: () => void; onNavigate: (path: string) => void }) {
+  const [activeTab, setActiveTab] = useState<"risk" | "intel" | "finance">("risk");
+
   if (!country) return null;
 
   // Normalize snake_case / camelCase
@@ -822,7 +859,7 @@ function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any
 
   return (
     <Sheet open={open} onOpenChange={v => { if (!v) onClose(); }}>
-      <SheetContent side="right" className="w-full sm:w-[420px] sm:max-w-[420px] overflow-y-auto border-l border-border" style={{ background: "#0d1520" }}>
+      <SheetContent side="right" className="w-full sm:w-[480px] sm:max-w-[480px] overflow-y-auto border-l border-border" style={{ background: "#0d1520" }}>
         <SheetHeader className="pb-4 border-b border-border">
           <div className="flex items-center gap-3">
             <span className="text-3xl">{getFlagEmoji(code)}</span>
@@ -840,65 +877,93 @@ function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any
           </div>
         </SheetHeader>
 
+        {/* Tab switcher */}
+        <div className="flex gap-1 pt-3 pb-2 border-b border-border">
+          {(["risk", "intel", "finance"] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition-colors ${
+                activeTab === tab
+                  ? "bg-primary/20 text-primary border border-primary/30"
+                  : "text-muted-foreground hover:bg-muted/30"
+              }`}
+            >
+              {tab === "risk" ? "🛡️ Risk Profile" : tab === "intel" ? "📊 Intel Index" : "💰 Finance"}
+            </button>
+          ))}
+        </div>
+
         <div className="space-y-5 pt-4">
-          {/* Risk badge + composite */}
-          <div className="flex items-center justify-between">
-            <Badge className={`${rc.bg} ${rc.text} ${rc.border} border text-sm px-3 py-1`}>{riskRating} Risk</Badge>
-            <div className="text-right">
-              <span className={`text-2xl font-bold ${rc.text}`}>{composite}</span>
-              <span className="text-xs text-muted-foreground">/100</span>
-            </div>
-          </div>
-
-          {/* Score bars */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Risk Dimensions</h4>
-            {SCORE_CATEGORIES.map(({ key, label, icon: Icon }) => {
-              const val = scores[key] ?? 0;
-              const barColor = val >= 70 ? "bg-red-500" : val >= 40 ? "bg-amber-500" : "bg-emerald-500";
-              const textColor = val >= 70 ? "text-red-400" : val >= 40 ? "text-amber-400" : "text-emerald-400";
-              return (
-                <div key={key}>
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2">
-                      <Icon className={`h-3.5 w-3.5 ${textColor}`} />
-                      <span className="text-xs font-medium">{label}</span>
-                    </div>
-                    <span className={`text-xs font-bold ${textColor}`}>{val}</span>
-                  </div>
-                  <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                    <div className={`h-full rounded-full ${barColor}`} style={{ width: `${val}%`, transition: "width 0.4s" }} />
-                  </div>
+          {/* ── Risk Profile Tab ── */}
+          {activeTab === "risk" && (
+            <>
+              {/* Risk badge + composite */}
+              <div className="flex items-center justify-between">
+                <Badge className={`${rc.bg} ${rc.text} ${rc.border} border text-sm px-3 py-1`}>{riskRating} Risk</Badge>
+                <div className="text-right">
+                  <span className={`text-2xl font-bold ${rc.text}`}>{composite}</span>
+                  <span className="text-xs text-muted-foreground">/100</span>
                 </div>
-              );
-            })}
-          </div>
+              </div>
 
-          {/* Summary */}
-          {summary && (
-            <div>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Summary</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">{summary}</p>
-            </div>
+              {/* Score bars */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Risk Dimensions</h4>
+                {SCORE_CATEGORIES.map(({ key, label, icon: Icon }) => {
+                  const val = scores[key] ?? 0;
+                  const barColor = val >= 70 ? "bg-red-500" : val >= 40 ? "bg-amber-500" : "bg-emerald-500";
+                  const textColor = val >= 70 ? "text-red-400" : val >= 40 ? "text-amber-400" : "text-emerald-400";
+                  return (
+                    <div key={key}>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-2">
+                          <Icon className={`h-3.5 w-3.5 ${textColor}`} />
+                          <span className="text-xs font-medium">{label}</span>
+                        </div>
+                        <span className={`text-xs font-bold ${textColor}`}>{val}</span>
+                      </div>
+                      <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                        <div className={`h-full rounded-full ${barColor}`} style={{ width: `${val}%`, transition: "width 0.4s" }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Summary */}
+              {summary && (
+                <div>
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Summary</h4>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{summary}</p>
+                </div>
+              )}
+
+              {/* Travel advice */}
+              {travelAdvice && (
+                <div>
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Travel Advisory</h4>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{travelAdvice}</p>
+                </div>
+              )}
+
+              {/* Key threats */}
+              {keyThreats && (
+                <div>
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Key Threats</h4>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{keyThreats}</p>
+                </div>
+              )}
+            </>
           )}
 
-          {/* Travel advice */}
-          {travelAdvice && (
-            <div>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Travel Advisory</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">{travelAdvice}</p>
-            </div>
-          )}
+          {/* ── Intel Index Tab ── */}
+          {activeTab === "intel" && <IntelIndexDrillDown countryCode={code} />}
 
-          {/* Key threats */}
-          {keyThreats && (
-            <div>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Key Threats</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">{keyThreats}</p>
-            </div>
-          )}
+          {/* ── Finance Tab ── */}
+          {activeTab === "finance" && <FinanceDrillDown countryCode={code} />}
 
-          {/* Actions */}
+          {/* Actions — always visible */}
           <div className="space-y-2 pt-2 border-t border-border">
             <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => onNavigate(`/country-risk-profile/${code}`)}>
               <Globe className="h-3.5 w-3.5" /> View Full Country Profile
@@ -912,5 +977,174 @@ function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+// ── Intel Index Drill-Down Sub-Panel ──────────────────────────────
+function IntelIndexDrillDown({ countryCode }: { countryCode: string }) {
+  const { data: intelData, isLoading } = trpc.worldMonitor.getCountryIndex.useQuery(
+    { countryCode },
+    { enabled: !!countryCode }
+  );
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="animate-spin text-muted-foreground" size={20} />
+      </div>
+    );
+  }
+
+  if (!intelData) {
+    return <p className="text-xs text-muted-foreground text-center py-4">No intelligence index data available.</p>;
+  }
+
+  const trendIcon = (t: string) =>
+    t === "rising" ? <TrendingUp className="h-3 w-3 text-red-400" /> :
+    t === "falling" ? <TrendingDown className="h-3 w-3 text-emerald-400" /> :
+    <Minus className="h-3 w-3 text-muted-foreground" />;
+
+  return (
+    <div className="space-y-4">
+      {/* Headline */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Intelligence Index</h4>
+          <p className="text-[10px] text-muted-foreground">12-signal composite score</p>
+        </div>
+        <div className="text-right">
+          <span className={`text-2xl font-bold ${
+            intelData.compositeScore >= 60 ? "text-red-400" :
+            intelData.compositeScore >= 30 ? "text-amber-400" : "text-emerald-400"
+          }`}>{intelData.compositeScore}</span>
+          <span className="text-xs text-muted-foreground">/100</span>
+        </div>
+      </div>
+
+      {/* Signal grid */}
+      <div className="grid grid-cols-2 gap-2">
+        {(intelData.signals ?? []).map((sig: any) => {
+          const barColor = sig.score >= 60 ? "bg-red-500" : sig.score >= 30 ? "bg-amber-500" : "bg-emerald-500";
+          return (
+            <div key={sig.category} className="bg-white/[0.02] border border-border rounded p-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] font-medium truncate">{INTEL_SIGNAL_LABELS[sig.category] ?? sig.category}</span>
+                <div className="flex items-center gap-1">
+                  {trendIcon(sig.trend)}
+                  <span className="text-[10px] font-mono">{sig.score}</span>
+                </div>
+              </div>
+              <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+                <div className={`h-full rounded-full ${barColor}`} style={{ width: `${sig.score}%` }} />
+              </div>
+              <div className="text-[9px] text-muted-foreground mt-0.5">{sig.eventCount} events</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Top threats */}
+      {intelData.topThreats && intelData.topThreats.length > 0 && (
+        <div>
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Top Threats</h4>
+          <div className="space-y-1 max-h-32 overflow-y-auto">
+            {intelData.topThreats.slice(0, 5).map((threat: string, i: number) => (
+              <div key={i} className="flex items-start gap-2 text-[10px] text-muted-foreground">
+                <span className="mt-0.5 w-1.5 h-1.5 rounded-full shrink-0 bg-red-500" />
+                <span className="truncate">{threat}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Finance Drill-Down Sub-Panel ──────────────────────────────────
+function FinanceDrillDown({ countryCode }: { countryCode: string }) {
+  const { data: finData, isLoading } = trpc.worldMonitor.getMarketComposite.useQuery(
+    { countryCode },
+    { enabled: !!countryCode }
+  );
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="animate-spin text-muted-foreground" size={20} />
+      </div>
+    );
+  }
+
+  if (!finData) {
+    return <p className="text-xs text-muted-foreground text-center py-4">No finance data available.</p>;
+  }
+
+  const trendIcon = (t: string) =>
+    t === "rising" ? <TrendingUp className="h-3 w-3 text-red-400" /> :
+    t === "falling" ? <TrendingDown className="h-3 w-3 text-emerald-400" /> :
+    <Minus className="h-3 w-3 text-muted-foreground" />;
+
+  return (
+    <div className="space-y-4">
+      {/* Headline */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Market Composite</h4>
+          <p className="text-[10px] text-muted-foreground">8-signal financial stress index</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge className={`${STRESS_LEVEL_COLORS[finData.stressLevel] ?? ""} border text-[10px] px-2`}>
+            {finData.stressLevel?.toUpperCase()}
+          </Badge>
+          <span className={`text-2xl font-bold ${
+            finData.compositeScore >= 60 ? "text-red-400" :
+            finData.compositeScore >= 30 ? "text-amber-400" : "text-emerald-400"
+          }`}>{finData.compositeScore}</span>
+        </div>
+      </div>
+
+      {/* Event counts */}
+      <div className="flex gap-4 text-[10px] text-muted-foreground">
+        <span>24h: <strong className="text-foreground">{finData.eventCount24h}</strong> events</span>
+        <span>7d: <strong className="text-foreground">{finData.eventCount7d}</strong> events</span>
+      </div>
+
+      {/* Signal grid */}
+      <div className="grid grid-cols-2 gap-2">
+        {(finData.signals ?? []).map((sig: any) => {
+          const barColor = sig.score >= 60 ? "bg-red-500" : sig.score >= 30 ? "bg-amber-500" : "bg-emerald-500";
+          return (
+            <div key={sig.type} className="bg-white/[0.02] border border-border rounded p-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] font-medium truncate">{FINANCE_SIGNAL_LABELS[sig.type] ?? sig.type}</span>
+                <div className="flex items-center gap-1">
+                  {trendIcon(sig.trend)}
+                  <span className="text-[10px] font-mono">{sig.score}</span>
+                </div>
+              </div>
+              <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+                <div className={`h-full rounded-full ${barColor}`} style={{ width: `${sig.score}%` }} />
+              </div>
+              <div className="text-[9px] text-muted-foreground mt-0.5">{sig.eventCount} events · {sig.trend}</div>
+              {/* Top events */}
+              {sig.topEvents && sig.topEvents.length > 0 && (
+                <div className="mt-1 space-y-0.5">
+                  {sig.topEvents.slice(0, 2).map((evt: any, i: number) => (
+                    <div key={i} className="text-[9px] text-muted-foreground truncate flex items-center gap-1">
+                      <span className={`w-1 h-1 rounded-full inline-block ${
+                        evt.severity === "critical" ? "bg-red-500" :
+                        evt.severity === "high" ? "bg-orange-500" : "bg-yellow-500"
+                      }`} />
+                      {evt.title}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }

@@ -2,6 +2,7 @@
  * Migration: Fill the final 16 legacy templates with missing data.
  */
 import { rawExecute } from "../rawDb";
+import { logger } from "../logger";
 
 interface Fill {
   name: string;
@@ -72,8 +73,8 @@ export async function fillLegacyTemplates3() {
       if (result.affectedRows > 0) updated++;
       else skipped++;
     } catch (e: any) {
-      console.error(`[LegacyFill3] Error updating "${fill.name}":`, e?.message);
+      logger.error({ err: e?.message }, `[LegacyFill3] Error updating "${fill.name}":`);
     }
   }
-  console.log(`[LegacyFill3] Complete — ${updated} updated, ${skipped} skipped (${FILLS.length} total)`);
+  logger.info(`[LegacyFill3] Complete — ${updated} updated, ${skipped} skipped (${FILLS.length} total)`);
 }

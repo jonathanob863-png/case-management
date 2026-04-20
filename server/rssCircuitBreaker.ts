@@ -1,3 +1,4 @@
+import { logger } from "./logger";
 /**
  * RSS Feed Circuit Breaker — Per-Feed Failure Tracking
  * ─────────────────────────────────────────────────────────────────────────────
@@ -37,7 +38,7 @@ export function isFeedSuspended(feedUrl: string): boolean {
     // Reset — allow one retry (half-open state)
     state.trippedAt = null;
     state.consecutiveFailures = 0;
-    console.log(`[RSS-CB] Circuit reset for feed: ${feedUrl} — retrying`);
+    logger.info(`[RSS-CB] Circuit reset for feed: ${feedUrl} — retrying`);
     return false;
   }
 
@@ -72,7 +73,7 @@ export function recordFeedFailure(feedUrl: string, error: string): void {
 
   if (state.consecutiveFailures >= MAX_FAILURES && !state.trippedAt) {
     state.trippedAt = Date.now();
-    console.warn(
+    logger.warn(
       `[RSS-CB] Circuit TRIPPED for feed: ${feedUrl} — ${state.consecutiveFailures} consecutive failures. ` +
       `Suspended for ${COOLDOWN_MS / 60000} minutes. Last error: ${state.lastError}`
     );
@@ -119,5 +120,5 @@ export function getFeedCircuitStatus(): Array<{
  */
 export function resetAllCircuits(): void {
   feedStates.clear();
-  console.log("[RSS-CB] All circuit breakers reset");
+  logger.info("[RSS-CB] All circuit breakers reset");
 }

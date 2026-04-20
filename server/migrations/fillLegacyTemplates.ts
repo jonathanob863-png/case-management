@@ -8,6 +8,7 @@
  * 24/7/365 SLA model — all SLA values are calendar days (no business-hours exclusion).
  */
 import { rawExecute, rawQuery } from "../rawDb";
+import { logger } from "../logger";
 
 interface LegacyFill {
   name: string;
@@ -133,8 +134,8 @@ export async function fillLegacyTemplates() {
       if (result.affectedRows > 0) updated++;
       else skipped++;
     } catch (e: any) {
-      console.error(`[LegacyFill] Error updating "${fill.name}":`, e?.message);
+      logger.error({ err: e?.message }, `[LegacyFill] Error updating "${fill.name}":`);
     }
   }
-  console.log(`[LegacyFill] Complete — ${updated} updated, ${skipped} skipped (${LEGACY_FILLS.length} total)`);
+  logger.info(`[LegacyFill] Complete — ${updated} updated, ${skipped} skipped (${LEGACY_FILLS.length} total)`);
 }

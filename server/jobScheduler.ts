@@ -10,6 +10,7 @@
  */
 import mysql from "mysql2/promise";
 import { notifyOwner } from "./_core/notification";
+import { logger } from "./logger";
 
 const DB_URL = process.env.DATABASE_URL!;
 
@@ -112,7 +113,7 @@ async function runSavedSearches(): Promise<{
         });
       }
 
-      console.log(
+      logger.info(
         `[SavedSearch] "${search.name}" executed — ${matches.length} matches`
       );
     }
@@ -231,7 +232,7 @@ async function runExecIntelCadence(): Promise<{
       }
 
       executed++;
-      console.log(
+      logger.info(
         `[ExecIntel] Cadence run for ${exec.name} (${cadence.cadenceType})`
       );
     }
@@ -245,19 +246,19 @@ async function runExecIntelCadence(): Promise<{
 // ─── Master Scheduler ───────────────────────────────────────────────────────
 
 export function startJobScheduler() {
-  console.log("[JobScheduler] Starting background job scheduler...");
+  logger.info("[JobScheduler] Starting background job scheduler...");
 
   // RAZOR Saved Searches — check every 15 minutes
   const savedSearchInterval = setInterval(async () => {
     try {
       const result = await runSavedSearches();
       if (result.executed > 0) {
-        console.log(
+        logger.info(
           `[SavedSearch] Cycle complete — checked: ${result.checked}, executed: ${result.executed}, matched: ${result.matched}`
         );
       }
     } catch (e: any) {
-      console.error("[SavedSearch] Error:", e.message);
+      logger.error({ err: e.message }, "[SavedSearch] Error:");
     }
   }, 15 * 60 * 1000);
 
@@ -266,12 +267,12 @@ export function startJobScheduler() {
     try {
       const result = await runExecIntelCadence();
       if (result.executed > 0) {
-        console.log(
+        logger.info(
           `[ExecIntel] Cycle complete — checked: ${result.checked}, executed: ${result.executed}`
         );
       }
     } catch (e: any) {
-      console.error("[ExecIntel] Error:", e.message);
+      logger.error({ err: e.message }, "[ExecIntel] Error:");
     }
   }, 30 * 60 * 1000);
 
@@ -279,24 +280,24 @@ export function startJobScheduler() {
   setTimeout(async () => {
     try {
       const ssResult = await runSavedSearches();
-      console.log(
+      logger.info(
         `[SavedSearch] Initial run — checked: ${ssResult.checked}, executed: ${ssResult.executed}, matched: ${ssResult.matched}`
       );
     } catch (e: any) {
-      console.error("[SavedSearch] Initial run error:", e.message);
+      logger.error({ err: e.message }, "[SavedSearch] Initial run error:");
     }
 
     try {
       const eiResult = await runExecIntelCadence();
-      console.log(
+      logger.info(
         `[ExecIntel] Initial run — checked: ${eiResult.checked}, executed: ${eiResult.executed}`
       );
     } catch (e: any) {
-      console.error("[ExecIntel] Initial run error:", e.message);
+      logger.error({ err: e.message }, "[ExecIntel] Initial run error:");
     }
   }, 60 * 1000);
 
-  console.log(
+  logger.info(
     "[JobScheduler] Scheduled: RAZOR saved searches (15m), Exec Intel cadence (30m)"
   );
 

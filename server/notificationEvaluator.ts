@@ -5,6 +5,7 @@
  */
 import mysql from "mysql2/promise";
 import { notifyOwner } from "./_core/notification";
+import { logger } from "./logger";
 
 export type NotificationEventType =
   | "razor_new"
@@ -135,7 +136,7 @@ export async function evaluateNotificationRules(
     }
   } catch (err) {
     // Never let notification failures propagate to the caller
-    console.error("[NotificationEvaluator] Error:", err);
+    logger.error({ err: err }, "[NotificationEvaluator] Error:");
   } finally {
     if (conn) await conn.end().catch(() => {});
   }

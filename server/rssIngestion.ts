@@ -12,6 +12,7 @@ import { isFeedSuspended, recordFeedSuccess, recordFeedFailure } from "./rssCirc
 import { AWESOME_RSS_FEEDS } from "./awesomeRssFeeds";
 import { classifyOsintEntry, persistClassification } from "./services/osintClassifier";
 import { evaluateAndEscalate } from "./services/autoEscalation";
+import { logger, rssLog } from "./logger";
 
 const parser = new Parser({ timeout: 10000, maxRedirects: 5 });
 
@@ -77,7 +78,7 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
     try {
       const feedUrl = feed.feed_url || feed.url;
       if (!feedUrl) {
-        console.warn(`[RSS] Skipping feed "${feed.name}" (id=${feed.id}) — no URL configured`);
+        rssLog.warn(`[RSS] Skipping feed "${feed.name}" (id=${feed.id}) — no URL configured`);
         continue;
       }
 
@@ -162,10 +163,10 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
                   }
                 );
               } catch (escErr) {
-                console.warn(`[RSS] Auto-escalation evaluation failed for entry ${newEntryId}:`, escErr);
+                rssLog.warn({ err: escErr }, `[RSS] Auto-escalation evaluation failed for entry ${newEntryId}:`);
               }
             }).catch((classErr) => {
-              console.warn(`[RSS] Auto-classification failed for entry ${newEntryId}:`, classErr);
+              rssLog.warn({ err: classErr }, `[RSS] Auto-classification failed for entry ${newEntryId}:`);
             });
           }
         } catch { /* non-fatal — classification is best-effort */ }
@@ -264,7 +265,7 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
         `UPDATE rss_feed_sources SET is_active = 0, updated_at = NOW() WHERE id IN (${ids.map(() => "?").join(",")})`,
         ids
       );
-      console.log(`[RSS] Auto-disabled ${unhealthy.length} unhealthy feeds (threshold: ${ERROR_THRESHOLD})`);
+      rssLog.info(`[RSS] Auto-disabled ${unhealthy.length} unhealthy feeds (threshold: ${ERROR_THRESHOLD})`);
 
       // Notify owner
       try {
@@ -275,11 +276,11 @@ export async function pollRssFeeds(): Promise<{ processed: number; created: numb
           content: `The following feeds exceeded ${ERROR_THRESHOLD} consecutive errors and have been automatically disabled after the latest polling cycle:\n\n${feedList}\n\nReview and re-enable from Feed Health Monitor when upstream issues are resolved.`,
         });
       } catch (notifyErr) {
-        console.error("[RSS] Failed to send health alert notification:", notifyErr);
+        rssLog.error({ err: notifyErr }, "[RSS] Failed to send health alert notification:");
       }
     }
   } catch (healthErr) {
-    console.error("[RSS] Auto-disable health check failed:", healthErr);
+    rssLog.error({ err: healthErr }, "[RSS] Auto-disable health check failed:");
   }
 
   return { processed, created, errors };

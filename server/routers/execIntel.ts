@@ -4,6 +4,7 @@ import { notifyOwner } from "../_core/notification";
 import { TRPCError } from "@trpc/server";
 import { encryptField, decryptField, isEncryptionConfigured } from "../encryption";
 import { rawQuery, rawExecute } from "../rawDb";
+import { logger } from "../logger";
 
 // PII fields that are encrypted at rest in exec_profiles
 const ENCRYPTED_EXEC_FIELDS = ["email", "linkedinUrl", "twitterHandle", "notes"] as const;
@@ -238,7 +239,7 @@ async function _legacyEnsureExecIntelTables_UNUSED() {
       )
     `);
 
-    console.log("[ExecIntel] All tables created successfully");
+    logger.info("[ExecIntel] All tables created successfully");
 }
 
 /* ── Router ────────────────────────────────────────────────────────── */

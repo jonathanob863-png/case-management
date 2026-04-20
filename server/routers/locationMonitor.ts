@@ -9,6 +9,7 @@ import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped, rawTransaction } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
+import { logger } from "../logger";
 
 // ── Table Initialization ─────────────────────────────────────────────────────
 async function ensureLocationTables(): Promise<void> {
@@ -75,7 +76,7 @@ async function ensureLocationTables(): Promise<void> {
   )`);
 }
 // Run table init on module load
-ensureLocationTables().catch(e => console.error('[Location Monitor] Table init error:', e?.message));
+ensureLocationTables().catch(e => logger.error({ err: e?.message }, '[Location Monitor] Table init error:'));
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -564,7 +565,7 @@ export async function runProximityAlertCheck(): Promise<{ checked: number; alert
 
     return { checked, alerts: alertsCreated };
   } catch (err: any) {
-    console.error("[Location Monitor] Proximity check error:", err.message);
+    logger.error({ err: err.message }, "[Location Monitor] Proximity check error:");
     return { checked: 0, alerts: 0 };
   }
 }

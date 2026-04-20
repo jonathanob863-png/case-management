@@ -8,6 +8,7 @@ import { invokeLLM } from "../_core/llm";
 import { evaluateNotificationRules } from "../notificationEvaluator";
 import { rawQuery, rawExecute } from "../rawDb";
 import { getCountryByCode, searchCountries, getRecentEarthquakes, getWeather, getAirQuality, getFedTreasuryDebt } from "../services/publicApis";
+import { logger } from "../logger";
 
 const SEED_COUNTRIES = [
   { countryName: "United Kingdom", countryCode: "GB", region: "EMEA", riskRating: "Low", trend: "Stable", terrorismScore: 35, crimeScore: 30, civilUnrestScore: 25, healthScore: 15, naturalDisasterScore: 10, transportScore: 10, summary: "Generally stable with low-medium threat environment. Terrorism risk remains present but managed. High-quality infrastructure and healthcare." },
@@ -330,7 +331,7 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
         });
       } catch (schemaErr) {
         // Fallback: retry without strict json_schema (some models don't support it)
-        console.warn('[CountryRisk] json_schema failed, retrying with json_object:', (schemaErr as Error).message);
+        logger.warn({ err: (schemaErr as Error).message }, '[CountryRisk] json_schema failed, retrying with json_object:');
         resp = await invokeLLM({
           messages: llmMessages,
           response_format: { type: 'json_object' },

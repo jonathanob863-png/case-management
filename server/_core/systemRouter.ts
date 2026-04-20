@@ -7,6 +7,7 @@ import { sendMonthlyComplianceReport } from "../complianceReport";
 import { rawQuery, rawExecute } from "../rawDb";
 import { detectDeployMode, validateEnvironment } from "../startupValidation";
 import { runAllProbes, probeDatabase, probeAuth, probeSMTP, probeLLM, probeS3, probeMaps, probeStripe, probeRedis } from "../serviceProbes";
+import { logger } from "../logger";
 
 /* ── Audit helper ─────────────────────────────────────────────────────── */
 const SENSITIVE_KEYS = new Set([
@@ -48,7 +49,7 @@ async function logSetupAudit(opts: {
       ]
     );
   } catch (e) {
-    console.warn("[SetupAudit] Failed to log:", (e as Error).message);
+    logger.warn({ err: e }, "[SetupAudit] Failed to log");
   }
 }
 

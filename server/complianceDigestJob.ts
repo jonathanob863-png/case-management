@@ -1,9 +1,10 @@
+import { logger } from "./logger";
 import { rawQuery, rawExecute } from "./rawDb";
 
 let digestInterval: ReturnType<typeof setInterval> | null = null;
 
 export function startComplianceDigestJob() {
-  console.log("[ComplianceDigest] Job started — checking every 30 minutes");
+  logger.info("[ComplianceDigest] Job started — checking every 30 minutes");
 
   digestInterval = setInterval(async () => {
     try {
@@ -22,7 +23,7 @@ export function startComplianceDigestJob() {
         if (frequency === "weekly" && hoursSinceLast < 167) return; // ~7 days
       }
 
-      console.log(`[ComplianceDigest] Generating ${frequency} digest...`);
+      logger.info(`[ComplianceDigest] Generating ${frequency} digest...`);
 
       // Gather stats for the digest period
       const periodHours = frequency === "daily" ? 24 : 168;
@@ -85,9 +86,9 @@ export function startComplianceDigestJob() {
         [now, config.id]
       );
 
-      console.log(`[ComplianceDigest] ${periodLabel} digest sent successfully`);
+      logger.info(`[ComplianceDigest] ${periodLabel} digest sent successfully`);
     } catch (err) {
-      console.error("[ComplianceDigest] Error:", err);
+      logger.error({ err: err }, "[ComplianceDigest] Error:");
     }
   }, 30 * 60 * 1000); // Check every 30 minutes
 }
@@ -96,6 +97,6 @@ export function stopComplianceDigestJob() {
   if (digestInterval) {
     clearInterval(digestInterval);
     digestInterval = null;
-    console.log("[ComplianceDigest] Job stopped");
+    logger.info("[ComplianceDigest] Job stopped");
   }
 }

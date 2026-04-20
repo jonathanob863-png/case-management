@@ -15,6 +15,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
+import { logger } from "../logger";
 
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureDetectionEngineTables() {
@@ -105,7 +106,7 @@ export async function ensureDetectionEngineTables() {
     await seedThreatPaths();
   }
 
-  console.log("[DetectionEngine] Tables ready");
+  logger.info("[DetectionEngine] Tables ready");
 }
 
 // ─── Seed Detection Rules (inspired by FLAME + AML Alert Engine) ─────────────

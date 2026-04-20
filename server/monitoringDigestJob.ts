@@ -6,11 +6,12 @@
 import { rawQuery, rawExecute } from "./rawDb";
 import { sendEmailNotification } from "./emailNotifications";
 import { notifyOwner } from "./_core/notification";
+import { logger } from "./logger";
 
 let digestInterval: ReturnType<typeof setInterval> | null = null;
 
 export function startMonitoringDigestJob() {
-  console.log("[MonitoringDigest] Job started — checking every 30 minutes");
+  logger.info("[MonitoringDigest] Job started — checking every 30 minutes");
   digestInterval = setInterval(runDigest, 30 * 60 * 1000);
   // Run once on startup after a short delay
   setTimeout(runDigest, 15_000);
@@ -20,7 +21,7 @@ export function stopMonitoringDigestJob() {
   if (digestInterval) {
     clearInterval(digestInterval);
     digestInterval = null;
-    console.log("[MonitoringDigest] Job stopped");
+    logger.info("[MonitoringDigest] Job stopped");
   }
 }
 
@@ -218,7 +219,7 @@ async function runDigest() {
               bodyHtml,
             });
           } catch (emailErr) {
-            console.error(`[MonitoringDigest] Email failed for ${recipientEmail} on group ${group.id}:`, emailErr);
+            logger.error({ err: emailErr }, `[MonitoringDigest] Email failed for ${recipientEmail} on group ${group.id}:`);
           }
         }
 
@@ -243,12 +244,12 @@ async function runDigest() {
           [group.id]
         );
 
-        console.log(`[MonitoringDigest] Sent ${cadence} digest for group "${group.name}" (${total} entries, ${escalatedCount} escalated)`);
+        logger.info(`[MonitoringDigest] Sent ${cadence} digest for group "${group.name}" (${total} entries, ${escalatedCount} escalated)`);
       } catch (groupErr) {
-        console.error(`[MonitoringDigest] Error processing group ${group.id}:`, groupErr);
+        logger.error({ err: groupErr }, `[MonitoringDigest] Error processing group ${group.id}:`);
       }
     }
   } catch (err) {
-    console.error("[MonitoringDigest] Error:", err);
+    logger.error({ err: err }, "[MonitoringDigest] Error:");
   }
 }

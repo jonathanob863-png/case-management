@@ -11,6 +11,7 @@ import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
 import { safeLLM } from "./llmCircuitBreaker";
 import { logPepTierUpgrade } from "./siemLogger";
+import { logger } from "./logger";
 
 const DB_URL = ENV.databaseUrl;
 
@@ -129,7 +130,7 @@ Check for: adverse media, sanctions exposure, political changes, criminal procee
         const newTier = { critical: 1, high: 1, medium: 2, low: 3 }[newRiskLevel] ?? 3;
 
         if (tierUpgrade) {
-          console.log(`[PEP Rescreen] TIER UPGRADE: ${pep.full_name} ${pep.risk_level} → ${newRiskLevel} (Tier ${tier} → Tier ${newTier})`);
+          logger.info(`[PEP Rescreen] TIER UPGRADE: ${pep.full_name} ${pep.risk_level} → ${newRiskLevel} (Tier ${tier} → Tier ${newTier})`);
           // Log tier upgrade to audit trail
           await conn.execute(
             `INSERT INTO fin_inv_audit_log (entity_type, entity_id, action, actor, notes, created_at)
@@ -215,13 +216,13 @@ Check for: adverse media, sanctions exposure, political changes, criminal procee
           });
         }
       } catch (err) {
-        console.error(`[PEP Rescreen] Failed for ${pep.full_name}:`, err);
+        logger.error({ err: err }, `[PEP Rescreen] Failed for ${pep.full_name}:`);
         failed.push(pep.full_name);
       }
     }
 
     if (rescreened.length > 0) {
-      console.log(`[PEP Rescreen] Completed: ${rescreened.length} entities re-screened, ${failed.length} failed`);
+      logger.info(`[PEP Rescreen] Completed: ${rescreened.length} entities re-screened, ${failed.length} failed`);
       if (rescreened.length > 0) {
         await notifyOwner({
           title: `PEP Re-screen Cycle Complete`,
@@ -238,13 +239,13 @@ Check for: adverse media, sanctions exposure, political changes, criminal procee
 }
 
 export function startPepRescreenScheduler() {
-  console.log("[PEP Rescreen] Scheduler started — Tier 1: 30d, Tier 2: 60d, Tier 3: 90d cycles");
+  logger.info("[PEP Rescreen] Scheduler started — Tier 1: 30d, Tier 2: 60d, Tier 3: 90d cycles");
   // Run every 6 hours to check for due re-screens
   setInterval(async () => {
     try {
       await runPepRescreenScheduler();
     } catch (err) {
-      console.error("[PEP Rescreen] Scheduler error:", err);
+      logger.error({ err: err }, "[PEP Rescreen] Scheduler error:");
     }
   }, 6 * 60 * 60 * 1000);
 
@@ -257,10 +258,10 @@ export function startPepRescreenScheduler() {
       } catch (err: any) {
         const isTransient = err?.code === 'ETIMEDOUT' || err?.code === 'ECONNREFUSED' || err?.code === 'ECONNRESET';
         if (attempt < 3 && isTransient) {
-          console.warn(`[PEP Rescreen] Initial run attempt ${attempt} failed (${err.code}), retrying in 30s...`);
+          logger.warn(`[PEP Rescreen] Initial run attempt ${attempt} failed (${err.code}), retrying in 30s...`);
           await new Promise(r => setTimeout(r, 30_000));
         } else {
-          console.error('[PEP Rescreen] Initial run error:', err?.message ?? err);
+          logger.error({ err: err?.message ?? err }, '[PEP Rescreen] Initial run error:');
           break;
         }
       }

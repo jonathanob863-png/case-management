@@ -9,6 +9,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
+import { logger } from "../logger";
 
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureWatchlistScannerTables() {
@@ -32,7 +33,7 @@ export async function ensureWatchlistScannerTables() {
       created_at BIGINT NOT NULL
     )
   `);
-  console.log("[WatchlistScanner] Tables ready");
+  logger.info("[WatchlistScanner] Tables ready");
 }
 
 // ─── Router ──────────────────────────────────────────────────────────────────

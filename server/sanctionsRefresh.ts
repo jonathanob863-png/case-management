@@ -8,6 +8,7 @@
  */
 import mysql from "mysql2/promise";
 import { logSanctionsRefresh } from "./siemLogger";
+import { logger } from "./logger";
 
 interface SanctionsEntry {
   name: string;
@@ -82,7 +83,7 @@ async function fetchOFAC(): Promise<SanctionsEntry[]> {
     }
     return entries;
   } catch (err) {
-    console.error("[SanctionsRefresh] OFAC fetch failed:", err);
+    logger.error({ err: err }, "[SanctionsRefresh] OFAC fetch failed:");
     return [];
   }
 }
@@ -141,7 +142,7 @@ async function fetchUN(): Promise<SanctionsEntry[]> {
     }
     return entries;
   } catch (err) {
-    console.error("[SanctionsRefresh] UN fetch failed:", err);
+    logger.error({ err: err }, "[SanctionsRefresh] UN fetch failed:");
     return [];
   }
 }
@@ -183,7 +184,7 @@ async function fetchHMT(): Promise<SanctionsEntry[]> {
     }
     return entries;
   } catch (err) {
-    console.error("[SanctionsRefresh] HMT fetch failed:", err);
+    logger.error({ err: err }, "[SanctionsRefresh] HMT fetch failed:");
     return [];
   }
 }
@@ -226,7 +227,7 @@ async function fetchEU(): Promise<SanctionsEntry[]> {
     }
     return entries;
   } catch (err) {
-    console.error("[SanctionsRefresh] EU fetch failed:", err);
+    logger.error({ err: err }, "[SanctionsRefresh] EU fetch failed:");
     return [];
   }
 }
@@ -313,7 +314,7 @@ export async function refreshSanctionsList(listName?: string): Promise<{
     );
 
     results.push({ list, added, updated, total: entries.length, error: fetchError });
-    console.log(`[SanctionsRefresh] ${list}: +${added} added, ${updated} updated, ${entries.length} total${fetchError ? ` (error: ${fetchError})` : ""}`);
+    logger.info(`[SanctionsRefresh] ${list}: +${added} added, ${updated} updated, ${entries.length} total${fetchError ? ` (error: ${fetchError})` : ""}`);
     // SIEM: log sanctions refresh event
     logSanctionsRefresh({
       list_name: list,
@@ -342,9 +343,9 @@ export function startSanctionsRefreshScheduler() {
     next2am.setUTCHours(2, 0, 0, 0);
     if (next2am <= now) next2am.setUTCDate(next2am.getUTCDate() + 1);
     const delay = next2am.getTime() - now.getTime();
-    console.log(`[SanctionsRefresh] Next refresh scheduled in ${Math.round(delay / 3600000)}h`);
+    logger.info(`[SanctionsRefresh] Next refresh scheduled in ${Math.round(delay / 3600000)}h`);
     setTimeout(async () => {
-      console.log("[SanctionsRefresh] Starting daily refresh...");
+      logger.info("[SanctionsRefresh] Starting daily refresh...");
       await refreshSanctionsList();
       scheduleNext();
     }, delay);

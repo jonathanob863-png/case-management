@@ -4261,3 +4261,12 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add robots.txt and sitemap.xml — robots.txt blocks 30+ authenticated routes, sitemap.xml lists 14 public marketing pages with priority/changefreq
 - [x] Content-Security-Policy header — already configured via Helmet with CSP directives, frame-ancestors:none, COEP
 - [x] X-Frame-Options — already set via Helmet frameAncestors: ['none']
+
+## Map, Logging & Test Coverage Enhancements (April 2026)
+- [ ] Choropleth drill-down — clicking a shaded country on Geo Intel Map opens side panel with full Country Intelligence Index + Market Composite breakdown
+- [x] Console.log cleanup — replace 145+ console.log statements in server code with structured pino logger for production observability
+- [x] Regulatory router test coverage — add vitest specs for KYC/AML, sanctions, GDPR, ISO compliance routers (57 tests across 6 routers)
+- [x] Fix pino logger call signatures — convert 87 TS2769 errors from logger.level("msg", err) to logger.level({err}, "msg") across 57 files
+- [x] Fix isoAudit schema mismatches — add missing name/auditType/completedDate columns to iso_audits, riskRating/findingNotes/controlDomain/evidence to iso_findings
+- [x] Fix gdprBreach JSON.parse bug — handle already-parsed JSON values for affected_regions and data_categories
+- [x] Fix broken import patterns — repair 3 files where logger import was incorrectly inserted inside existing import blocks (sdk.ts, xyopsRouter.ts, systemRouter.ts, encryption.ts, onboardingWizard.ts)

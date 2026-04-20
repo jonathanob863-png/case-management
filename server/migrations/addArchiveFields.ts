@@ -1,3 +1,4 @@
+import { logger } from "../logger";
 import { rawExecute } from "../rawDb";
 
 export async function addArchiveFields() {
@@ -12,8 +13,8 @@ export async function addArchiveFields() {
       await rawExecute(`ALTER TABLE case_archive ADD COLUMN ${col.name} ${col.def}`, []);
     } catch (e: any) {
       if (e?.code === "ER_DUP_FIELDNAME" || e?.message?.includes("Duplicate column")) continue;
-      console.warn(`[Migration] addArchiveFields: ${col.name} — ${e?.message}`);
+      logger.warn(`[Migration] addArchiveFields: ${col.name} — ${e?.message}`);
     }
   }
-  console.log("[Migration] addArchiveFields complete");
+  logger.info("[Migration] addArchiveFields complete");
 }

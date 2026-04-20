@@ -8,6 +8,7 @@ import { sendEmailNotification, buildApprovalEmail, buildRejectionEmail, buildSu
 import { ENV } from "../_core/env";
 import { cacheDel } from "../cache";
 import { softDelete as doSoftDelete, withoutDeleted, restoreDeleted as doRestoreDeleted } from "../softDelete";
+import { logger } from "../logger";
 
 // ─── Service type catalogue ────────────────────────────────────────────────────
 export const SERVICE_TYPES = [
@@ -505,9 +506,9 @@ export const serviceRequestsRouter = router({
                 ctx.user.id,
               ]
             );
-            console.log(`[AutoMonitorGroup] Created monitoring group for case ${caseRef} from SR ${req.requestRef}`);
+            logger.info(`[AutoMonitorGroup] Created monitoring group for case ${caseRef} from SR ${req.requestRef}`);
           } catch (mgErr) {
-            console.error('[AutoMonitorGroup Error]', mgErr);
+            logger.error({ err: mgErr }, '[AutoMonitorGroup Error]');
           }
         })();
       }

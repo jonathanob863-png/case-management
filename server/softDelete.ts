@@ -1,3 +1,4 @@
+import { logger } from "./logger";
 import { sql, and, isNull } from "drizzle-orm";
 
 /**
@@ -52,6 +53,6 @@ export async function restoreDeleted(db: any, table: any, condition: any) {
  * Permanently (hard) delete rows. IRREVERSIBLE — admin only.
  */
 export async function hardDelete(db: any, table: any, condition: any) {
-  console.warn("[SoftDelete] Hard delete executed — this is irreversible!");
+  logger.warn("[SoftDelete] Hard delete executed — this is irreversible!");
   return db.delete(table).where(condition);
 }

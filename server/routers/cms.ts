@@ -23,6 +23,7 @@ import { z } from "zod";
 import { nanoid } from "nanoid";
 import { cacheDel } from "../cache";
 import { softDelete as doSoftDelete, withoutDeleted, restoreDeleted as doRestoreDeleted } from "../softDelete";
+import { logger } from "../logger";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ function generateCaseRef(): string {
 async function logAudit(db: any, action: string, userEmail: string, userName: string, caseRef?: string, detail?: string, tenantId?: number) {
   try {
     await db.insert(caseAuditLog).values({ action, userEmail, userName, caseRef: caseRef ?? null, detail: detail ?? null, level: "INFO", tenantId: tenantId ?? 1 });
-  } catch (e: any) { console.warn("[non-critical]", e?.message ?? e); }
+  } catch (e: any) { logger.warn({ err: e?.message ?? e }, "[non-critical]"); }
 }
 
 // ─── Cases Router ─────────────────────────────────────────────────────────────
@@ -142,7 +143,7 @@ export const cmsRouter = router({
             );
           });
         } catch (txErr) {
-          console.error('[CMS] Case creation transaction failed:', txErr);
+          logger.error({ err: txErr }, '[CMS] Case creation transaction failed:');
           throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create case' });
         }
         
@@ -171,7 +172,7 @@ export const cmsRouter = router({
               const verdict = `**AI-L1 Triage:**\n- Escalate: ${decision.escalate ? 'Yes' : 'No'}\n- Confidence: ${Math.round((decision.confidence ?? 0) * 100)}%\n- Priority: ${decision.priority ?? 'medium'}\n- Reasoning: ${decision.reasoning ?? 'N/A'}`;
               await db.insert(caseNotes).values({ caseId: caseData.id, note: verdict, createdBy: 0, createdAt: new Date() });
             } catch (triageErr) {
-              console.error('[AI-L1 Auto-Triage Error]', triageErr);
+              logger.error({ err: triageErr }, '[AI-L1 Auto-Triage Error]');
             }
 
             // ── Auto-Sanctions Screening ──────────────────────────────────────
@@ -197,10 +198,10 @@ export const cmsRouter = router({
                   note: `${statusEmoji} **Auto-Sanctions Screening:** ${subjectName}\n- Result: ${result.toUpperCase()}\n- Matches: ${matchCount}\n- Highest Score: ${highestScore}%\n- Sources: ${dataSources.length} databases checked`,
                   createdBy: 0, createdAt: new Date(),
                 });
-                console.log(`[AutoScreen] Case ${caseRef}: ${result} (${matchCount} matches)`);
+                logger.info(`[AutoScreen] Case ${caseRef}: ${result} (${matchCount} matches)`);
               }
             } catch (screenErr) {
-              console.error('[AutoScreen Error]', screenErr);
+              logger.error({ err: screenErr }, '[AutoScreen Error]');
             }
 
             // ── Auto-Corporate Lookup for DDRS cases ──────────────────────────
@@ -223,15 +224,15 @@ export const cmsRouter = router({
                       note: `🏢 **Auto-Corporate Lookup:** ${companyName}\n- Status: ${profile.status ?? 'Unknown'}\n- Jurisdiction: ${profile.jurisdiction ?? 'N/A'}\n- Directors: ${profile.directors?.length ?? 0}\n- Type: ${profile.companyType ?? 'N/A'}`,
                       createdBy: 0, createdAt: new Date(),
                     });
-                    console.log(`[AutoCorpLookup] Case ${caseRef}: ${companyName} \u2014 ${profile.status}`);
+                    logger.info(`[AutoCorpLookup] Case ${caseRef}: ${companyName} \u2014 ${profile.status}`);
                   }
                 }
               }
             } catch (corpErr) {
-              console.error('[AutoCorpLookup Error]', corpErr);
+              logger.error({ err: corpErr }, '[AutoCorpLookup Error]');
             }
           } catch (err) {
-            console.error('[CMS] Fire-and-forget case processing error:', err);
+            logger.error({ err: err }, '[CMS] Fire-and-forget case processing error:');
           }
         })();
 
@@ -698,7 +699,7 @@ export const cmsRouter = router({
               }
             }
           } catch (emailErr) {
-            console.error("[CMS] @mention email notification failed:", emailErr);
+            logger.error({ err: emailErr }, "[CMS] @mention email notification failed:");
           }
         }
 
@@ -1050,10 +1051,10 @@ export const cmsRouter = router({
               }).$returningId();
               // Link case to project
               await db.update(cases).set({ linkedProjectId: insertedProject.id } as any).where(eq(cases.id, caseId));
-              console.log(`[CMS→Project] Auto-created project ${projectRef} for case ${caseRef}`);
+              logger.info(`[CMS→Project] Auto-created project ${projectRef} for case ${caseRef}`);
             }
           } catch (projErr) {
-            console.error('[CMS→Project] Auto-create failed:', projErr);
+            logger.error({ err: projErr }, '[CMS→Project] Auto-create failed:');
           }
         }
 
@@ -1387,7 +1388,7 @@ export const cmsRouter = router({
               sentCount++;
             }
           } catch (emailErr) {
-            console.error("[CMS] Handoff email failed:", emailErr);
+            logger.error({ err: emailErr }, "[CMS] Handoff email failed:");
           }
 
           return { success: true, sentTo: sentCount };

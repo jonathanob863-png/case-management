@@ -7,6 +7,7 @@ import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
 import { ENV } from "./env";
+import { logger, authLog } from "../logger";
 import type {
   ExchangeTokenRequest,
   ExchangeTokenResponse,
@@ -30,9 +31,9 @@ const GET_USER_INFO_WITH_JWT_PATH = `/webdev.v1.WebDevAuthPublicService/GetUserI
 
 class OAuthService {
   constructor(private client: ReturnType<typeof axios.create>) {
-    console.log("[OAuth] Initialized with baseURL:", ENV.oAuthServerUrl);
+    logger.info({ err: ENV.oAuthServerUrl }, "[OAuth] Initialized with baseURL:");
     if (!ENV.oAuthServerUrl) {
-      console.error(
+      logger.error(
         "[OAuth] ERROR: OAUTH_SERVER_URL is not configured! Set OAUTH_SERVER_URL environment variable."
       );
     }
@@ -201,7 +202,7 @@ class SDKServer {
     cookieValue: string | undefined | null
   ): Promise<{ openId: string; appId: string; name: string } | null> {
     if (!cookieValue) {
-      console.warn("[Auth] Missing session cookie");
+      authLog.warn("[Auth] Missing session cookie");
       return null;
     }
 
@@ -215,11 +216,11 @@ class SDKServer {
       // appId is optional in self-hosted mode (LOCAL_AUTH_ENABLED=true) — JWTs are signed
       // with ENV.appId which may be an empty string when VITE_APP_ID is not configured.
       if (!isNonEmptyString(openId)) {
-        console.warn("[Auth] Session payload missing openId");
+        authLog.warn("[Auth] Session payload missing openId");
         return null;
       }
       if (typeof name !== "string") {
-        console.warn("[Auth] Session payload missing name");
+        authLog.warn("[Auth] Session payload missing name");
         return null;
       }
 
@@ -229,7 +230,7 @@ class SDKServer {
         name: name as string,
       };
     } catch (error) {
-      console.warn("[Auth] Session verification failed", String(error));
+      authLog.warn({ err: String(error) }, "[Auth] Session verification failed");
       return null;
     }
   }
@@ -289,7 +290,7 @@ class SDKServer {
           });
           user = await db.getUserByOpenId(userInfo.openId);
         } catch (error) {
-          console.error("[Auth] Failed to sync user from OAuth:", error);
+          authLog.error({ err: error }, "[Auth] Failed to sync user from OAuth:");
           throw ForbiddenError("Failed to sync user info");
         }
       }

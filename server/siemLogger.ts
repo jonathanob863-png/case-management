@@ -26,6 +26,7 @@
 import mysql from "mysql2/promise";
 import { ENV } from "./_core/env";
 import crypto from "crypto";
+import { logger } from "./logger";
 
 export type SecurityEventSeverity = "info" | "low" | "medium" | "high" | "critical";
 export type SecurityEventOutcome = "success" | "failure" | "blocked";
@@ -100,7 +101,7 @@ export async function logSecurityEvent(payload: SecurityEventPayload): Promise<v
     }
   } catch (err) {
     // Never let SIEM logging crash the main request path
-    console.error("[SIEM] Failed to log security event:", err);
+    logger.error({ err: err }, "[SIEM] Failed to log security event:");
   }
 }
 

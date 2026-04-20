@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
+import { logger, dbLog } from "./logger";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _db: any = null;
@@ -22,7 +23,7 @@ async function createDbConnection() {
       await connection.ping();
     } catch {
       // Connection dropped — reset so next getDb() call reconnects
-      console.warn("[Database] Keep-alive ping failed, resetting connection");
+      dbLog.warn("[Database] Keep-alive ping failed, resetting connection");
       _db = null;
       _connection = null;
     }
@@ -36,7 +37,7 @@ export async function getDb() {
       _connection = await createDbConnection();
       _db = drizzle(_connection);
     } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
+      dbLog.warn({ err: error }, "[Database] Failed to connect:");
       _db = null;
       _connection = null;
     }
@@ -46,14 +47,14 @@ export async function getDb() {
     try {
       await _connection.ping();
     } catch {
-      console.warn("[Database] Connection closed, reconnecting...");
+      dbLog.warn("[Database] Connection closed, reconnecting...");
       _db = null;
       _connection = null;
       try {
         _connection = await createDbConnection();
         _db = drizzle(_connection);
       } catch (reconnectError) {
-        console.warn("[Database] Reconnect failed:", reconnectError);
+        dbLog.warn({ err: reconnectError }, "[Database] Reconnect failed:");
         _db = null;
         _connection = null;
       }
@@ -69,7 +70,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 
   const db = await getDb();
   if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
+    dbLog.warn("[Database] Cannot upsert user: database not available");
     return;
   }
 
@@ -116,7 +117,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       set: updateSet,
     });
   } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
+    dbLog.error({ err: error }, "[Database] Failed to upsert user:");
     throw error;
   }
 }
@@ -124,7 +125,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
   if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
+    dbLog.warn("[Database] Cannot get user: database not available");
     return undefined;
   }
 

@@ -4,6 +4,7 @@ import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
 import { logLogin, logAuthFailure } from "../siemLogger";
+import { logger } from "../logger";
 
 function getQueryParam(req: Request, key: string): string | undefined {
   const value = req.query[key];
@@ -58,7 +59,7 @@ export function registerOAuthRoutes(app: Express) {
 
       res.redirect(302, "/");
     } catch (error) {
-      console.error("[OAuth] Callback failed", error);
+      logger.error({ err: error }, "[OAuth] Callback failed");
       // SIEM: log auth failure
       logAuthFailure({
         ip_address: req.ip ?? req.socket?.remoteAddress ?? undefined,

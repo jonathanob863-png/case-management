@@ -6,6 +6,7 @@
  * Every write operation in the finInvestigations router should call logAudit().
  */
 import mysql from "mysql2/promise";
+import { logger } from "./logger";
 
 export type AuditEntityType = "report" | "pep_entity" | "sanctions_entry" | "screening_result";
 
@@ -45,7 +46,7 @@ export async function logAudit(entry: AuditLogEntry): Promise<void> {
     await conn.end();
   } catch (err) {
     // Audit log failures should never break the main operation
-    console.error("[FinInvAudit] Failed to write audit log:", err);
+    logger.error({ err: err }, "[FinInvAudit] Failed to write audit log:");
   }
 }
 

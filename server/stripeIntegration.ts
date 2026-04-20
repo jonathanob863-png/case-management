@@ -7,6 +7,7 @@ import { z } from "zod";
 import { rawQuery, rawExecute } from "./rawDb";
 import { PLANS } from "./stripeProducts";
 import type { Request, Response } from "express";
+import { logger } from "./logger";
 
 // ─── Stripe client (lazy init) ──────────────────────────────────────────────
 let _stripe: Stripe | null = null;
@@ -208,7 +209,7 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
-    console.error("[Stripe Webhook] STRIPE_WEBHOOK_SECRET not configured");
+    logger.error("[Stripe Webhook] STRIPE_WEBHOOK_SECRET not configured");
     res.status(500).json({ error: "Webhook secret not configured" });
     return;
   }
@@ -217,19 +218,19 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
   try {
     event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
   } catch (err: any) {
-    console.error("[Stripe Webhook] Signature verification failed:", err.message);
+    logger.error({ err: err.message }, "[Stripe Webhook] Signature verification failed:");
     res.status(400).json({ error: "Invalid signature" });
     return;
   }
 
   // Test event handling
   if (event.id.startsWith("evt_test_")) {
-    console.log("[Stripe Webhook] Test event detected, returning verification response");
+    logger.info("[Stripe Webhook] Test event detected, returning verification response");
     res.json({ verified: true });
     return;
   }
 
-  console.log(`[Stripe Webhook] Received event: ${event.type} (${event.id})`);
+  logger.info(`[Stripe Webhook] Received event: ${event.type} (${event.id})`);
 
   try {
     switch (event.type) {
@@ -267,7 +268,7 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
           );
         }
 
-        console.log(`[Stripe Webhook] Checkout completed: user=${userId}, plan=${planId}`);
+        logger.info(`[Stripe Webhook] Checkout completed: user=${userId}, plan=${planId}`);
         break;
       }
 
@@ -312,17 +313,17 @@ export async function handleStripeWebhook(req: Request, res: Response): Promise<
           `INSERT INTO stripe_events (eventId, eventType, stripeCustomerId, stripeSubscriptionId, metadata, createdAt) VALUES (?, ?, ?, ?, ?, ?)`,
           [event.id, event.type, invoiceFailed.customer?.toString() || null, invoiceFailed.subscription?.toString() || null, JSON.stringify({ amount_due: invoiceFailed.amount_due, attempt_count: invoiceFailed.attempt_count }), Date.now()]
         );
-        console.warn(`[Stripe Webhook] Payment failed for subscription: ${invoiceFailed.subscription}`);
+        logger.warn(`[Stripe Webhook] Payment failed for subscription: ${invoiceFailed.subscription}`);
         break;
       }
 
       default:
-        console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
+        logger.info(`[Stripe Webhook] Unhandled event type: ${event.type}`);
     }
 
     res.json({ received: true });
   } catch (err: any) {
-    console.error(`[Stripe Webhook] Error processing ${event.type}:`, err.message);
+    logger.error({ err: err.message }, `[Stripe Webhook] Error processing ${event.type}:`);
     res.status(500).json({ error: "Webhook processing failed" });
   }
 }

@@ -132,6 +132,7 @@ import { eq, like, or, desc, and, isNull, sql } from "drizzle-orm";
 import { softDelete as doSoftDelete, restoreDeleted as doRestoreDeleted } from "./softDelete";
 import { z } from "zod";
 import { nanoid } from "nanoid";
+import { logger } from "./logger";
 
 // ─── Demo Lead Router ────────────────────────────────────────────────────────────────────────────────
 const demoRouter = router({
@@ -898,7 +899,7 @@ export const appRouter = router({
               ['quarterly_review', `${input.quarter} ${input.year} SOP Review Report`, googleDocsUrl, ctx.user.name ?? '', ctx.user.email ?? '']
             ).catch(() => {});
           } catch (e: any) {
-            console.error('[QuarterlyReport] Google Docs export failed:', e.message);
+            logger.error({ err: e.message }, '[QuarterlyReport] Google Docs export failed:');
           }
         }
 
@@ -2177,7 +2178,7 @@ export const appRouter = router({
           });
           return { narrative: llmRes.choices?.[0]?.message?.content ?? 'Unable to generate narrative.', regions };
         } catch (e) {
-          console.error('[Scorecard AI] Narrative generation failed:', e);
+          logger.error({ err: e }, '[Scorecard AI] Narrative generation failed:');
           return { narrative: 'AI narrative generation temporarily unavailable.', regions: [] };
         }
       }),
@@ -2221,7 +2222,7 @@ export const appRouter = router({
           const parsed = JSON.parse(String(llmRes.choices?.[0]?.message?.content ?? '{}'));
           return { anomalies: parsed.anomalies ?? [], summary: parsed.summary ?? 'No anomalies detected.', weeksAnalysed: weekKeys.length };
         } catch (e) {
-          console.error('[Scorecard AI] Anomaly detection failed:', e);
+          logger.error({ err: e }, '[Scorecard AI] Anomaly detection failed:');
           return { anomalies: [], summary: 'Anomaly detection temporarily unavailable.', weeksAnalysed: 0 };
         }
       }),
@@ -2265,7 +2266,7 @@ export const appRouter = router({
           const parsed = JSON.parse(String(llmRes.choices?.[0]?.message?.content ?? '{}'));
           return { actions: parsed.actions ?? [], overallRecommendation: parsed.overallRecommendation ?? 'No recommendations available.' };
         } catch (e) {
-          console.error('[Scorecard AI] Action suggestions failed:', e);
+          logger.error({ err: e }, '[Scorecard AI] Action suggestions failed:');
           return { actions: [], overallRecommendation: 'AI action suggestions temporarily unavailable.' };
         }
       }),
@@ -2703,7 +2704,7 @@ export const appRouter = router({
         await notifyOwner({
           title: `${severityEmoji} New ${input.severity.toUpperCase()} Alert: ${categoryName}`,
           content: `**Alert Title:** ${input.title}\n\n**Category:** ${categoryName}\n**Severity:** ${input.severity}\n**Region:** ${input.region || 'N/A'}\n**Assigned To:** ${input.assignedTo || 'Unassigned'}\n\n**Summary:**\n${input.summary || 'No summary provided'}\n\n**Source:** ${input.sourceLabel || 'N/A'}\n**Created by:** ${ctx.user?.name || 'Unknown'}`,
-        }).catch(err => console.warn('[Monitoring] Failed to send alert notification:', err));
+        }).catch(err => logger.warn({ err: err }, '[Monitoring] Failed to send alert notification:'));
         return { success: true };
       }),
 
@@ -2735,7 +2736,7 @@ export const appRouter = router({
           await notifyOwner({
             title: `🚨 Alert ESCALATED: ${categoryName} — ${alert.title}`,
             content: `**Alert #${input.id} has been escalated**\n\n**Title:** ${alert.title}\n**Category:** ${categoryName}\n**Severity:** ${severityEmoji} ${alert.severity?.toUpperCase() || 'MEDIUM'}\n**Region:** ${alert.region || 'N/A'}\n**Assigned To:** ${alert.assignedTo || 'Unassigned'}\n**Escalation Ref:** ${input.escalationRef || 'N/A'}\n\n**Summary:**\n${alert.summary || 'No summary provided'}\n\n**Escalated by:** ${ctx.user?.name || 'Unknown'}`,
-          }).catch(err => console.warn('[Monitoring] Failed to send escalation notification:', err));
+          }).catch(err => logger.warn({ err: err }, '[Monitoring] Failed to send escalation notification:'));
         }
         return { success: true };
       }),

@@ -12,6 +12,7 @@
 
 import { notifyOwner } from "./_core/notification";
 import { runHealthChecks, type HealthCheck } from "./health";
+import { logger, healthLog } from "./logger";
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -116,7 +117,7 @@ async function processCheckResults(checks: HealthCheck[]): Promise<void> {
         `Alert cooldown: ${Math.round(ALERT_COOLDOWN_MS / 60000)} minutes`,
     });
 
-    console.warn(
+    healthLog.warn(
       `[HealthAlerting] DEGRADATION ALERT sent for: ${degraded.map(c => c.name).join(", ")}`
     );
   }
@@ -135,7 +136,7 @@ async function processCheckResults(checks: HealthCheck[]): Promise<void> {
         `Timestamp: ${new Date().toISOString()}`,
     });
 
-    console.log(
+    healthLog.info(
       `[HealthAlerting] RECOVERY ALERT sent for: ${recovered.map(c => c.name).join(", ")}`
     );
   }
@@ -159,7 +160,7 @@ async function runAlertingCycle(): Promise<void> {
       const okCount = checks.filter(c => c.status === "ok").length;
       const warnCount = checks.filter(c => c.status === "warn").length;
       const errCount = checks.filter(c => c.status === "error").length;
-      console.log(
+      healthLog.info(
         `[HealthAlerting] Baseline established — ${checks.length} checks: ` +
         `${okCount} ok, ${warnCount} warn, ${errCount} error. ` +
         `Polling every ${Math.round(CHECK_INTERVAL_MS / 60000)}m, cooldown ${Math.round(ALERT_COOLDOWN_MS / 60000)}m.`
@@ -170,7 +171,7 @@ async function runAlertingCycle(): Promise<void> {
 
     await processCheckResults(checks);
   } catch (error) {
-    console.error("[HealthAlerting] Cycle failed:", error);
+    healthLog.error({ err: error }, "[HealthAlerting] Cycle failed:");
   }
 }
 
@@ -182,11 +183,11 @@ async function runAlertingCycle(): Promise<void> {
  */
 export function startHealthAlerting(): void {
   if (intervalHandle) {
-    console.log("[HealthAlerting] Already running, skipping duplicate start.");
+    healthLog.info("[HealthAlerting] Already running, skipping duplicate start.");
     return;
   }
 
-  console.log(`[HealthAlerting] Starting background health monitoring (interval: ${CHECK_INTERVAL_MS}ms)`);
+  healthLog.info(`[HealthAlerting] Starting background health monitoring (interval: ${CHECK_INTERVAL_MS}ms)`);
 
   // Run first cycle after a short delay to let the server fully boot
   setTimeout(() => {
@@ -202,7 +203,7 @@ export function stopHealthAlerting(): void {
   if (intervalHandle) {
     clearInterval(intervalHandle);
     intervalHandle = null;
-    console.log("[HealthAlerting] Stopped.");
+    healthLog.info("[HealthAlerting] Stopped.");
   }
 }
 

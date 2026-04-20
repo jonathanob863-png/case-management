@@ -13,6 +13,7 @@ import nodemailer from "nodemailer";
 import { rawQuery, rawExecute } from "./rawDb";
 import { notifyOwner } from "./_core/notification";
 import { ENV } from "./_core/env";
+import { logger } from "./logger";
 
 /** Returns a nodemailer transporter if SMTP is configured, or null otherwise. */
 function getSmtpTransporter(): nodemailer.Transporter | null {
@@ -117,7 +118,7 @@ export async function sendEmailNotification(payload: EmailNotificationPayload): 
       });
       delivered = true;
     } catch (err) {
-      console.error("[EmailNotifications] SMTP delivery failed:", err);
+      logger.error({ err: err }, "[EmailNotifications] SMTP delivery failed:");
     }
   }
 

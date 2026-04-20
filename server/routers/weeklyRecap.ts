@@ -20,6 +20,7 @@ import { invokeLLM } from "../_core/llm";
 import { cleanAiWriting } from "../services/aiWritingAudit";
 import { sendEmailNotification } from "../emailNotifications";
 import { ENV } from "../_core/env";
+import { logger } from "../logger";
 
 // ─── Timezone helpers ─────────────────────────────────────────────────────────
 
@@ -602,7 +603,7 @@ Do NOT include any client-specific branding — this is a white-label report.`
           });
           deliveryResults.push({ email, success });
         } catch (err) {
-          console.error(`[WeeklyRecap] Failed to send to ${email}:`, err);
+          logger.error({ err: err }, `[WeeklyRecap] Failed to send to ${email}:`);
           deliveryResults.push({ email, success: false });
         }
       }
@@ -629,7 +630,7 @@ Do NOT include any client-specific branding — this is a white-label report.`
 
       const successCount = deliveryResults.filter(r => r.success).length;
       const failCount = deliveryResults.filter(r => !r.success).length;
-      console.log(`[WeeklyRecap] Report ${input.id} (${report.title}) sent by ${ctx.user.name}: ${successCount} delivered, ${failCount} failed`);
+      logger.info(`[WeeklyRecap] Report ${input.id} (${report.title}) sent by ${ctx.user.name}: ${successCount} delivered, ${failCount} failed`);
 
       return {
         success: true,
@@ -935,7 +936,7 @@ export async function checkRecapSchedules(): Promise<void> {
       }
 
       // Time to generate!
-      console.log(`[WeeklyRecap] Generating recap for ${sched.region} (${sched.scheduleType}, tz=${tz})`);
+      logger.info(`[WeeklyRecap] Generating recap for ${sched.region} (${sched.scheduleType}, tz=${tz})`);
 
       const { weekStart, weekEnd, weekLabel } = getWeekBoundaries(now, tz, sched.scheduleType);
       const regionData = await gatherRegionData(sched.region, weekStart, weekEnd);
@@ -973,9 +974,9 @@ Keep it data-driven and actionable. Do NOT include any client-specific branding.
         [result.insertId, sched.id]
       );
 
-      console.log(`[WeeklyRecap] Recap generated for ${sched.region}: ${title} (id=${result.insertId})`);
+      logger.info(`[WeeklyRecap] Recap generated for ${sched.region}: ${title} (id=${result.insertId})`);
     }
   } catch (err) {
-    console.error("[WeeklyRecap] Schedule check failed:", err);
+    logger.error({ err: err }, "[WeeklyRecap] Schedule check failed:");
   }
 }

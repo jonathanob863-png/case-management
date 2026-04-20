@@ -9,6 +9,7 @@ import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
+import { logger } from "../logger";
 
 /** Generate a unique reference number like INQ-20260405-A3X7 */
 function generateRefNumber(): string {
@@ -46,7 +47,7 @@ export const inquiriesRouter = router({
           content: `**Reference:** ${refNumber}\n**Name:** ${input.name}\n**Email:** ${input.email}\n**Company:** ${input.company || "N/A"}\n**Phone:** ${input.phone || "N/A"}\n\n**Message:**\n${input.message}`,
         });
       } catch (e) {
-        console.error("[Inquiries] Failed to notify owner:", e);
+        logger.error({ err: e }, "[Inquiries] Failed to notify owner:");
       }
 
       return {

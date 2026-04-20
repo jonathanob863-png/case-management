@@ -13,6 +13,7 @@
 import multer from "multer";
 import { Router } from "express";
 import mysql from "mysql2/promise";
+import { logger } from "./logger";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
@@ -225,7 +226,7 @@ csvImportRouter.post("/pep", upload.single("file"), async (req, res) => {
       duplicateFlags: duplicateFlags.slice(0, 50), // Return up to 50 flags
     });
   } catch (err: any) {
-    console.error("[CSV Import PEP]", err);
+    logger.error({ err: err }, "[CSV Import PEP]");
     res.status(500).json({ error: err.message });
   }
 });
@@ -268,7 +269,7 @@ csvImportRouter.post("/sanctions", upload.single("file"), async (req, res) => {
     await conn.end();
     res.json({ success: true, inserted, skipped, total: rows.length });
   } catch (err: any) {
-    console.error("[CSV Import Sanctions]", err);
+    logger.error({ err: err }, "[CSV Import Sanctions]");
     res.status(500).json({ error: err.message });
   }
 });

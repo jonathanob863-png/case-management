@@ -1,3 +1,4 @@
+import { logger } from "../logger";
 /**
  * Web Search / Data API — Self-hosted
  *
@@ -85,7 +86,7 @@ export async function webSearch(options: WebSearchOptions): Promise<WebSearchRes
     const results = await searchViaBrave(options);
     return { results, provider: "brave", query: options.query };
   }
-  console.warn("[webSearch] No search provider configured. Set SERPAPI_KEY or BRAVE_API_KEY.");
+  logger.warn("[webSearch] No search provider configured. Set SERPAPI_KEY or BRAVE_API_KEY.");
   return { results: [], provider: "none", query: options.query };
 }
 

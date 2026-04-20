@@ -12,6 +12,7 @@ import {
   fetchAllLayers,
 } from "../services/geoDataLayers";
 import { evaluateGeoEvent } from "../services/geoAlertZones";
+import { logger } from "../logger";
 
 /**
  * Evaluate all points from fetched layers against active geo alert zones.
@@ -89,7 +90,7 @@ export const geoLayersRouter = router({
     const layers = await fetchAllLayers();
     // Fire-and-forget: evaluate new events against alert zones
     evaluateAllLayerEvents(layers).catch(err =>
-      console.warn("[GeoLayers] Alert zone evaluation error:", err)
+      logger.warn({ err: err }, "[GeoLayers] Alert zone evaluation error:")
     );
     return layers;
   }),

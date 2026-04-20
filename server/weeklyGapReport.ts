@@ -5,6 +5,7 @@
  * Runs once per week (configured in _core/index.ts).
  */
 import { rawQuery } from "./rawDb";
+import { logger } from "./logger";
 
 // ── Country / Region / Monitor constants (mirrors RegionalFeedDashboard) ──────
 const COUNTRY_DATA = [
@@ -187,9 +188,9 @@ export async function generateWeeklyGapReport(): Promise<{ sent: boolean; report
       title: `Weekly Feed Gap Analysis — ${now}`,
       content: `${summaryLines}${gapSection}\n\n[Full report available in Regional Feed Dashboard → Export Gap Report]`,
     });
-    console.log(`[WeeklyGapReport] Report delivered to owner (${report.length} chars)`);
+    logger.info(`[WeeklyGapReport] Report delivered to owner (${report.length} chars)`);
   } catch (e: any) {
-    console.error("[WeeklyGapReport] Failed to send notification:", e?.message);
+    logger.error({ err: e?.message }, "[WeeklyGapReport] Failed to send notification:");
   }
 
   return { sent, report };

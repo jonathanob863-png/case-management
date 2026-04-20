@@ -13,6 +13,7 @@
 import { rawQuery } from './rawDb.js';
 import { notifyOwner } from './_core/notification.js';
 import { sendEmailNotification } from './emailNotifications.js';
+import { logger } from "./logger";
 
 export interface SopExpiryDigestResult {
   sent: boolean;
@@ -49,7 +50,7 @@ export async function sendSopExpiryDigest(): Promise<SopExpiryDigestResult> {
   );
 
   if (expiringSops.length === 0) {
-    console.log('[SopExpiryDigest] No SOPs expiring in the next 30 days — skipping digest.');
+    logger.info('[SopExpiryDigest] No SOPs expiring in the next 30 days — skipping digest.');
     return { sent: false, count: 0, ownerEmailsSent: 0, sops: [] };
   }
 
@@ -74,9 +75,9 @@ export async function sendSopExpiryDigest(): Promise<SopExpiryDigestResult> {
   let sent = false;
   try {
     sent = await notifyOwner({ title, content });
-    console.log(`[SopExpiryDigest] Owner digest sent — ${expiringSops.length} expiring SOPs`);
+    logger.info(`[SopExpiryDigest] Owner digest sent — ${expiringSops.length} expiring SOPs`);
   } catch (e: any) {
-    console.error('[SopExpiryDigest] Failed to send owner digest:', e?.message);
+    logger.error({ err: e?.message }, '[SopExpiryDigest] Failed to send owner digest:');
   }
 
   // ── 2. Per-owner individual emails ───────────────────────────────────────
@@ -138,13 +139,13 @@ export async function sendSopExpiryDigest(): Promise<SopExpiryDigestResult> {
           referenceRef: `sop-expiry-digest-${new Date().toISOString().slice(0, 10)}`,
         });
         if (emailSent) ownerEmailsSent++;
-        console.log(`[SopExpiryDigest] Owner email ${emailSent ? 'sent' : 'failed'} → ${user.email} (${ownerSops.length} SOPs)`);
+        logger.info(`[SopExpiryDigest] Owner email ${emailSent ? 'sent' : 'failed'} → ${user.email} (${ownerSops.length} SOPs)`);
       } catch (e: any) {
-        console.error(`[SopExpiryDigest] Error emailing ${user.email}:`, e?.message);
+        logger.error({ err: e?.message }, `[SopExpiryDigest] Error emailing ${user.email}:`);
       }
     }
   }
 
-  console.log(`[SopExpiryDigest] Complete — ${expiringSops.length} SOPs, ${ownerEmailsSent} owner emails sent`);
+  logger.info(`[SopExpiryDigest] Complete — ${expiringSops.length} SOPs, ${ownerEmailsSent} owner emails sent`);
   return { sent, count: expiringSops.length, ownerEmailsSent, sops: expiringSops };
 }

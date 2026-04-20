@@ -18,6 +18,7 @@ import {
 import { eq, desc, and, sql, inArray, isNull, or, like, gte, lte } from "drizzle-orm";
 import { cacheDel } from "../cache";
 import { US_NEWS_DOMAIN_SET, US_NEWS_DOMAINS } from "../usNewsDomains";
+import { logger } from "../logger";
 
 /** Geocode a location string to lat/lng using the Maps proxy. Returns null on failure. */
 async function geocodeLocation(location: string): Promise<{ lat: number; lng: number } | null> {
@@ -1022,7 +1023,7 @@ export const razorRouter = router({
         );
         return { category: parsed.category ?? "unknown", severity: parsed.severity ?? "medium", confidence: parsed.confidence ?? 75, reasoning: parsed.reasoning ?? "AI classification" };
       } catch (e) {
-        console.error("[RAZOR AI] Classification failed:", e);
+        logger.error({ err: e }, "[RAZOR AI] Classification failed:");
         return { category: "unknown", severity: "medium", confidence: 50, reasoning: "Classification failed — fallback result" };
       }
     }),
@@ -1061,7 +1062,7 @@ export const razorRouter = router({
         const parsed = JSON.parse(String(llmRes.choices?.[0]?.message?.content ?? "{}"));
         return { patterns: parsed.patterns ?? [], summary: parsed.summary ?? `Analysed ${rows.length} entries.` };
       } catch (e) {
-        console.error("[RAZOR AI] Pattern analysis failed:", e);
+        logger.error({ err: e }, "[RAZOR AI] Pattern analysis failed:");
         return { patterns: [], summary: `Pattern analysis failed. ${input.entries.length} entries submitted.` };
       }
     }),
@@ -1102,7 +1103,7 @@ export const razorRouter = router({
         return parsed;
       } catch (e: any) {
         if (e?.code === 'NOT_FOUND') throw e;
-        console.error("[RAZOR AI] Escalation suggestion failed:", e);
+        logger.error({ err: e }, "[RAZOR AI] Escalation suggestion failed:");
         return { shouldEscalate: false, priority: 'medium', escalateTo: 'SOC Team', reasoning: 'AI assessment unavailable — manual review recommended.', suggestedActions: ['Review manually', 'Check related entries'] };
       }
     }),
@@ -1123,7 +1124,7 @@ export const razorRouter = router({
         const answer = llmRes.choices?.[0]?.message?.content ?? "Unable to generate response.";
         return { answer, sources: recentRows.slice(0, 5).map((r: any) => r.title), confidence: 85 };
       } catch (e) {
-        console.error("[RAZOR AI] Sentinel query failed:", e);
+        logger.error({ err: e }, "[RAZOR AI] Sentinel query failed:");
         return { answer: "Sentinel is temporarily unavailable. Please try again.", sources: [], confidence: 0 };
       }
     }),

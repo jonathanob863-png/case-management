@@ -7,6 +7,7 @@ import { registerCronJob } from "./cronScheduler";
 import { rawQuery } from "./rawDb";
 import { checkCanaryStatus } from "./services/opsHealth";
 import { notifyOwner } from "./_core/notification";
+import { logger } from "./logger";
 
 let started = false;
 
@@ -16,7 +17,7 @@ export function startCanaryCheckJob(): void {
 
   // Every 2 hours: 0 0 */2 * * *
   registerCronJob("canary-health-check", "0 0 */2 * * *", async () => {
-    console.log("[Canary] Running automated canary health check...");
+    logger.info("[Canary] Running automated canary health check...");
 
     try {
       // Get all active canaries
@@ -25,7 +26,7 @@ export function startCanaryCheckJob(): void {
       ) as any[];
 
       if (!canaries.length) {
-        console.log("[Canary] No active canaries to check");
+        logger.info("[Canary] No active canaries to check");
         return;
       }
 
@@ -49,11 +50,11 @@ export function startCanaryCheckJob(): void {
             expired++;
           }
         } catch (e: any) {
-          console.error(`[Canary] Error checking canary ${canary.id}:`, e?.message);
+          logger.error({ err: e?.message }, `[Canary] Error checking canary ${canary.id}:`);
         }
       }
 
-      console.log(
+      logger.info(
         `[Canary] Check complete — ${canaries.length} canaries: ${passed} passed, ${regressed} regressed, ${expired} expired`
       );
 
@@ -74,9 +75,9 @@ export function startCanaryCheckJob(): void {
         });
       }
     } catch (e: any) {
-      console.error("[Canary] Automated check failed:", e?.message);
+      logger.error({ err: e?.message }, "[Canary] Automated check failed:");
     }
   });
 
-  console.log("[Canary] Automated canary check job registered (every 2 hours)");
+  logger.info("[Canary] Automated canary check job registered (every 2 hours)");
 }

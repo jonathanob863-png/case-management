@@ -12,6 +12,7 @@
  *   const result = await safeLLM(messages, { fallback: 'medium' });
  */
 import { invokeLLM } from "./_core/llm";
+import { logger } from "./logger";
 
 type CircuitState = "CLOSED" | "OPEN" | "HALF_OPEN";
 
@@ -52,7 +53,7 @@ function recordFailure(): void {
   lastFailureTime = Date.now();
   if (consecutiveFailures >= DEFAULT_CONFIG.failureThreshold) {
     state = "OPEN";
-    console.warn(`[LLM Circuit Breaker] OPEN — ${consecutiveFailures} consecutive failures. Blocking calls for ${DEFAULT_CONFIG.cooldownMs / 1000}s.`);
+    logger.warn(`[LLM Circuit Breaker] OPEN — ${consecutiveFailures} consecutive failures. Blocking calls for ${DEFAULT_CONFIG.cooldownMs / 1000}s.`);
   }
 }
 
@@ -97,7 +98,7 @@ export async function safeLLM(
     recordFailure();
 
     if (options?.fallback !== undefined) {
-      console.warn(`[LLM Circuit Breaker] Call failed (${consecutiveFailures}/${DEFAULT_CONFIG.failureThreshold}), using fallback.`);
+      logger.warn(`[LLM Circuit Breaker] Call failed (${consecutiveFailures}/${DEFAULT_CONFIG.failureThreshold}), using fallback.`);
       return {
         choices: [{ message: { content: options.fallback, role: "assistant" as const }, finish_reason: "stop", index: 0 }],
         usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },

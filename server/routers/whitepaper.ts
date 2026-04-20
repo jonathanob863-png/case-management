@@ -10,6 +10,7 @@ import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { notifyOwner } from "../_core/notification";
 import { enqueueDripEmails } from "../emailDrip";
+import { logger } from "../logger";
 
 /** Generate a unique reference number like WP-20260406-B4K9 */
 function generateRefNumber(): string {
@@ -58,7 +59,7 @@ export const whitepaperRouter = router({
           content: `**Reference:** ${refNumber}\n**Name:** ${input.name}\n**Email:** ${input.email}\n**Company:** ${input.company}\n**Role:** ${input.role || "N/A"}\n**Team Size:** ${input.teamSize || "N/A"}\n\nThis prospect has requested the TriveraCore white paper. Follow up within 24 hours.`,
         });
       } catch (e) {
-        console.error("[Whitepaper] Failed to notify owner:", e);
+        logger.error({ err: e }, "[Whitepaper] Failed to notify owner:");
       }
 
       // Enqueue drip email sequence
@@ -71,7 +72,7 @@ export const whitepaperRouter = router({
           metadata: { refNumber, role: input.role, teamSize: input.teamSize },
         });
       } catch (e) {
-        console.error("[Whitepaper] Failed to enqueue drip emails:", e);
+        logger.error({ err: e }, "[Whitepaper] Failed to enqueue drip emails:");
       }
 
       return {

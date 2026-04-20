@@ -6,6 +6,7 @@ import { router, protectedProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { getFeedCircuitStatus, resetAllCircuits } from "../rssCircuitBreaker";
 import { searchGNews, searchNewsData, searchGuardian } from "../services/publicApis";
+import { logger } from "../logger";
 
 export const rssFeedsRouter = router({
   // List all feed sources
@@ -150,7 +151,7 @@ export const rssFeedsRouter = router({
           content: `The following feeds exceeded the error threshold (${input.errorThreshold}) and have been automatically disabled:\n\n${feedList}\n\nReview and re-enable from Feed Health Monitor when the upstream issues are resolved.`,
         });
       } catch (e) {
-        console.error("[FeedHealth] Failed to notify owner:", e);
+        logger.error({ err: e }, "[FeedHealth] Failed to notify owner:");
       }
 
       return { disabled: unhealthy.length, feeds: unhealthy.map((f: any) => ({ id: f.id, name: f.name, errorCount: f.error_count })) };
@@ -296,7 +297,7 @@ For each feed, determine the best monitor and region based on the feed name, URL
 
         return { results };
       } catch (err) {
-        console.error("[AutoCategorise] LLM error:", err);
+        logger.error({ err: err }, "[AutoCategorise] LLM error:");
         // Fallback: return defaults
         return {
           results: input.feeds.map((f, i) => ({
@@ -834,7 +835,7 @@ For each feed, determine the best monitor and region based on the feed name, URL
           content: `Feed health scan completed. ${alerts.length} alert${alerts.length > 1 ? "s" : ""} generated:\n\n${alertList}`,
         });
       } catch (e) {
-        console.error("[FeedAlert] Failed to notify owner:", e);
+        logger.error({ err: e }, "[FeedAlert] Failed to notify owner:");
       }
     }
 

@@ -12,6 +12,7 @@
 import { rawQuery } from './rawDb.js';
 import { notifyOwner } from './_core/notification.js';
 import { sendEmailNotification } from './emailNotifications.js';
+import { logger } from "./logger";
 
 export interface SopReviewReminderResult {
   sent: boolean;
@@ -51,7 +52,7 @@ export async function sendSopReviewReminders(): Promise<SopReviewReminderResult>
   );
 
   if (sopsForReview.length === 0) {
-    console.log('[SopReviewReminder] No SOPs due for review in the next 7 days — skipping.');
+    logger.info('[SopReviewReminder] No SOPs due for review in the next 7 days — skipping.');
     return { sent: false, overdueCount: 0, upcomingCount: 0, ownerEmailsSent: 0 };
   }
 
@@ -153,11 +154,11 @@ export async function sendSopReviewReminders(): Promise<SopReviewReminderResult>
       });
       ownerEmailsSent++;
     } catch (err) {
-      console.error(`[SopReviewReminder] Failed to email owner "${ownerName}":`, err);
+      logger.error({ err: err }, `[SopReviewReminder] Failed to email owner "${ownerName}":`);
     }
   }
 
-  console.log(`[SopReviewReminder] Sent — ${overdue.length} overdue, ${upcoming.length} upcoming, ${ownerEmailsSent} owner emails.`);
+  logger.info(`[SopReviewReminder] Sent — ${overdue.length} overdue, ${upcoming.length} upcoming, ${ownerEmailsSent} owner emails.`);
 
   return {
     sent: true,

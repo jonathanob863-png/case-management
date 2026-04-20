@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc.js";
 import { TRPCError } from "@trpc/server";
+import { logger } from "../logger";
 import {
   isXyOpsConnected,
   getLocalJobs,
@@ -63,7 +64,7 @@ export const xyopsRouter = router({
         };
       } catch (e: any) {
         // Fall back to local if xyOps is unreachable
-        console.error(`[xyOps Router] Remote query failed, falling back to local: ${e.message}`);
+        logger.error(`[xyOps Router] Remote query failed, falling back to local: ${e.message}`);
       }
     }
 

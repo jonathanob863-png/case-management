@@ -2,6 +2,7 @@
  * Migration: Add training_quizzes and training_quiz_attempts tables
  */
 import { rawExecute } from "../rawDb";
+import { logger } from "../logger";
 
 export async function migrateTrainingQuizzes() {
   await rawExecute(`
@@ -50,5 +51,5 @@ export async function migrateTrainingQuizzes() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
-  console.log("[Migration] training_quizzes and training_quiz_attempts tables created");
+  logger.info("[Migration] training_quizzes and training_quiz_attempts tables created");
 }

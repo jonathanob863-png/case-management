@@ -10,6 +10,7 @@ import { getDb } from "../db";
 import { apiCache as apiCacheTable, apiUsageLog } from "../../drizzle/schema";
 import { eq, and, gt, lt, sql, desc, count } from "drizzle-orm";
 import crypto from "crypto";
+import { logger } from "../logger";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface CacheEntry<T = unknown> {
@@ -462,7 +463,7 @@ export async function getUsageAnalytics(options?: {
       })),
     };
   } catch (err) {
-    console.error("[apiCache] Analytics query failed:", err);
+    logger.error({ err: err }, "[apiCache] Analytics query failed:");
     return {
       totalCalls: 0, cachedCalls: 0, rateLimitedCalls: 0,
       avgResponseTimeMs: 0, errorCount: 0,

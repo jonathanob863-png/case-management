@@ -9,6 +9,7 @@
  */
 import { TRPCError } from "@trpc/server";
 import { ENV } from "./env";
+import { logger } from "../logger";
 
 export type NotificationPayload = { title: string; content: string };
 
@@ -47,7 +48,7 @@ async function sendSmtpNotification(title: string, content: string): Promise<boo
     });
     return true;
   } catch (error) {
-    console.warn("[Notification] SMTP send failed:", error);
+    logger.warn({ err: error }, "[Notification] SMTP send failed:");
     return false;
   }
 }
@@ -69,7 +70,7 @@ export async function notifyOwner(payload: NotificationPayload): Promise<boolean
   }
 
   // No delivery channel configured — log locally so nothing is silently lost.
-  console.warn(
+  logger.warn(
     "[Notification] No SMTP configured. Notification not delivered.\n" +
     `  Title: ${title}\n` +
     `  To configure SMTP: set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, NOTIFY_EMAIL`

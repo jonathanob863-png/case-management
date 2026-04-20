@@ -4,6 +4,7 @@
  * - difficulty: enum "easy" | "medium" | "hard"
  */
 import { rawExecute, rawQuery } from "../rawDb";
+import { logger } from "../logger";
 
 export async function addQuizQuestionMetadata() {
   const label = "[Migration] addQuizQuestionMetadata";
@@ -16,18 +17,18 @@ export async function addQuizQuestionMetadata() {
   const colNames = cols.map((c) => c.Field);
 
   if (!colNames.includes("tags")) {
-    console.log(`${label} Adding 'tags' column...`);
+    logger.info(`${label} Adding 'tags' column...`);
     await rawExecute(
       "ALTER TABLE training_quiz_questions ADD COLUMN tags JSON DEFAULT NULL"
     );
   }
 
   if (!colNames.includes("difficulty")) {
-    console.log(`${label} Adding 'difficulty' column...`);
+    logger.info(`${label} Adding 'difficulty' column...`);
     await rawExecute(
       "ALTER TABLE training_quiz_questions ADD COLUMN difficulty ENUM('easy','medium','hard') DEFAULT 'medium'"
     );
   }
 
-  console.log(`${label} Done.`);
+  logger.info(`${label} Done.`);
 }

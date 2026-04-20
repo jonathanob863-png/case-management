@@ -11,6 +11,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
+import { logger } from "../logger";
 
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureOsintSearchTables() {
@@ -96,7 +97,7 @@ export async function ensureOsintSearchTables() {
     await seedSearchTemplates();
   }
 
-  console.log("[OsintSearch] Tables ready");
+  logger.info("[OsintSearch] Tables ready");
 }
 
 // ─── Seed Search Templates ───────────────────────────────────────────────────

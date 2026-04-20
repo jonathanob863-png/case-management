@@ -11,6 +11,7 @@ import { fileURLToPath } from "url";
 import { getDb } from "./db.js";
 import { sops } from "../drizzle/schema.js";
 import { eq } from "drizzle-orm";
+import { logger } from "./logger";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -81,11 +82,11 @@ export async function seedSops(): Promise<void> {
   try {
     files = readdirSync(SOP_DIR).filter(f => f.endsWith(".md"));
   } catch {
-    console.warn("[SOP Seed] sop-docs directory not found, skipping seed.");
+    logger.warn("[SOP Seed] sop-docs directory not found, skipping seed.");
     return;
   }
 
-  console.log(`[SOP Seed] Found ${files.length} SOP documents to seed.`);
+  logger.info(`[SOP Seed] Found ${files.length} SOP documents to seed.`);
 
   for (const filename of files) {
     try {
@@ -116,7 +117,7 @@ export async function seedSops(): Promise<void> {
             updatedAt: new Date(),
           })
           .where(eq(sops.id, existing[0].id));
-        console.log(`[SOP Seed] Updated: ${meta.title}`);
+        logger.info(`[SOP Seed] Updated: ${meta.title}`);
       } else {
         // Insert new record
         await db.insert(sops).values({
@@ -133,12 +134,12 @@ export async function seedSops(): Promise<void> {
             createdAt: new Date(),
             updatedAt: new Date(),
         });
-        console.log(`[SOP Seed] Inserted: ${meta.title}`);
+        logger.info(`[SOP Seed] Inserted: ${meta.title}`);
       }
     } catch (err) {
-      console.error(`[SOP Seed] Failed to seed ${filename}:`, err);
+      logger.error({ err: err }, `[SOP Seed] Failed to seed ${filename}:`);
     }
   }
 
-  console.log("[SOP Seed] Complete.");
+  logger.info("[SOP Seed] Complete.");
 }
