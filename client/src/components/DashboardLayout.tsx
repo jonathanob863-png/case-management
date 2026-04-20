@@ -212,6 +212,7 @@ const NAV_GROUPS = [
       { icon: Shield,         label: "Detection Engine",            path: "/detection-engine" },
       { icon: Radar,          label: "OSINT Search",                 path: "/osint-search" },
       { icon: Wrench,         label: "OSINT Tool Registry",           path: "/osint-tool-registry" },
+      { icon: ShieldCheck,    label: "Cybersec Skills KB",             path: "/cybersec-skills" },
       { icon: Rss,            label: "Threat Intel Feed",             path: "/threat-intel" },
       { icon: Database,       label: "KQL Query Library",              path: "/kql-library" },
       { icon: Crosshair,     label: "MITRE ATT&CK Matrix",            path: "/mitre-matrix" },

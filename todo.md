@@ -4298,3 +4298,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update landing page — OSINT Tool Registry and Cybersecurity Knowledge Base added to CAPABILITIES array and workspace feature lists
 - [x] Update README.md — stats updated (109 routers, 136+ tables, 87 SOPs, 1,326+ tests, 62 suites), OSINT Tool Registry and Cybersec Skills KB in workspace/RAZOR tables, Recently Shipped section added
 - [x] Sync to GitHub — checkpoint triggers auto-sync
+
+## OSINT Analytics & Cybersec Skills Browser (April 2026)
+- [x] OSINT tool usage analytics — osint_tool_launches table, trackLaunch mutation, Popular tab (sorted by launch count), My Recent tab (last 20 launches), launch count badges on cards
+- [x] Cybersecurity Skills browser page — /cybersec-skills with 754 skills, 46 subdomain chips, search, subdomain/framework filters, MITRE/NIST/ATLAS/D3FEND badges, skill detail dialog, bookmarking, AI Recommend; enriched with YAML frontmatter (37 MITRE, 754 NIST, 81 ATLAS, 139 D3FEND)

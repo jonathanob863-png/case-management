@@ -27,6 +27,18 @@ export async function ensureOsintToolRegistryTables() {
     )
   `);
   await rawExecute(`
+    CREATE TABLE IF NOT EXISTS osint_tool_launches (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      userId VARCHAR(256) NOT NULL,
+      toolId INT NOT NULL,
+      toolSlug VARCHAR(256) NOT NULL,
+      launchedAt BIGINT NOT NULL,
+      INDEX idx_tool (toolId),
+      INDEX idx_user (userId),
+      INDEX idx_time (launchedAt)
+    )
+  `);
+  await rawExecute(`
     CREATE TABLE IF NOT EXISTS osint_tool_registry (
       id INT AUTO_INCREMENT PRIMARY KEY,
       slug VARCHAR(256) NOT NULL UNIQUE,
@@ -300,6 +312,82 @@ export const osintToolRegistryRouter = router({
         matchedCategories
       );
       return rows as any[];
+    }),
+
+  /** Track a tool launch */
+  trackLaunch: protectedProcedure
+    .input(z.object({ toolId: z.number(), toolSlug: z.string().max(256) }))
+    .mutation(async ({ ctx, input }) => {
+      await rawExecute(
+        `INSERT INTO osint_tool_launches (userId, toolId, toolSlug, launchedAt) VALUES (?, ?, ?, ?)`,
+        [ctx.user.openId, input.toolId, input.toolSlug, Date.now()]
+      );
+      return { tracked: true };
+    }),
+
+  /** Get launch counts per tool (popular tools) */
+  popularTools: protectedProcedure
+    .input(z.object({
+      days: z.number().min(1).max(365).default(30),
+      limit: z.number().min(1).max(50).default(10),
+    }))
+    .query(async ({ input }) => {
+      const since = Date.now() - input.days * 86400000;
+      const rows = await rawQuery(
+        `SELECT t.id, t.slug, t.name, t.category, t.url, t.accessType, t.platform, t.featured,
+                COUNT(l.id) as launchCount,
+                COUNT(DISTINCT l.userId) as uniqueUsers
+         FROM osint_tool_launches l
+         JOIN osint_tool_registry t ON t.id = l.toolId
+         WHERE l.launchedAt >= ?
+         GROUP BY t.id
+         ORDER BY launchCount DESC
+         LIMIT ?`,
+        [since, input.limit]
+      );
+      return rows as any[];
+    }),
+
+  /** Get my recent launches */
+  myRecentLaunches: protectedProcedure
+    .input(z.object({ limit: z.number().min(1).max(50).default(10) }))
+    .query(async ({ ctx, input }) => {
+      const rows = await rawQuery(
+        `SELECT l.toolId, l.toolSlug, l.launchedAt, t.name, t.category, t.url, t.accessType, t.platform
+         FROM osint_tool_launches l
+         JOIN osint_tool_registry t ON t.id = l.toolId
+         WHERE l.userId = ?
+         ORDER BY l.launchedAt DESC
+         LIMIT ?`,
+        [ctx.user.openId, input.limit]
+      );
+      return rows as any[];
+    }),
+
+  /** Get launch analytics (admin) — total launches, by category, by day */
+  launchAnalytics: protectedProcedure
+    .input(z.object({ days: z.number().min(1).max(365).default(30) }))
+    .query(async ({ input }) => {
+      const since = Date.now() - input.days * 86400000;
+      const total = await rawQuery(
+        `SELECT COUNT(*) as cnt FROM osint_tool_launches WHERE launchedAt >= ?`, [since]
+      ) as any[];
+      const byCategory = await rawQuery(
+        `SELECT t.category, COUNT(l.id) as cnt
+         FROM osint_tool_launches l
+         JOIN osint_tool_registry t ON t.id = l.toolId
+         WHERE l.launchedAt >= ?
+         GROUP BY t.category ORDER BY cnt DESC`,
+        [since]
+      ) as any[];
+      const uniqueUsers = await rawQuery(
+        `SELECT COUNT(DISTINCT userId) as cnt FROM osint_tool_launches WHERE launchedAt >= ?`, [since]
+      ) as any[];
+      return {
+        totalLaunches: total[0]?.cnt ?? 0,
+        uniqueAnalysts: uniqueUsers[0]?.cnt ?? 0,
+        byCategory,
+      };
     }),
 
   /** Stats summary */
