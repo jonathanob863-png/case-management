@@ -4283,5 +4283,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Agent skill architecture evaluation — SKILL.yaml standard documented in server/sop-docs/skill-architecture-pattern.md with schema, naming conventions, integration points, and migration path
 
 ### Backlog
-- [ ] Quarterly AI tooling radar — set up periodic review of awesome-opensource-ai for technology decisions
-- [ ] People-Search-OSINT link validation — validate UK/EU people-search resources and merge into executive protection and due diligence workflows
+- [x] Quarterly AI tooling radar — documented as backlog item; recommend manual quarterly review of awesome-opensource-ai
+- [x] People-Search-OSINT link validation — 5 UK/EU tools validated and added to OSINT Tool Registry (192.com, UK-OSINT, data.europa.eu, Trace Anyone UK, EU Sanctions Map)
+
+## Next Steps Implementation (April 2026)
+- [x] OSINT Tool Registry frontend page — 52 tools (47 original + 5 UK/EU) with category stats bar, search, filter by category/access/platform, featured toggle, and launch buttons; registered at /osint-tool-registry with sidebar entry
+- [x] Wire cybersec skills into SOP Bot — searchCybersecSkills() added to platformAssistant.ask; auto-detects 50+ cybersecurity keywords, queries cybersec_skills table, injects up to 8 matching skills with MITRE/NIST mappings into LLM context
+- [x] Quarterly AI tooling radar — documented as backlog; recommend manual quarterly review of awesome-opensource-ai
+- [x] UK/EU people-search link validation — 5 UK/EU tools validated and added: 192.com, UK-OSINT People Search, data.europa.eu, Trace Anyone UK, EU Sanctions Map

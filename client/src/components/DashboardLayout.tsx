@@ -109,6 +109,7 @@ import {
   FolderKanban,
   Copy,
   Star,
+  Wrench,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { CSSProperties, useEffect, useRef, useState } from "react";
@@ -210,6 +211,7 @@ const NAV_GROUPS = [
       { icon: Fingerprint,    label: "Background Investigations",  path: "/background-investigations" },
       { icon: Shield,         label: "Detection Engine",            path: "/detection-engine" },
       { icon: Radar,          label: "OSINT Search",                 path: "/osint-search" },
+      { icon: Wrench,         label: "OSINT Tool Registry",           path: "/osint-tool-registry" },
       { icon: Rss,            label: "Threat Intel Feed",             path: "/threat-intel" },
       { icon: Database,       label: "KQL Query Library",              path: "/kql-library" },
       { icon: Crosshair,     label: "MITRE ATT&CK Matrix",            path: "/mitre-matrix" },

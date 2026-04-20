@@ -83,6 +83,72 @@ async function searchSops(query: string): Promise<string> {
   }
 }
 
+// ─── Cybersecurity Skills search helper ─────────────────────────────────────
+const CYBERSEC_KEYWORDS = [
+  "cybersec", "security", "threat", "malware", "phishing", "ransomware",
+  "incident", "forensic", "vulnerability", "exploit", "mitre", "att&ck",
+  "nist", "detection", "siem", "soc", "pentest", "penetration",
+  "encryption", "firewall", "intrusion", "zero-day", "apt", "ioc",
+  "indicator", "compromise", "breach", "attack", "defense", "defence",
+  "compliance", "audit", "risk", "governance", "access control",
+  "authentication", "authorization", "identity", "cloud security",
+  "network security", "endpoint", "reverse engineer", "sandbox",
+  "honeypot", "log analysis", "packet capture", "wireshark",
+  "osint", "reconnaissance", "social engineering", "supply chain",
+  "red team", "blue team", "purple team", "devsecops", "secure coding",
+];
+
+async function searchCybersecSkills(query: string): Promise<string> {
+  try {
+    const queryLower = query.toLowerCase();
+    const isCybersecQuery = CYBERSEC_KEYWORDS.some(kw => queryLower.includes(kw));
+    if (!isCybersecQuery) return "";
+
+    // Search by name, description, subdomain, and tags
+    const pattern = `%${query}%`;
+    const rows = await rawQuery(
+      `SELECT name, description, subdomain, tags, difficulty, mitre_attack_tactics, mitre_attack_techniques, nist_csf_functions
+       FROM cybersec_skills
+       WHERE name LIKE ? OR description LIKE ? OR subdomain LIKE ? OR tags LIKE ?
+       ORDER BY name ASC LIMIT 8`,
+      [pattern, pattern, pattern, pattern]
+    ) as any[];
+
+    if (rows.length === 0) {
+      // Fallback: try individual terms
+      const terms = queryLower.split(/\s+/).filter(t => t.length > 3);
+      const fallbackRows: any[] = [];
+      for (const term of terms.slice(0, 3)) {
+        const p = `%${term}%`;
+        const r = await rawQuery(
+          `SELECT name, description, subdomain, tags, difficulty, mitre_attack_tactics, mitre_attack_techniques, nist_csf_functions
+           FROM cybersec_skills WHERE name LIKE ? OR tags LIKE ? OR subdomain LIKE ? LIMIT 5`,
+          [p, p, p]
+        ) as any[];
+        for (const row of r) {
+          if (!fallbackRows.find(fr => fr.name === row.name)) fallbackRows.push(row);
+        }
+      }
+      if (fallbackRows.length === 0) return "";
+      return formatCybersecSkills(fallbackRows.slice(0, 6));
+    }
+    return formatCybersecSkills(rows);
+  } catch {
+    return "";
+  }
+}
+
+function formatCybersecSkills(skills: any[]): string {
+  if (skills.length === 0) return "";
+  const lines = skills.map(s => {
+    const tags = s.tags ? ` | Tags: ${s.tags}` : "";
+    const mitre = s.mitre_attack_techniques ? ` | MITRE: ${s.mitre_attack_techniques}` : "";
+    const nist = s.nist_csf_functions ? ` | NIST CSF: ${s.nist_csf_functions}` : "";
+    return `- **${s.name}** (${s.subdomain}, ${s.difficulty})\n  ${s.description}${tags}${mitre}${nist}`;
+  });
+  return `## Cybersecurity Skills Reference (${skills.length} matches)\n${lines.join("\n")}`;
+}
+
 // ─── Writing style context (loaded once) ────────────────────────────────────
 let _writingStyleCache: string | null = null;
 async function getWritingStyleContext(): Promise<string> {
@@ -215,6 +281,8 @@ export const platformAssistantRouter = router({
     .mutation(async ({ input }) => {
       // Search SOPs for relevant context
       const sopContext = await searchSops(input.question);
+      // Search cybersecurity skills knowledge base
+      const cybersecContext = await searchCybersecSkills(input.question);
       const questionLower = input.question.toLowerCase();
 
       // Run global search if the question looks like a search query
@@ -250,6 +318,7 @@ export const platformAssistantRouter = router({
 4. Explaining compliance concepts (GDPR, KYC, AML, MCA/RCSA, etc.)
 5. Providing writing guidance based on the team's writing style standards
 6. Training support — explaining how to complete reports and use tools
+7. Cybersecurity knowledge — referencing the 754-skill cybersecurity knowledge base (MITRE ATT&CK, NIST CSF mapped) for security questions
 
 You have access to the team's SOPs, Working Instructions, and writing standards below. When answering questions about how to do something, reference the relevant SOP content directly.
 
@@ -271,6 +340,9 @@ ${navigationHint || "No specific page match found for this query."}
 
 RELEVANT SOPs & WORKING INSTRUCTIONS:
 ${sopContext}
+
+${cybersecContext ? `CYBERSECURITY SKILLS KNOWLEDGE BASE:
+${cybersecContext}` : ""}
 
 ${globalSearchContext ? `GLOBAL SEARCH RESULTS:
 ${globalSearchContext}` : ""}`.trim();

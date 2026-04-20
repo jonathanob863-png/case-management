@@ -197,6 +197,7 @@ const UserPreferences = lazy(() => import("./pages/UserPreferences"));
 const ApiHealthDashboard = lazy(() => import("./pages/ApiHealthDashboard"));
 const ApiUsageAnalytics = lazy(() => import("./pages/ApiUsageAnalytics"));
 const OpsHealthDashboard = lazy(() => import("./pages/OpsHealthDashboard"));
+const OsintToolRegistry = lazy(() => import("./pages/OsintToolRegistry"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -388,6 +389,7 @@ function AuthenticatedApp() {
           <Route path={"/admin/domains"}>{() => <AdminOnly><DomainManagement /></AdminOnly>}</Route>
           <Route path={"/admin/dashboard-presets"}>{() => <AdminOnly><DashboardPresets /></AdminOnly>}</Route>
           <Route path={"/admin/mcp-security"}>{() => <AdminOnly><McpSecurity /></AdminOnly>}</Route>
+          <Route path={"/osint-tool-registry"} component={OsintToolRegistry} />
           <Route path={"/api-health"} component={ApiHealthDashboard} />
           <Route path={"/api-analytics"} component={ApiUsageAnalytics} />
           <Route path={"/404"} component={NotFound} />
