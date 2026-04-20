@@ -11,6 +11,7 @@
  * surfaced in the Search Builder and SOP Bot.
  */
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { logger } from "../logger";
@@ -53,6 +54,23 @@ export async function ensureOsintToolRegistryTables() {
       sourceRepo VARCHAR(512),
       featured TINYINT(1) DEFAULT 0,
       enabled TINYINT(1) DEFAULT 1,
+      createdAt BIGINT NOT NULL,
+      updatedAt BIGINT NOT NULL
+    )
+  `);
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS osint_tool_requests (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(512) NOT NULL,
+      url VARCHAR(2048),
+      category VARCHAR(128) NOT NULL,
+      description TEXT,
+      reason TEXT,
+      requestedBy VARCHAR(256) NOT NULL,
+      requestedByName VARCHAR(256),
+      status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+      reviewedBy VARCHAR(256),
+      reviewNotes TEXT,
       createdAt BIGINT NOT NULL,
       updatedAt BIGINT NOT NULL
     )
@@ -390,17 +408,91 @@ export const osintToolRegistryRouter = router({
       };
     }),
 
+  // ─── Tool Request Form ───────────────────────────────────────────────────────────
+  /** Submit a tool request */
+  submitRequest: protectedProcedure
+    .input(z.object({
+      name: z.string().min(2).max(512),
+      url: z.string().max(2048).optional(),
+      category: z.string().min(2).max(128),
+      description: z.string().max(2048).optional(),
+      reason: z.string().max(2048).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const now = Date.now();
+      await rawExecute(
+        `INSERT INTO osint_tool_requests (name, url, category, description, reason, requestedBy, requestedByName, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+        [input.name, input.url ?? null, input.category, input.description ?? null, input.reason ?? null, ctx.user.openId, ctx.user.name ?? "Unknown", now, now]
+      );
+      return { success: true };
+    }),
+  /** List tool requests (admin: all; user: own) */
+  listRequests: protectedProcedure
+    .input(z.object({
+      status: z.enum(["pending", "approved", "rejected", "all"]).default("all"),
+      limit: z.number().min(1).max(100).default(50),
+      offset: z.number().min(0).default(0),
+    }))
+    .query(async ({ input, ctx }) => {
+      const conditions: string[] = [];
+      const params: any[] = [];
+      if (input.status !== "all") {
+        conditions.push("status = ?");
+        params.push(input.status);
+      }
+      if (ctx.user.role !== "admin") {
+        conditions.push("requestedBy = ?");
+        params.push(ctx.user.openId);
+      }
+      const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+      const countRows = await rawQuery(`SELECT COUNT(*) as total FROM osint_tool_requests ${where}`, params) as any[];
+      const rows = await rawQuery(
+        `SELECT * FROM osint_tool_requests ${where} ORDER BY createdAt DESC LIMIT ? OFFSET ?`,
+        [...params, input.limit, input.offset]
+      ) as any[];
+      return { total: countRows[0]?.total ?? 0, requests: rows };
+    }),
+  /** Admin: approve or reject a request */
+  reviewRequest: protectedProcedure
+    .input(z.object({
+      requestId: z.number(),
+      status: z.enum(["approved", "rejected"]),
+      reviewNotes: z.string().max(1024).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      if (ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Only admins can review tool requests" });
+      }
+      await rawExecute(
+        `UPDATE osint_tool_requests SET status = ?, reviewedBy = ?, reviewNotes = ?, updatedAt = ? WHERE id = ?`,
+        [input.status, ctx.user.id, input.reviewNotes ?? null, Date.now(), input.requestId]
+      );
+      if (input.status === "approved") {
+        const req = (await rawQuery(`SELECT * FROM osint_tool_requests WHERE id = ?`, [input.requestId]) as any[])[0];
+        if (req) {
+          const slug = req.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+          const now = Date.now();
+          await rawExecute(
+            `INSERT IGNORE INTO osint_tool_registry (slug, name, description, url, category, subcategory, tags, accessType, platform, featured, enabled, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, '[]', 'free', 'web', 0, 1, ?, ?)`,
+            [slug, req.name, req.description ?? "", req.url ?? "", req.category, "community-submitted", now, now]
+          );
+        }
+      }
+      return { success: true };
+    }),
   /** Stats summary */
   stats: protectedProcedure.query(async () => {
     const total = await rawQuery(`SELECT COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1`) as any[];
     const byCategory = await rawQuery(`SELECT category, COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1 GROUP BY category ORDER BY cnt DESC`) as any[];
     const byAccess = await rawQuery(`SELECT accessType, COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1 GROUP BY accessType ORDER BY cnt DESC`) as any[];
     const featured = await rawQuery(`SELECT COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1 AND featured = 1`) as any[];
+    const pendingRequests = await rawQuery(`SELECT COUNT(*) as cnt FROM osint_tool_requests WHERE status = 'pending'`) as any[];
     return {
       totalTools: total[0]?.cnt ?? 0,
       byCategory,
       byAccessType: byAccess,
       featuredCount: featured[0]?.cnt ?? 0,
+      pendingRequests: pendingRequests[0]?.cnt ?? 0,
     };
   }),
 });

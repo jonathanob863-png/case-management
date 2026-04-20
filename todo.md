@@ -4302,3 +4302,8 @@ Analysts and managers can register office locations and individual people (trave
 ## OSINT Analytics & Cybersec Skills Browser (April 2026)
 - [x] OSINT tool usage analytics — osint_tool_launches table, trackLaunch mutation, Popular tab (sorted by launch count), My Recent tab (last 20 launches), launch count badges on cards
 - [x] Cybersecurity Skills browser page — /cybersec-skills with 754 skills, 46 subdomain chips, search, subdomain/framework filters, MITRE/NIST/ATLAS/D3FEND badges, skill detail dialog, bookmarking, AI Recommend; enriched with YAML frontmatter (37 MITRE, 754 NIST, 81 ATLAS, 139 D3FEND)
+
+## Skill-SOP Linking, Tool Requests & Framework Drill-downs (April 2026)
+- [x] Skill-to-SOP linking — cybersec_skill_sop_links table with linkSop/unlinkSop/linkedSops/searchSopsForLinking procedures; Link SOP dialog in skill detail with search, link, and unlink
+- [x] OSINT tool request form — osint_tool_requests table with submitRequest/myRequests/pendingRequests/reviewRequest procedures; Requests tab with submit dialog and admin review panel; auto-adds approved tools to registry
+- [x] Framework drill-down pages — MITRE ATT&CK tab (37 techniques with skill counts, click to filter) and NIST CSF tab (46 functions/categories with skill counts, click to filter) on Cybersec Skills KB page

@@ -41,6 +41,10 @@ import {
   Zap,
   ChevronRight,
   Sparkles,
+  Link2,
+  Unlink,
+  FileText,
+  Target,
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -96,6 +100,8 @@ function parseJson(val: any): string[] {
   }
 }
 
+type ViewMode = "skills" | "mitre" | "nist";
+
 export default function CybersecSkills() {
   const [search, setSearch] = useState("");
   const [subdomain, setSubdomain] = useState<string>("all");
@@ -105,6 +111,9 @@ export default function CybersecSkills() {
   const [showRecommend, setShowRecommend] = useState(false);
   const [scenario, setScenario] = useState("");
   const [page, setPage] = useState(0);
+  const [viewMode, setViewMode] = useState<ViewMode>("skills");
+  const [sopSearch, setSopSearch] = useState("");
+  const [showSopLink, setShowSopLink] = useState(false);
 
   const PAGE_SIZE = 30;
 
@@ -120,6 +129,33 @@ export default function CybersecSkills() {
     frameworkRef: frameworkRef || undefined,
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE,
+  });
+
+  const mitreIndex = trpc.cybersecSkills.mitreIndex.useQuery(undefined, { enabled: viewMode === "mitre" });
+  const nistIndex = trpc.cybersecSkills.nistIndex.useQuery(undefined, { enabled: viewMode === "nist" });
+  const linkedSops = trpc.cybersecSkills.linkedSops.useQuery(
+    { skillId: selectedSkill?.id ?? 0 },
+    { enabled: !!selectedSkill }
+  );
+  const sopSearchResults = trpc.cybersecSkills.searchSopsForLinking.useQuery(
+    { search: sopSearch },
+    { enabled: sopSearch.length >= 2 }
+  );
+
+  const linkSop = trpc.cybersecSkills.linkSop.useMutation({
+    onSuccess: () => {
+      utils.cybersecSkills.linkedSops.invalidate();
+      toast.success("SOP linked to skill");
+      setSopSearch("");
+      setShowSopLink(false);
+    },
+  });
+
+  const unlinkSop = trpc.cybersecSkills.unlinkSop.useMutation({
+    onSuccess: () => {
+      utils.cybersecSkills.linkedSops.invalidate();
+      toast.success("SOP unlinked");
+    },
   });
 
   const bookmarkMutation = trpc.cybersecSkills.bookmark.useMutation({
@@ -207,6 +243,123 @@ export default function CybersecSkills() {
         </div>
       </div>
 
+      {/* ── View mode tabs ─────────────────────────────────────────────────── */}
+      <div className="flex items-center gap-1 border-b border-border">
+        {([
+          { key: "skills" as ViewMode, label: "All Skills", icon: ShieldCheck },
+          { key: "mitre" as ViewMode, label: "MITRE ATT&CK", icon: Target },
+          { key: "nist" as ViewMode, label: "NIST CSF", icon: Shield },
+        ]).map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setViewMode(tab.key)}
+            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+              viewMode === tab.key
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <tab.icon className="h-4 w-4" />
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* ── MITRE ATT&CK Drill-Down ───────────────────────────────────────── */}
+      {viewMode === "mitre" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <Target className="h-5 w-5 text-red-500" />
+              MITRE ATT&CK Technique Index
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {mitreIndex.data?.length ?? 0} techniques mapped
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Click any technique to filter skills mapped to that ATT&CK technique.
+          </p>
+          {mitreIndex.isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : !mitreIndex.data?.length ? (
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+              <Target className="h-10 w-10 mb-3 opacity-40" />
+              <p className="font-medium">No MITRE mappings found</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+              {(mitreIndex.data as { technique: string; count: number }[]).map((item) => (
+                <button
+                  key={item.technique}
+                  onClick={() => {
+                    setViewMode("skills");
+                    setFramework("mitre_attack");
+                    setFrameworkRef(item.technique);
+                    setPage(0);
+                  }}
+                  className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-left transition-colors hover:bg-accent/50 hover:border-primary/30"
+                >
+                  <span className="text-xs font-mono font-medium text-red-600 dark:text-red-400 truncate">{item.technique}</span>
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1 shrink-0">{item.count}</Badge>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── NIST CSF Drill-Down ───────────────────────────────────────────── */}
+      {viewMode === "nist" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <Shield className="h-5 w-5 text-blue-500" />
+              NIST CSF 2.0 Function Index
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {nistIndex.data?.length ?? 0} functions/categories mapped
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Click any NIST CSF function or category to filter skills mapped to that control.
+          </p>
+          {nistIndex.isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : !nistIndex.data?.length ? (
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+              <Shield className="h-10 w-10 mb-3 opacity-40" />
+              <p className="font-medium">No NIST mappings found</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+              {(nistIndex.data as { func: string; count: number }[]).map((item) => (
+                <button
+                  key={item.func}
+                  onClick={() => {
+                    setViewMode("skills");
+                    setFramework("nist_csf");
+                    setFrameworkRef(item.func);
+                    setPage(0);
+                  }}
+                  className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-left transition-colors hover:bg-accent/50 hover:border-primary/30"
+                >
+                  <span className="text-xs font-mono font-medium text-blue-600 dark:text-blue-400 truncate">{item.func}</span>
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1 shrink-0">{item.count}</Badge>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Skills View (original content) ─────────────────────────────── */}
+      {viewMode === "skills" && (
+      <>
       {/* ── Stats cards ────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-lg border border-border p-3">
@@ -444,7 +597,10 @@ export default function CybersecSkills() {
         </>
       )}
 
-      {/* ── Skill Detail Dialog ────────────────────────────────────────────── */}
+        </>
+      )}
+
+      {/* ── Skill Detail Dialog ──────────────────────────────────────────── */}
       <Dialog open={!!selectedSkill} onOpenChange={(open) => !open && setSelectedSkill(null)}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           {selectedSkill && (
@@ -517,6 +673,84 @@ export default function CybersecSkills() {
                     </div>
                   );
                 })()}
+
+                {/* Linked SOPs */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                      <Link2 className="h-3.5 w-3.5" />
+                      Linked SOPs
+                    </h4>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-xs gap-1"
+                      onClick={() => setShowSopLink(!showSopLink)}
+                    >
+                      <Link2 className="h-3 w-3" />
+                      {showSopLink ? "Cancel" : "Link SOP"}
+                    </Button>
+                  </div>
+
+                  {/* SOP search for linking */}
+                  {showSopLink && (
+                    <div className="mb-3 space-y-2">
+                      <Input
+                        placeholder="Search SOPs to link…"
+                        value={sopSearch}
+                        onChange={(e) => setSopSearch(e.target.value)}
+                        className="h-8 text-xs"
+                      />
+                      {sopSearchResults.data && sopSearch.length >= 2 && (
+                        <div className="max-h-[120px] overflow-y-auto space-y-1 border border-border rounded-md p-1">
+                          {(sopSearchResults.data as any[]).length === 0 ? (
+                            <p className="text-xs text-muted-foreground p-2">No SOPs found</p>
+                          ) : (
+                            (sopSearchResults.data as any[]).map((sop: any) => (
+                              <button
+                                key={sop.id}
+                                onClick={() => linkSop.mutate({ skillId: selectedSkill.id, sopId: sop.id })}
+                                className="w-full flex items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-accent/50 transition-colors"
+                              >
+                                <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                <div className="min-w-0">
+                                  <div className="text-xs font-medium truncate">{sop.title}</div>
+                                  <div className="text-[10px] text-muted-foreground">{sop.category} · {sop.sopType}</div>
+                                </div>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Linked SOP list */}
+                  {linkedSops.data && (linkedSops.data as any[]).length > 0 ? (
+                    <div className="space-y-1.5">
+                      {(linkedSops.data as any[]).map((link: any) => (
+                        <div key={link.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-medium truncate">{link.title}</div>
+                              <div className="text-[10px] text-muted-foreground">{link.category} · {link.sopType}</div>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => unlinkSop.mutate({ skillId: selectedSkill.id, sopId: link.sopId })}
+                            className="text-muted-foreground/50 hover:text-red-500 transition-colors p-0.5"
+                            title="Unlink SOP"
+                          >
+                            <Unlink className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground italic">No SOPs linked yet. Click "Link SOP" to connect relevant procedures.</p>
+                  )}
+                </div>
 
                 {/* Actions */}
                 <div className="flex items-center gap-2 pt-2 border-t border-border">

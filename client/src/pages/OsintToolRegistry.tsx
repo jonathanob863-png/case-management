@@ -1,4 +1,15 @@
 import { useState, useMemo } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +50,11 @@ import {
   TrendingUp,
   Clock,
   Flame,
+  Plus,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Send,
 } from "lucide-react";
 
 /* ── Category → icon mapping ─────────────────────────────────────────────── */
@@ -82,7 +98,7 @@ const ACCESS_COLORS: Record<string, string> = {
 };
 
 /* ── Tab type ────────────────────────────────────────────────────────────── */
-type TabKey = "all" | "popular" | "recent";
+type TabKey = "all" | "popular" | "recent" | "requests";
 
 export default function OsintToolRegistry() {
   const [search, setSearch] = useState("");
@@ -92,6 +108,13 @@ export default function OsintToolRegistry() {
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [favouritesOnly, setFavouritesOnly] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [reqName, setReqName] = useState("");
+  const [reqUrl, setReqUrl] = useState("");
+  const [reqCategory, setReqCategory] = useState("");
+  const [reqDescription, setReqDescription] = useState("");
+  const [reqReason, setReqReason] = useState("");
+  const { user } = useAuth();
 
   const categories = trpc.osintToolRegistry.categories.useQuery();
   const stats = trpc.osintToolRegistry.stats.useQuery();
@@ -100,6 +123,31 @@ export default function OsintToolRegistry() {
   const recentLaunches = trpc.osintToolRegistry.myRecentLaunches.useQuery({ limit: 15 });
   const analytics = trpc.osintToolRegistry.launchAnalytics.useQuery({ days: 30 });
   const utils = trpc.useUtils();
+
+  const toolRequests = trpc.osintToolRegistry.listRequests.useQuery(
+    { status: "all", limit: 50, offset: 0 },
+    { enabled: activeTab === "requests" }
+  );
+
+  const submitRequest = trpc.osintToolRegistry.submitRequest.useMutation({
+    onSuccess: () => {
+      toast.success("Tool request submitted for review");
+      setRequestOpen(false);
+      setReqName(""); setReqUrl(""); setReqCategory(""); setReqDescription(""); setReqReason("");
+      utils.osintToolRegistry.listRequests.invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const reviewRequest = trpc.osintToolRegistry.reviewRequest.useMutation({
+    onSuccess: (_, vars) => {
+      toast.success(`Request ${vars.status}`);
+      utils.osintToolRegistry.listRequests.invalidate();
+      utils.osintToolRegistry.list.invalidate();
+      utils.osintToolRegistry.stats.invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
 
   const toggleFav = trpc.osintToolRegistry.toggleFavourite.useMutation({
     onSuccess: (result) => {
@@ -211,6 +259,7 @@ export default function OsintToolRegistry() {
           { key: "all" as TabKey, label: "All Tools", icon: Wrench },
           { key: "popular" as TabKey, label: "Popular", icon: Flame },
           { key: "recent" as TabKey, label: "My Recent", icon: Clock },
+          { key: "requests" as TabKey, label: "Requests", icon: Send },
         ]).map((tab) => (
           <button
             key={tab.key}
@@ -408,6 +457,143 @@ export default function OsintToolRegistry() {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Requests Tab ─────────────────────────────────────────────────── */}
+      {activeTab === "requests" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <Send className="h-5 w-5 text-blue-500" />
+              Tool Requests
+            </h2>
+            <Dialog open={requestOpen} onOpenChange={setRequestOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="gap-1">
+                  <Plus className="h-4 w-4" />
+                  Request New Tool
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[480px]">
+                <DialogHeader>
+                  <DialogTitle>Request a New OSINT Tool</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="req-name">Tool Name *</Label>
+                    <Input id="req-name" value={reqName} onChange={(e) => setReqName(e.target.value)} placeholder="e.g. Maltego" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="req-url">URL</Label>
+                    <Input id="req-url" value={reqUrl} onChange={(e) => setReqUrl(e.target.value)} placeholder="https://..." />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="req-cat">Category *</Label>
+                    <Select value={reqCategory} onValueChange={setReqCategory}>
+                      <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                      <SelectContent>
+                        {(categories.data as { category: string; count: number }[] || []).map((c) => (
+                          <SelectItem key={c.category} value={c.category}>{c.category}</SelectItem>
+                        ))}
+                        <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="req-desc">Description</Label>
+                    <Textarea id="req-desc" value={reqDescription} onChange={(e) => setReqDescription(e.target.value)} placeholder="What does this tool do?" rows={2} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="req-reason">Why should we add it?</Label>
+                    <Textarea id="req-reason" value={reqReason} onChange={(e) => setReqReason(e.target.value)} placeholder="How would this help the team?" rows={2} />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button
+                    onClick={() => submitRequest.mutate({
+                      name: reqName,
+                      url: reqUrl || undefined,
+                      category: reqCategory,
+                      description: reqDescription || undefined,
+                      reason: reqReason || undefined,
+                    })}
+                    disabled={!reqName || !reqCategory || submitRequest.isPending}
+                  >
+                    {submitRequest.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
+                    Submit Request
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {toolRequests.isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : !toolRequests.data?.requests?.length ? (
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+              <Send className="h-10 w-10 mb-3 opacity-40" />
+              <p className="font-medium">No requests yet</p>
+              <p className="text-sm mt-1">Submit a tool request and it will appear here for admin review.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {(toolRequests.data.requests as any[]).map((req) => (
+                <div key={req.id} className="rounded-lg border border-border p-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold text-sm">{req.name}</h3>
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">{req.category}</Badge>
+                        <Badge className={`text-[10px] px-1.5 py-0 border-0 ${
+                          req.status === "pending" ? "bg-amber-500/15 text-amber-700 dark:text-amber-400" :
+                          req.status === "approved" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" :
+                          "bg-red-500/15 text-red-700 dark:text-red-400"
+                        }`}>
+                          {req.status === "pending" && <AlertCircle className="h-3 w-3 mr-0.5" />}
+                          {req.status === "approved" && <CheckCircle2 className="h-3 w-3 mr-0.5" />}
+                          {req.status === "rejected" && <XCircle className="h-3 w-3 mr-0.5" />}
+                          {req.status}
+                        </Badge>
+                      </div>
+                      {req.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{req.description}</p>}
+                      {req.reason && <p className="text-xs text-muted-foreground mt-1 italic">"{req.reason}"</p>}
+                      {req.url && <a href={req.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline mt-1 inline-flex items-center gap-0.5"><ExternalLink className="h-3 w-3" />{req.url}</a>}
+                      <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
+                        <span>By: {req.requestedByName || "Unknown"}</span>
+                        <span>{new Date(Number(req.createdAt)).toLocaleDateString()}</span>
+                        {req.reviewNotes && <span className="italic">Note: {req.reviewNotes}</span>}
+                      </div>
+                    </div>
+                    {user?.role === "admin" && req.status === "pending" && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 px-2 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                          onClick={() => reviewRequest.mutate({ requestId: req.id, status: "approved" })}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 mr-0.5" />
+                          Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => reviewRequest.mutate({ requestId: req.id, status: "rejected" })}
+                        >
+                          <XCircle className="h-3.5 w-3.5 mr-0.5" />
+                          Reject
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

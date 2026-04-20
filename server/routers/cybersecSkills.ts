@@ -47,6 +47,19 @@ export async function ensureCybersecSkillsTables() {
       UNIQUE KEY uq_skill_user (skillId, userId)
     )
   `);
+  // Skill-to-SOP linking table
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS cybersec_skill_sop_links (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      skillId INT NOT NULL,
+      sopId INT NOT NULL,
+      linkedBy VARCHAR(256) NOT NULL,
+      linkedByName VARCHAR(256),
+      notes TEXT,
+      createdAt BIGINT NOT NULL,
+      UNIQUE KEY uq_skill_sop (skillId, sopId)
+    )
+  `);
   logger.info("[CybersecSkills] Tables ready");
 }
 
@@ -310,17 +323,135 @@ export const cybersecSkillsRouter = router({
     return rows;
   }),
 
+  // ─── Skill-to-SOP Linking ─────────────────────────────────────────────────
+  /** Link a skill to an SOP */
+  linkSop: protectedProcedure
+    .input(z.object({ skillId: z.number(), sopId: z.number(), notes: z.string().max(1024).optional() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `INSERT INTO cybersec_skill_sop_links (skillId, sopId, linkedBy, linkedByName, notes, createdAt) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE notes = VALUES(notes), linkedByName = VALUES(linkedByName)`,
+        [input.skillId, input.sopId, ctx.user.id, ctx.user.name ?? "Unknown", input.notes ?? null, Date.now()]
+      );
+      return { success: true };
+    }),
+  /** Unlink a skill from an SOP */
+  unlinkSop: protectedProcedure
+    .input(z.object({ skillId: z.number(), sopId: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`DELETE FROM cybersec_skill_sop_links WHERE skillId = ? AND sopId = ?`, [input.skillId, input.sopId]);
+      return { success: true };
+    }),
+  /** Get SOPs linked to a skill */
+  linkedSops: protectedProcedure
+    .input(z.object({ skillId: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery(
+        `SELECT l.id, l.sopId, l.notes, l.linkedByName, l.createdAt, s.title, s.category, s.sopType FROM cybersec_skill_sop_links l JOIN sops s ON l.sopId = s.id WHERE l.skillId = ? AND s.deletedAt IS NULL ORDER BY l.createdAt DESC`,
+        [input.skillId]
+      ) as any[];
+      return rows;
+    }),
+  /** Get skills linked to an SOP */
+  skillsForSop: protectedProcedure
+    .input(z.object({ sopId: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery(
+        `SELECT l.id, l.skillId, l.notes, l.linkedByName, l.createdAt, sk.name, sk.subdomain, sk.description FROM cybersec_skill_sop_links l JOIN cybersec_skills sk ON l.skillId = sk.id WHERE l.sopId = ? ORDER BY l.createdAt DESC`,
+        [input.sopId]
+      ) as any[];
+      return rows;
+    }),
+  /** Search SOPs for linking (lightweight) */
+  searchSopsForLinking: protectedProcedure
+    .input(z.object({ search: z.string().min(1).max(256) }))
+    .query(async ({ input }) => {
+      const p = `%${input.search}%`;
+      const rows = await rawQuery(
+        `SELECT id, title, category, sopType FROM sops WHERE deletedAt IS NULL AND (title LIKE ? OR category LIKE ?) ORDER BY updatedAt DESC LIMIT 20`,
+        [p, p]
+      ) as any[];
+      return rows;
+    }),
+
+  // ─── Framework Drill-Down ──────────────────────────────────────────────────
+  /** Get all unique MITRE ATT&CK techniques with skill counts */
+  mitreIndex: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
+      `SELECT mitre_attack FROM cybersec_skills WHERE mitre_attack IS NOT NULL`
+    ) as any[];
+    const counts: Record<string, number> = {};
+    for (const row of rows) {
+      const techs = Array.isArray(row.mitre_attack) ? row.mitre_attack : [];
+      for (const t of techs) {
+        counts[t] = (counts[t] || 0) + 1;
+      }
+    }
+    return Object.entries(counts)
+      .map(([technique, count]) => ({ technique, count }))
+      .sort((a, b) => a.technique.localeCompare(b.technique));
+  }),
+  /** Get all unique NIST CSF functions with skill counts */
+  nistIndex: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
+      `SELECT nist_csf FROM cybersec_skills WHERE nist_csf IS NOT NULL`
+    ) as any[];
+    const counts: Record<string, number> = {};
+    for (const row of rows) {
+      const funcs = Array.isArray(row.nist_csf) ? row.nist_csf : [];
+      for (const f of funcs) {
+        counts[f] = (counts[f] || 0) + 1;
+      }
+    }
+    return Object.entries(counts)
+      .map(([func, count]) => ({ func, count }))
+      .sort((a, b) => a.func.localeCompare(b.func));
+  }),
+  /** Get all unique ATLAS techniques with skill counts */
+  atlasIndex: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
+      `SELECT atlas_techniques FROM cybersec_skills WHERE atlas_techniques IS NOT NULL`
+    ) as any[];
+    const counts: Record<string, number> = {};
+    for (const row of rows) {
+      const techs = Array.isArray(row.atlas_techniques) ? row.atlas_techniques : [];
+      for (const t of techs) {
+        counts[t] = (counts[t] || 0) + 1;
+      }
+    }
+    return Object.entries(counts)
+      .map(([technique, count]) => ({ technique, count }))
+      .sort((a, b) => a.technique.localeCompare(b.technique));
+  }),
+  /** Get all unique D3FEND techniques with skill counts */
+  d3fendIndex: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
+      `SELECT d3fend FROM cybersec_skills WHERE d3fend IS NOT NULL`
+    ) as any[];
+    const counts: Record<string, number> = {};
+    for (const row of rows) {
+      const techs = Array.isArray(row.d3fend) ? row.d3fend : [];
+      for (const t of techs) {
+        counts[t] = (counts[t] || 0) + 1;
+      }
+    }
+    return Object.entries(counts)
+      .map(([technique, count]) => ({ technique, count }))
+      .sort((a, b) => a.technique.localeCompare(b.technique));
+  }),
+
   /** Stats summary */
   stats: protectedProcedure.query(async () => {
     const total = await rawQuery(`SELECT COUNT(*) as cnt FROM cybersec_skills`) as any[];
     const bySubdomain = await rawQuery(`SELECT subdomain, COUNT(*) as cnt FROM cybersec_skills GROUP BY subdomain ORDER BY cnt DESC LIMIT 10`) as any[];
     const withMitre = await rawQuery(`SELECT COUNT(*) as cnt FROM cybersec_skills WHERE mitre_attack IS NOT NULL`) as any[];
     const withNist = await rawQuery(`SELECT COUNT(*) as cnt FROM cybersec_skills WHERE nist_csf IS NOT NULL`) as any[];
+    const linkedSops = await rawQuery(`SELECT COUNT(DISTINCT skillId) as cnt FROM cybersec_skill_sop_links`) as any[];
     return {
       totalSkills: total[0]?.cnt ?? 0,
       topSubdomains: bySubdomain,
       withMitreMapping: withMitre[0]?.cnt ?? 0,
       withNistMapping: withNist[0]?.cnt ?? 0,
+      linkedToSops: linkedSops[0]?.cnt ?? 0,
     };
   }),
 });
