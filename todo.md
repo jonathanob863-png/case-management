@@ -4271,3 +4271,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Fix gdprBreach JSON.parse bug — handle already-parsed JSON values for affected_regions and data_categories
 - [x] Fix broken import patterns — repair 3 files where logger import was incorrectly inserted inside existing import blocks (sdk.ts, xyopsRouter.ts, systemRouter.ts, encryption.ts, onboardingWizard.ts)
 - [x] React error boundary — ErrorBoundary and RouteErrorBoundary enhanced with structured error reporting via system.reportClientError tRPC mutation; logs to pino and notifies owner; 5 vitest tests covering auth, validation, and truncation
+
+## GitHub/X Resource Review — Recommended Integrations (April 2026)
+
+### Immediate
+- [x] snyk/agent-scan — SOP created (server/sop-docs/agent-security-scanning.md) with installation, CI integration, and remediation workflow
+- [x] Anthropic Cybersecurity Skills — 754 skills seeded into cybersec_skills table with subdomain classification, MITRE/NIST mappings; queryable via cybersecSkills router (list, search, stats, frameworks)
+
+### Short-term
+- [x] Unified OSINT Tool Registry — 47 curated tools from 4 OSINT sources seeded into osint_tool_registry table across 11 categories; router provides list, categories, stats, and slug lookup
+- [x] Agent skill architecture evaluation — SKILL.yaml standard documented in server/sop-docs/skill-architecture-pattern.md with schema, naming conventions, integration points, and migration path
+
+### Backlog
+- [ ] Quarterly AI tooling radar — set up periodic review of awesome-opensource-ai for technology decisions
+- [ ] People-Search-OSINT link validation — validate UK/EU people-search resources and merge into executive protection and due diligence workflows

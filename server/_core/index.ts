@@ -535,6 +535,10 @@ import("../startupMigrations.js").then(({ runStartupMigrations }) => runStartupM
 import("../seedSops.js").then(({ seedSops }) => seedSops()).catch((e: any) => console.error("[SOP Seed] Error:", e));
 // Seed action permissions matrix
 import("../seedActionPermissions.js").then(({ seedActionPermissions }) => seedActionPermissions()).catch((e: any) => console.error("[Action Permissions] Import error:", e?.message));
+// Cybersecurity Skills Knowledge Base (Anthropic Cybersecurity Skills — Apache 2.0)
+import("../routers/cybersecSkills.js").then(({ ensureCybersecSkillsTables, seedCybersecSkills }) => ensureCybersecSkillsTables().then(() => seedCybersecSkills())).catch((e: any) => console.error("[CybersecSkills] Init error:", e?.message));
+// OSINT Tool Registry (curated from Awesome-OSINT, OSINT-Cheat-sheet, People-Search-OSINT, Recordly)
+import("../routers/osintToolRegistry.js").then(({ ensureOsintToolRegistryTables, seedOsintToolRegistry }) => ensureOsintToolRegistryTables().then(() => seedOsintToolRegistry())).catch((e: any) => console.error("[OsintToolRegistry] Init error:", e?.message));
 
 // ─── xyOps Job Registry ─────────────────────────────────────────────────────
 import("../services/xyops.js").then(({ initJobRegistry }) => {

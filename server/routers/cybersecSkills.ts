@@ -1,0 +1,326 @@
+/**
+ * cybersecSkills.ts
+ *
+ * Cybersecurity Skills Knowledge Base — powered by Anthropic Cybersecurity Skills (Apache 2.0)
+ * 754 structured skills mapped to MITRE ATT&CK, NIST CSF 2.0, MITRE ATLAS, D3FEND, and NIST AI RMF.
+ * Provides a queryable reference for the SOP Bot, Detection Engine, and Audit Frameworks.
+ *
+ * Source: https://github.com/mukul975/Anthropic-Cybersecurity-Skills
+ */
+import { router, protectedProcedure } from "../_core/trpc";
+import { z } from "zod";
+import { rawQuery, rawExecute } from "../rawDb";
+import { logger } from "../logger";
+import { invokeLLM } from "../_core/llm";
+
+// ─── DB Init ─────────────────────────────────────────────────────────────────
+export async function ensureCybersecSkillsTables() {
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS cybersec_skills (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      skillSlug VARCHAR(256) NOT NULL UNIQUE,
+      name VARCHAR(512) NOT NULL,
+      description TEXT,
+      domain VARCHAR(128) NOT NULL DEFAULT 'cybersecurity',
+      subdomain VARCHAR(128),
+      tags JSON,
+      mitre_attack JSON,
+      nist_csf JSON,
+      atlas_techniques JSON,
+      d3fend JSON,
+      nist_ai_rmf JSON,
+      version VARCHAR(32) DEFAULT '1.0.0',
+      author VARCHAR(128),
+      license VARCHAR(64) DEFAULT 'Apache-2.0',
+      source_url VARCHAR(512),
+      createdAt BIGINT NOT NULL,
+      updatedAt BIGINT NOT NULL
+    )
+  `);
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS cybersec_skill_bookmarks (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      skillId INT NOT NULL,
+      userId VARCHAR(256) NOT NULL,
+      notes TEXT,
+      createdAt BIGINT NOT NULL,
+      UNIQUE KEY uq_skill_user (skillId, userId)
+    )
+  `);
+  logger.info("[CybersecSkills] Tables ready");
+}
+
+// ─── Seed from index.json ────────────────────────────────────────────────────
+export async function seedCybersecSkills() {
+  const existing = await rawQuery(`SELECT COUNT(*) as cnt FROM cybersec_skills`) as any[];
+  if (existing[0]?.cnt > 0) {
+    logger.info(`[CybersecSkills] Already seeded (${existing[0].cnt} skills), skipping.`);
+    return;
+  }
+
+  const REPO_BASE = "https://raw.githubusercontent.com/mukul975/Anthropic-Cybersecurity-Skills/main";
+  try {
+    const resp = await fetch(`${REPO_BASE}/index.json`);
+    if (!resp.ok) { logger.warn(`[CybersecSkills] GitHub fetch failed: HTTP ${resp.status}`); return; }
+    const data = await resp.json() as { skills: Array<{ name: string; description: string; domain: string; path: string }> };
+    const now = Date.now();
+
+    logger.info(`[CybersecSkills] Seeding ${data.skills.length} skills from GitHub...`);
+
+    // Derive subdomain from skill name prefix patterns
+    function deriveSubdomain(name: string): string {
+      const n = name.toLowerCase();
+      if (n.includes("forensic") || n.includes("disk-image") || n.includes("memory-dump") || n.includes("autopsy")) return "digital-forensics";
+      if (n.includes("malware") || n.includes("reverse-engineer") || n.includes("ghidra") || n.includes("ida-pro")) return "malware-analysis";
+      if (n.includes("incident") || n.includes("breach") || n.includes("containment")) return "incident-response";
+      if (n.includes("threat-hunt") || n.includes("hunting")) return "threat-hunting";
+      if (n.includes("pentest") || n.includes("exploit") || n.includes("penetration") || n.includes("red-team")) return "penetration-testing";
+      if (n.includes("cloud") || n.includes("aws") || n.includes("azure") || n.includes("gcp") || n.includes("kubernetes")) return "cloud-security";
+      if (n.includes("network") || n.includes("firewall") || n.includes("ids") || n.includes("packet") || n.includes("wireshark")) return "network-security";
+      if (n.includes("web") || n.includes("xss") || n.includes("sql-inject") || n.includes("owasp") || n.includes("api")) return "application-security";
+      if (n.includes("siem") || n.includes("splunk") || n.includes("elastic") || n.includes("log")) return "security-monitoring";
+      if (n.includes("crypto") || n.includes("encrypt") || n.includes("certificate") || n.includes("tls") || n.includes("ssl")) return "cryptography";
+      if (n.includes("osint") || n.includes("recon") || n.includes("enumerat") || n.includes("subdomain") || n.includes("dns")) return "reconnaissance";
+      if (n.includes("active-directory") || n.includes("kerberos") || n.includes("ldap") || n.includes("identity")) return "identity-security";
+      if (n.includes("ransomware") || n.includes("recovery") || n.includes("backup") || n.includes("disaster")) return "business-continuity";
+      if (n.includes("compliance") || n.includes("audit") || n.includes("policy") || n.includes("governance")) return "governance-compliance";
+      if (n.includes("phishing") || n.includes("social-engineer") || n.includes("awareness")) return "social-engineering";
+      if (n.includes("docker") || n.includes("container") || n.includes("devsecops") || n.includes("ci-cd")) return "devsecops";
+      if (n.includes("mobile") || n.includes("android") || n.includes("ios")) return "mobile-security";
+      if (n.includes("iot") || n.includes("scada") || n.includes("ics") || n.includes("industrial")) return "iot-ics-security";
+      if (n.includes("c2") || n.includes("command-and-control") || n.includes("cobalt") || n.includes("beacon")) return "adversary-emulation";
+      if (n.includes("apt") || n.includes("attribution") || n.includes("campaign") || n.includes("threat-intel")) return "threat-intelligence";
+      return "general-cybersecurity";
+    }
+
+    // Derive tags from skill name
+    function deriveTags(name: string): string[] {
+      return name.split("-").filter(w => w.length > 2 && !["with", "and", "for", "the", "from"].includes(w));
+    }
+
+    // Batch insert in chunks of 50
+    const CHUNK = 50;
+    for (let i = 0; i < data.skills.length; i += CHUNK) {
+      const chunk = data.skills.slice(i, i + CHUNK);
+      const values = chunk.map(s => [
+        s.name,
+        s.name.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" "),
+        s.description,
+        s.domain,
+        deriveSubdomain(s.name),
+        JSON.stringify(deriveTags(s.name)),
+        null, null, null, null, null,
+        "1.0.0",
+        "mahipal",
+        "Apache-2.0",
+        `https://github.com/mukul975/Anthropic-Cybersecurity-Skills/tree/main/${s.path}`,
+        now, now,
+      ]);
+
+      const placeholders = values.map(() =>
+        "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      ).join(", ");
+
+      await rawExecute(
+        `INSERT IGNORE INTO cybersec_skills (skillSlug, name, description, domain, subdomain, tags, mitre_attack, nist_csf, atlas_techniques, d3fend, nist_ai_rmf, version, author, license, source_url, createdAt, updatedAt) VALUES ${placeholders}`,
+        values.flat()
+      );
+    }
+
+    logger.info(`[CybersecSkills] Seeded ${data.skills.length} skills.`);
+  } catch (err) {
+    logger.error({ err }, "[CybersecSkills] Seed failed — will retry on next restart.");
+  }
+}
+
+// ─── Router ──────────────────────────────────────────────────────────────────
+export const cybersecSkillsRouter = router({
+  /** List skills with search, subdomain filter, and pagination */
+  list: protectedProcedure
+    .input(z.object({
+      search: z.string().max(256).optional(),
+      subdomain: z.string().max(128).optional(),
+      framework: z.enum(["mitre_attack", "nist_csf", "atlas", "d3fend", "nist_ai_rmf"]).optional(),
+      frameworkRef: z.string().max(64).optional(),
+      limit: z.number().min(1).max(100).default(50),
+      offset: z.number().min(0).default(0),
+    }))
+    .query(async ({ input }) => {
+      const conditions: string[] = [];
+      const params: any[] = [];
+
+      if (input.search) {
+        conditions.push("(name LIKE ? OR description LIKE ? OR tags LIKE ?)");
+        const s = `%${input.search}%`;
+        params.push(s, s, s);
+      }
+      if (input.subdomain) {
+        conditions.push("subdomain = ?");
+        params.push(input.subdomain);
+      }
+      if (input.framework && input.frameworkRef) {
+        const col = input.framework === "atlas" ? "atlas_techniques" : input.framework;
+        conditions.push(`JSON_CONTAINS(${col}, ?, '$')`);
+        params.push(JSON.stringify(input.frameworkRef));
+      }
+
+      const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+      const countRows = await rawQuery(`SELECT COUNT(*) as total FROM cybersec_skills ${where}`, params) as any[];
+      const total = countRows[0]?.total ?? 0;
+
+      const rows = await rawQuery(
+        `SELECT id, skillSlug, name, description, domain, subdomain, tags, mitre_attack, nist_csf, atlas_techniques, d3fend, nist_ai_rmf, source_url FROM cybersec_skills ${where} ORDER BY name ASC LIMIT ? OFFSET ?`,
+        [...params, input.limit, input.offset]
+      );
+
+      return { total, skills: rows as any[] };
+    }),
+
+  /** Get a single skill by ID */
+  getById: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery(`SELECT * FROM cybersec_skills WHERE id = ?`, [input.id]) as any[];
+      return rows[0] ?? null;
+    }),
+
+  /** Get all unique subdomains with counts */
+  subdomains: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
+      `SELECT subdomain, COUNT(*) as count FROM cybersec_skills GROUP BY subdomain ORDER BY count DESC`
+    ) as any[];
+    return rows;
+  }),
+
+  /** AI-powered skill recommendation based on a scenario or threat description */
+  recommend: protectedProcedure
+    .input(z.object({
+      scenario: z.string().min(10).max(2048),
+      maxResults: z.number().min(1).max(20).default(10),
+    }))
+    .mutation(async ({ input }) => {
+      // Step 1: Use LLM to extract relevant search terms
+      const extractResp = await invokeLLM({
+        messages: [
+          { role: "system", content: "Extract 5-8 cybersecurity-specific search terms from this scenario. Return JSON: { terms: string[] }" },
+          { role: "user", content: input.scenario },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "terms",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: { terms: { type: "array", items: { type: "string" } } },
+              required: ["terms"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+      const { terms } = JSON.parse(String(extractResp.choices?.[0]?.message?.content ?? '{"terms":[]}'));
+
+      // Step 2: Search skills database
+      const likeConditions = (terms as string[]).map(() => "(name LIKE ? OR description LIKE ? OR tags LIKE ?)").join(" OR ");
+      const likeParams = (terms as string[]).flatMap(t => {
+        const s = `%${t}%`;
+        return [s, s, s];
+      });
+
+      const rows = likeConditions
+        ? await rawQuery(
+            `SELECT id, skillSlug, name, description, subdomain, source_url FROM cybersec_skills WHERE ${likeConditions} LIMIT ?`,
+            [...likeParams, input.maxResults * 2]
+          ) as any[]
+        : [];
+
+      // Step 3: Use LLM to rank and explain relevance
+      if (rows.length === 0) {
+        return { recommendations: [], reasoning: "No matching skills found for this scenario." };
+      }
+
+      const skillList = rows.map((r: any, i: number) => `${i + 1}. ${r.name}: ${(r.description ?? "").substring(0, 200)}`).join("\n");
+
+      const rankResp = await invokeLLM({
+        messages: [
+          {
+            role: "system",
+            content: `You are a cybersecurity skills advisor. Given a scenario and a list of available skills, select the top ${input.maxResults} most relevant skills and explain why each is relevant. Return JSON: { reasoning: string, selectedIndices: number[] }`,
+          },
+          {
+            role: "user",
+            content: `Scenario: ${input.scenario}\n\nAvailable skills:\n${skillList}`,
+          },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "ranking",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                reasoning: { type: "string" },
+                selectedIndices: { type: "array", items: { type: "integer" } },
+              },
+              required: ["reasoning", "selectedIndices"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+
+      const ranking = JSON.parse(String(rankResp.choices?.[0]?.message?.content ?? '{"reasoning":"","selectedIndices":[]}'));
+      const selected = (ranking.selectedIndices as number[])
+        .filter((i: number) => i >= 1 && i <= rows.length)
+        .map((i: number) => rows[i - 1]);
+
+      return { recommendations: selected, reasoning: ranking.reasoning };
+    }),
+
+  /** Bookmark a skill for a user */
+  bookmark: protectedProcedure
+    .input(z.object({ skillId: z.number(), notes: z.string().max(1024).optional() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `INSERT INTO cybersec_skill_bookmarks (skillId, userId, notes, createdAt) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE notes = VALUES(notes)`,
+        [input.skillId, ctx.user.id, input.notes ?? null, Date.now()]
+      );
+      return { success: true };
+    }),
+
+  /** Remove bookmark */
+  unbookmark: protectedProcedure
+    .input(z.object({ skillId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `DELETE FROM cybersec_skill_bookmarks WHERE skillId = ? AND userId = ?`,
+        [input.skillId, ctx.user.id]
+      );
+      return { success: true };
+    }),
+
+  /** Get user's bookmarked skills */
+  myBookmarks: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQuery(
+      `SELECT b.*, s.name, s.description, s.subdomain, s.source_url FROM cybersec_skill_bookmarks b JOIN cybersec_skills s ON b.skillId = s.id WHERE b.userId = ? ORDER BY b.createdAt DESC`,
+      [ctx.user.id]
+    ) as any[];
+    return rows;
+  }),
+
+  /** Stats summary */
+  stats: protectedProcedure.query(async () => {
+    const total = await rawQuery(`SELECT COUNT(*) as cnt FROM cybersec_skills`) as any[];
+    const bySubdomain = await rawQuery(`SELECT subdomain, COUNT(*) as cnt FROM cybersec_skills GROUP BY subdomain ORDER BY cnt DESC LIMIT 10`) as any[];
+    const withMitre = await rawQuery(`SELECT COUNT(*) as cnt FROM cybersec_skills WHERE mitre_attack IS NOT NULL`) as any[];
+    const withNist = await rawQuery(`SELECT COUNT(*) as cnt FROM cybersec_skills WHERE nist_csf IS NOT NULL`) as any[];
+    return {
+      totalSkills: total[0]?.cnt ?? 0,
+      topSubdomains: bySubdomain,
+      withMitreMapping: withMitre[0]?.cnt ?? 0,
+      withNistMapping: withNist[0]?.cnt ?? 0,
+    };
+  }),
+});

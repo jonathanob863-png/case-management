@@ -91,6 +91,8 @@ import { trainingQuizRouter } from "./routers/trainingQuiz";
 import { projectsRouter } from "./routers/projects";
 import { domainManagementRouter } from "./routers/domainManagement";
 import { mcpSecurityRouter } from "./routers/mcpSecurity";
+import { cybersecSkillsRouter } from "./routers/cybersecSkills";
+import { osintToolRegistryRouter } from "./routers/osintToolRegistry";
 import { caseEvidenceRouter } from "./routers/caseEvidence";
 import { agenticInvestigationRouter } from "./routers/agenticInvestigation";
 import { dashboardPresetsRouter } from "./routers/dashboardPresets";
@@ -216,6 +218,8 @@ export const appRouter = router({
   projects: projectsRouter,
   domainManagement: domainManagementRouter,
   mcpSecurity: mcpSecurityRouter,
+  cybersecSkills: cybersecSkillsRouter,
+  osintToolRegistry: osintToolRegistryRouter,
   caseEvidence: caseEvidenceRouter,
   agenticInvestigation: agenticInvestigationRouter,
   dashboardPresets: dashboardPresetsRouter,

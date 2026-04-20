@@ -1,0 +1,227 @@
+/**
+ * osintToolRegistry.ts
+ *
+ * Unified OSINT Tool Registry — curated from:
+ *  - Awesome-OSINT-For-Everything (Astrosp)
+ *  - OSINT-Cheat-sheet (Jieyab89)
+ *  - People-Search-OSINT (The-Osint-Toolbox)
+ *  - Recordly (webadderall) — screen recording for evidence capture
+ *
+ * Provides a searchable, categorised catalogue of OSINT tools
+ * surfaced in the Search Builder and SOP Bot.
+ */
+import { z } from "zod";
+import { router, protectedProcedure } from "../_core/trpc";
+import { rawQuery, rawExecute } from "../rawDb";
+import { logger } from "../logger";
+
+// ─── DB Init ─────────────────────────────────────────────────────────────────
+export async function ensureOsintToolRegistryTables() {
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS osint_tool_registry (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      slug VARCHAR(256) NOT NULL UNIQUE,
+      name VARCHAR(512) NOT NULL,
+      description TEXT,
+      url VARCHAR(2048),
+      category VARCHAR(128) NOT NULL,
+      subcategory VARCHAR(128),
+      tags JSON,
+      accessType ENUM('free','freemium','paid','open_source','api') NOT NULL DEFAULT 'free',
+      platform ENUM('web','cli','desktop','browser_extension','api','mobile') NOT NULL DEFAULT 'web',
+      sourceRepo VARCHAR(512),
+      featured TINYINT(1) DEFAULT 0,
+      enabled TINYINT(1) DEFAULT 1,
+      createdAt BIGINT NOT NULL,
+      updatedAt BIGINT NOT NULL
+    )
+  `);
+  logger.info("[OsintToolRegistry] Tables ready");
+}
+
+// ─── Curated Tool Seed ───────────────────────────────────────────────────────
+interface ToolEntry {
+  slug: string;
+  name: string;
+  description: string;
+  url: string;
+  category: string;
+  subcategory: string;
+  tags: string[];
+  accessType: "free" | "freemium" | "paid" | "open_source" | "api";
+  platform: "web" | "cli" | "desktop" | "browser_extension" | "api" | "mobile";
+  sourceRepo: string;
+  featured: boolean;
+}
+
+const CURATED_TOOLS: ToolEntry[] = [
+  // ── People Search (from People-Search-OSINT) ──────────────────────────────
+  { slug: "pipl", name: "Pipl", description: "Deep people search engine aggregating identity data from public records, social media, and contact information.", url: "https://pipl.com", category: "People Search", subcategory: "Identity Resolution", tags: ["people","identity","email","phone"], accessType: "paid", platform: "web", sourceRepo: "The-Osint-Toolbox/People-Search-OSINT", featured: true },
+  { slug: "spokeo", name: "Spokeo", description: "People search aggregator covering social media profiles, public records, and contact details.", url: "https://www.spokeo.com", category: "People Search", subcategory: "Aggregator", tags: ["people","social","records"], accessType: "freemium", platform: "web", sourceRepo: "The-Osint-Toolbox/People-Search-OSINT", featured: false },
+  { slug: "thatsthem", name: "ThatsThem", description: "Free people search engine providing name, address, phone, email, and IP lookups.", url: "https://thatsthem.com", category: "People Search", subcategory: "Free Lookup", tags: ["people","address","phone","email","ip"], accessType: "free", platform: "web", sourceRepo: "The-Osint-Toolbox/People-Search-OSINT", featured: true },
+  { slug: "whitepages", name: "Whitepages", description: "US-focused people and business directory with reverse phone and address lookup.", url: "https://www.whitepages.com", category: "People Search", subcategory: "Directory", tags: ["people","phone","address","us"], accessType: "freemium", platform: "web", sourceRepo: "The-Osint-Toolbox/People-Search-OSINT", featured: false },
+  { slug: "fastpeoplesearch", name: "FastPeopleSearch", description: "Free US people search with name, phone, address, and email lookups.", url: "https://www.fastpeoplesearch.com", category: "People Search", subcategory: "Free Lookup", tags: ["people","free","us"], accessType: "free", platform: "web", sourceRepo: "The-Osint-Toolbox/People-Search-OSINT", featured: false },
+
+  // ── Username & Social Media (from OSINT-Cheat-sheet + Awesome-OSINT) ──────
+  { slug: "sherlock", name: "Sherlock", description: "Hunt down social media accounts by username across 400+ social networks.", url: "https://github.com/sherlock-project/sherlock", category: "Username & Social", subcategory: "Username Enumeration", tags: ["username","social","enumeration"], accessType: "open_source", platform: "cli", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+  { slug: "maigret", name: "Maigret", description: "Collect a dossier on a person by username from 2500+ sites. Fork of Sherlock with extended coverage.", url: "https://github.com/soxoj/maigret", category: "Username & Social", subcategory: "Username Enumeration", tags: ["username","dossier","social"], accessType: "open_source", platform: "cli", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+  { slug: "whatsmyname", name: "WhatsMyName", description: "Username enumeration tool checking 600+ websites for account existence.", url: "https://whatsmyname.app", category: "Username & Social", subcategory: "Username Enumeration", tags: ["username","enumeration"], accessType: "free", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: false },
+  { slug: "social-analyzer", name: "Social Analyzer", description: "API, CLI, and web app for analysing and finding a person's profile across 1000+ social media sites.", url: "https://github.com/qeeqbox/social-analyzer", category: "Username & Social", subcategory: "Profile Analysis", tags: ["social","analysis","api"], accessType: "open_source", platform: "cli", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: false },
+  { slug: "osint-framework", name: "OSINT Framework", description: "Interactive tree of OSINT tools organised by category — the canonical starting point for any investigation.", url: "https://osintframework.com", category: "Username & Social", subcategory: "Framework", tags: ["framework","directory","reference"], accessType: "free", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+
+  // ── Email & Phone (from OSINT-Cheat-sheet + Awesome-OSINT) ────────────────
+  { slug: "hunter-io", name: "Hunter.io", description: "Find and verify professional email addresses. Domain search reveals all emails associated with a company.", url: "https://hunter.io", category: "Email & Phone", subcategory: "Email Discovery", tags: ["email","domain","verification"], accessType: "freemium", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "phonebook-cz", name: "Phonebook.cz", description: "IntelX-powered search for emails, domains, and URLs associated with a target.", url: "https://phonebook.cz", category: "Email & Phone", subcategory: "Email Discovery", tags: ["email","domain","intelx"], accessType: "free", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: false },
+  { slug: "epieos", name: "Epieos", description: "Retrieve information linked to an email address — social accounts, breaches, and Google ID.", url: "https://epieos.com", category: "Email & Phone", subcategory: "Email OSINT", tags: ["email","social","breach"], accessType: "freemium", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+  { slug: "holehe", name: "Holehe", description: "Check if an email is attached to an account on 120+ sites using password recovery mechanisms.", url: "https://github.com/megadose/holehe", category: "Email & Phone", subcategory: "Email Enumeration", tags: ["email","enumeration","accounts"], accessType: "open_source", platform: "cli", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: false },
+  { slug: "callerid", name: "CallerID Test", description: "Reverse phone lookup providing carrier, location, and caller ID information.", url: "https://calleridtest.com", category: "Email & Phone", subcategory: "Phone Lookup", tags: ["phone","carrier","reverse"], accessType: "free", platform: "web", sourceRepo: "The-Osint-Toolbox/People-Search-OSINT", featured: false },
+
+  // ── Domain & Infrastructure (from OSINT-Cheat-sheet + Awesome-OSINT) ──────
+  { slug: "shodan", name: "Shodan", description: "Search engine for internet-connected devices. Find exposed servers, IoT devices, and infrastructure.", url: "https://www.shodan.io", category: "Domain & Infrastructure", subcategory: "Device Search", tags: ["infrastructure","iot","servers","ports"], accessType: "freemium", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "censys", name: "Censys", description: "Internet-wide scanning platform providing visibility into hosts, certificates, and services.", url: "https://search.censys.io", category: "Domain & Infrastructure", subcategory: "Internet Scanning", tags: ["infrastructure","certificates","scanning"], accessType: "freemium", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "securitytrails", name: "SecurityTrails", description: "Historical DNS data, WHOIS records, and subdomain discovery for domain intelligence.", url: "https://securitytrails.com", category: "Domain & Infrastructure", subcategory: "DNS Intelligence", tags: ["dns","whois","subdomain","history"], accessType: "freemium", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: false },
+  { slug: "crt-sh", name: "crt.sh", description: "Certificate Transparency log search — find all SSL certificates issued for a domain.", url: "https://crt.sh", category: "Domain & Infrastructure", subcategory: "Certificate Transparency", tags: ["ssl","certificates","domain"], accessType: "free", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+  { slug: "dnsdumpster", name: "DNSdumpster", description: "Free domain research tool mapping DNS records, subdomains, and host information.", url: "https://dnsdumpster.com", category: "Domain & Infrastructure", subcategory: "DNS Mapping", tags: ["dns","subdomain","mapping"], accessType: "free", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: false },
+  { slug: "urlscan", name: "urlscan.io", description: "Scan and analyse websites — screenshot, DOM, HTTP transactions, and threat indicators.", url: "https://urlscan.io", category: "Domain & Infrastructure", subcategory: "URL Analysis", tags: ["url","scan","phishing","analysis"], accessType: "free", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: false },
+
+  // ── Geolocation & Imagery (from Awesome-OSINT-For-Everything) ─────────────
+  { slug: "google-earth-pro", name: "Google Earth Pro", description: "Satellite imagery with historical timeline, measurement tools, and 3D terrain for geolocation analysis.", url: "https://earth.google.com", category: "Geolocation & Imagery", subcategory: "Satellite Imagery", tags: ["geolocation","satellite","imagery","maps"], accessType: "free", platform: "desktop", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "overpass-turbo", name: "Overpass Turbo", description: "Query OpenStreetMap data with custom filters — find specific features, buildings, and infrastructure.", url: "https://overpass-turbo.eu", category: "Geolocation & Imagery", subcategory: "Map Data", tags: ["openstreetmap","query","geolocation"], accessType: "free", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: false },
+  { slug: "suncalc", name: "SunCalc", description: "Calculate sun position, sunlight phases, and shadow length for a given location and time — useful for image verification.", url: "https://www.suncalc.org", category: "Geolocation & Imagery", subcategory: "Verification", tags: ["sun","shadow","verification","geolocation"], accessType: "free", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: false },
+  { slug: "flightradar24", name: "Flightradar24", description: "Real-time flight tracking with historical data. Useful for tracking aircraft movements and verifying travel claims.", url: "https://www.flightradar24.com", category: "Geolocation & Imagery", subcategory: "Transport Tracking", tags: ["flight","tracking","aviation","transport"], accessType: "freemium", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "marinetraffic", name: "MarineTraffic", description: "Global ship tracking using AIS data. Monitor vessel movements, port calls, and maritime routes.", url: "https://www.marinetraffic.com", category: "Geolocation & Imagery", subcategory: "Transport Tracking", tags: ["maritime","shipping","vessel","ais"], accessType: "freemium", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+
+  // ── Threat Intelligence (from OSINT-Cheat-sheet) ──────────────────────────
+  { slug: "virustotal", name: "VirusTotal", description: "Analyse suspicious files, URLs, domains, and IPs with 70+ antivirus engines and URL/domain blocklisting services.", url: "https://www.virustotal.com", category: "Threat Intelligence", subcategory: "Malware Analysis", tags: ["malware","ioc","hash","url","domain"], accessType: "freemium", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+  { slug: "abuseipdb", name: "AbuseIPDB", description: "IP address abuse reporting and checking database. Verify if an IP has been reported for malicious activity.", url: "https://www.abuseipdb.com", category: "Threat Intelligence", subcategory: "IP Reputation", tags: ["ip","abuse","reputation","blocklist"], accessType: "freemium", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+  { slug: "otx-alienvault", name: "AlienVault OTX", description: "Open Threat Exchange — community-driven threat intelligence platform with IOC sharing and pulse subscriptions.", url: "https://otx.alienvault.com", category: "Threat Intelligence", subcategory: "Threat Feeds", tags: ["threat","ioc","community","feed"], accessType: "free", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: false },
+  { slug: "greynoise", name: "GreyNoise", description: "Identify internet scanners and background noise. Determine if an IP is mass-scanning or targeted.", url: "https://www.greynoise.io", category: "Threat Intelligence", subcategory: "IP Context", tags: ["ip","scanner","noise","context"], accessType: "freemium", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: false },
+  { slug: "pulsedive", name: "Pulsedive", description: "Free threat intelligence platform with IOC enrichment, risk scoring, and feed aggregation.", url: "https://pulsedive.com", category: "Threat Intelligence", subcategory: "IOC Enrichment", tags: ["ioc","enrichment","risk","feed"], accessType: "freemium", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: false },
+
+  // ── Corporate & Financial (from Awesome-OSINT + People-Search) ────────────
+  { slug: "opencorporates", name: "OpenCorporates", description: "The largest open database of companies in the world — 200M+ company records across 140+ jurisdictions.", url: "https://opencorporates.com", category: "Corporate & Financial", subcategory: "Company Registry", tags: ["company","registry","ubo","corporate"], accessType: "freemium", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "companies-house", name: "Companies House", description: "UK company register — free access to company filings, directors, accounts, and significant persons.", url: "https://find-and-update.company-information.service.gov.uk", category: "Corporate & Financial", subcategory: "Company Registry", tags: ["uk","company","directors","filings"], accessType: "free", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "ofac-sdn", name: "OFAC SDN List", description: "US Treasury sanctions list — Specially Designated Nationals and Blocked Persons.", url: "https://sanctionssearch.ofac.treas.gov", category: "Corporate & Financial", subcategory: "Sanctions", tags: ["sanctions","ofac","sdn","us"], accessType: "free", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "icij-offshore", name: "ICIJ Offshore Leaks", description: "Searchable database from Panama Papers, Paradise Papers, and Pandora Papers investigations.", url: "https://offshoreleaks.icij.org", category: "Corporate & Financial", subcategory: "Leaks & Investigations", tags: ["offshore","panama","paradise","pandora","leaks"], accessType: "free", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+
+  // ── Evidence Capture (from Recordly) ──────────────────────────────────────
+  { slug: "recordly", name: "Recordly", description: "Open-source screen recording tool for capturing OSINT investigation evidence with timestamps and metadata.", url: "https://github.com/webadderall/Recordly", category: "Evidence Capture", subcategory: "Screen Recording", tags: ["recording","evidence","capture","screenshot"], accessType: "open_source", platform: "desktop", sourceRepo: "webadderall/Recordly", featured: true },
+  { slug: "hunchly", name: "Hunchly", description: "Web capture tool designed for online investigations — automatically saves and organises visited pages.", url: "https://hunch.ly", category: "Evidence Capture", subcategory: "Web Capture", tags: ["capture","evidence","investigation","browser"], accessType: "paid", platform: "browser_extension", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "wayback-machine", name: "Wayback Machine", description: "Internet Archive's web archive — access historical snapshots of websites for evidence and verification.", url: "https://web.archive.org", category: "Evidence Capture", subcategory: "Web Archive", tags: ["archive","history","wayback","evidence"], accessType: "free", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+
+  // ── Dark Web & Breach (from OSINT-Cheat-sheet) ────────────────────────────
+  { slug: "haveibeenpwned", name: "Have I Been Pwned", description: "Check if an email or phone number has been compromised in a data breach.", url: "https://haveibeenpwned.com", category: "Dark Web & Breach", subcategory: "Breach Check", tags: ["breach","email","password","leak"], accessType: "free", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+  { slug: "dehashed", name: "DeHashed", description: "Search engine for leaked/breached data — emails, usernames, IPs, names, addresses, and passwords.", url: "https://dehashed.com", category: "Dark Web & Breach", subcategory: "Breach Search", tags: ["breach","leak","search","credentials"], accessType: "paid", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: false },
+  { slug: "intelx", name: "Intelligence X", description: "Search engine and data archive for OSINT — includes darknet, leaks, and historical data.", url: "https://intelx.io", category: "Dark Web & Breach", subcategory: "Data Archive", tags: ["darknet","leaks","archive","search"], accessType: "freemium", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+
+  // ── Image & Video Analysis (from Awesome-OSINT) ───────────────────────────
+  { slug: "tineye", name: "TinEye", description: "Reverse image search engine — find where an image appears online and track its usage.", url: "https://tineye.com", category: "Image & Video", subcategory: "Reverse Image", tags: ["image","reverse","search","verification"], accessType: "freemium", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: true },
+  { slug: "fotoforensics", name: "FotoForensics", description: "Image forensics tool using Error Level Analysis (ELA) to detect image manipulation.", url: "https://fotoforensics.com", category: "Image & Video", subcategory: "Forensics", tags: ["image","forensics","ela","manipulation"], accessType: "free", platform: "web", sourceRepo: "Astrosp/Awesome-OSINT-For-Everything", featured: false },
+  { slug: "exiftool", name: "ExifTool", description: "Read, write, and edit metadata in image, audio, and video files — extract GPS, camera, and timestamp data.", url: "https://exiftool.org", category: "Image & Video", subcategory: "Metadata", tags: ["exif","metadata","gps","image"], accessType: "open_source", platform: "cli", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+
+  // ── Crypto & Blockchain (from OSINT-Cheat-sheet) ──────────────────────────
+  { slug: "blockchain-explorer", name: "Blockchain.com Explorer", description: "Bitcoin and Ethereum blockchain explorer — search transactions, addresses, and blocks.", url: "https://www.blockchain.com/explorer", category: "Crypto & Blockchain", subcategory: "Explorer", tags: ["bitcoin","ethereum","blockchain","transaction"], accessType: "free", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+  { slug: "etherscan", name: "Etherscan", description: "Ethereum blockchain explorer with smart contract verification, token tracking, and analytics.", url: "https://etherscan.io", category: "Crypto & Blockchain", subcategory: "Explorer", tags: ["ethereum","smart-contract","token","defi"], accessType: "free", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: false },
+  { slug: "chainalysis", name: "Chainalysis Reactor", description: "Enterprise blockchain analytics platform for tracing cryptocurrency transactions and identifying illicit activity.", url: "https://www.chainalysis.com", category: "Crypto & Blockchain", subcategory: "Analytics", tags: ["crypto","tracing","aml","analytics"], accessType: "paid", platform: "web", sourceRepo: "Jieyab89/OSINT-Cheat-sheet", featured: true },
+];
+
+export async function seedOsintToolRegistry() {
+  const existing = await rawQuery("SELECT COUNT(*) as cnt FROM osint_tool_registry") as any[];
+  if (existing[0]?.cnt > 0) {
+    logger.info(`[OsintToolRegistry] Already seeded (${existing[0].cnt} tools), skipping.`);
+    return;
+  }
+
+  const now = Date.now();
+  logger.info(`[OsintToolRegistry] Seeding ${CURATED_TOOLS.length} tools...`);
+
+  for (const t of CURATED_TOOLS) {
+    await rawExecute(
+      `INSERT IGNORE INTO osint_tool_registry (slug, name, description, url, category, subcategory, tags, accessType, platform, sourceRepo, featured, enabled, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      [t.slug, t.name, t.description, t.url, t.category, t.subcategory, JSON.stringify(t.tags), t.accessType, t.platform, t.sourceRepo, t.featured ? 1 : 0, now, now]
+    );
+  }
+
+  logger.info(`[OsintToolRegistry] Seeded ${CURATED_TOOLS.length} tools.`);
+}
+
+// ─── Router ──────────────────────────────────────────────────────────────────
+export const osintToolRegistryRouter = router({
+  /** List tools with search, category filter, and pagination */
+  list: protectedProcedure
+    .input(z.object({
+      search: z.string().max(256).optional(),
+      category: z.string().max(128).optional(),
+      accessType: z.enum(["free", "freemium", "paid", "open_source", "api"]).optional(),
+      platform: z.enum(["web", "cli", "desktop", "browser_extension", "api", "mobile"]).optional(),
+      featuredOnly: z.boolean().optional(),
+      limit: z.number().min(1).max(100).default(50),
+      offset: z.number().min(0).default(0),
+    }))
+    .query(async ({ input }) => {
+      const conditions: string[] = ["enabled = 1"];
+      const params: any[] = [];
+
+      if (input.search) {
+        conditions.push("(name LIKE ? OR description LIKE ? OR tags LIKE ?)");
+        const s = `%${input.search}%`;
+        params.push(s, s, s);
+      }
+      if (input.category) {
+        conditions.push("category = ?");
+        params.push(input.category);
+      }
+      if (input.accessType) {
+        conditions.push("accessType = ?");
+        params.push(input.accessType);
+      }
+      if (input.platform) {
+        conditions.push("platform = ?");
+        params.push(input.platform);
+      }
+      if (input.featuredOnly) {
+        conditions.push("featured = 1");
+      }
+
+      const where = `WHERE ${conditions.join(" AND ")}`;
+      const countRows = await rawQuery(`SELECT COUNT(*) as total FROM osint_tool_registry ${where}`, params) as any[];
+      const total = countRows[0]?.total ?? 0;
+
+      const rows = await rawQuery(
+        `SELECT * FROM osint_tool_registry ${where} ORDER BY featured DESC, name ASC LIMIT ? OFFSET ?`,
+        [...params, input.limit, input.offset]
+      );
+
+      return { total, tools: rows as any[] };
+    }),
+
+  /** Get all categories with counts */
+  categories: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
+      `SELECT category, COUNT(*) as count FROM osint_tool_registry WHERE enabled = 1 GROUP BY category ORDER BY count DESC`
+    ) as any[];
+    return rows;
+  }),
+
+  /** Get a single tool by slug */
+  getBySlug: protectedProcedure
+    .input(z.object({ slug: z.string() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery(`SELECT * FROM osint_tool_registry WHERE slug = ?`, [input.slug]) as any[];
+      return rows[0] ?? null;
+    }),
+
+  /** Stats summary */
+  stats: protectedProcedure.query(async () => {
+    const total = await rawQuery(`SELECT COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1`) as any[];
+    const byCategory = await rawQuery(`SELECT category, COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1 GROUP BY category ORDER BY cnt DESC`) as any[];
+    const byAccess = await rawQuery(`SELECT accessType, COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1 GROUP BY accessType ORDER BY cnt DESC`) as any[];
+    const featured = await rawQuery(`SELECT COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1 AND featured = 1`) as any[];
+    return {
+      totalTools: total[0]?.cnt ?? 0,
+      byCategory,
+      byAccessType: byAccess,
+      featuredCount: featured[0]?.cnt ?? 0,
+    };
+  }),
+});
