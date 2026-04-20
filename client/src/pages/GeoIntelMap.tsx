@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useMemo, useEffect } from "react";
+import { formatDistanceToNow } from "date-fns";
 import { trpc } from "@/lib/trpc";
 import { MapView } from "@/components/Map";
 import {
@@ -829,7 +830,7 @@ const STRESS_LEVEL_COLORS: Record<string, string> = {
 };
 
 function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any; open: boolean; onClose: () => void; onNavigate: (path: string) => void }) {
-  const [activeTab, setActiveTab] = useState<"risk" | "intel" | "finance">("risk");
+  const [activeTab, setActiveTab] = useState<"risk" | "intel" | "finance" | "activity">("risk");
 
   if (!country) return null;
 
@@ -879,7 +880,7 @@ function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any
 
         {/* Tab switcher */}
         <div className="flex gap-1 pt-3 pb-2 border-b border-border">
-          {(["risk", "intel", "finance"] as const).map((tab) => (
+          {(["risk", "intel", "finance", "activity"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -889,7 +890,7 @@ function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any
                   : "text-muted-foreground hover:bg-muted/30"
               }`}
             >
-              {tab === "risk" ? "🛡️ Risk Profile" : tab === "intel" ? "📊 Intel Index" : "💰 Finance"}
+              {tab === "risk" ? "🛡️ Risk" : tab === "intel" ? "📊 Intel" : tab === "finance" ? "💰 Finance" : "⚡ Activity"}
             </button>
           ))}
         </div>
@@ -962,6 +963,9 @@ function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any
 
           {/* ── Finance Tab ── */}
           {activeTab === "finance" && <FinanceDrillDown countryCode={code} />}
+
+          {/* ── Activity Tab ── */}
+          {activeTab === "activity" && <ActivityDrillDown countryCode={code} countryName={name} region={region} />}
 
           {/* Actions — always visible */}
           <div className="space-y-2 pt-2 border-t border-border">
@@ -1145,6 +1149,190 @@ function FinanceDrillDown({ countryCode }: { countryCode: string }) {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+// -- Activity Drill-Down Sub-Panel --
+const ACTIVITY_CAT_LABELS: Record<string, string> = {
+  political_stability: "Political",
+  military_activity: "Military",
+  cyber_threat: "Cyber",
+  economic_stress: "Economic",
+  climate_disaster: "Climate",
+  health_crisis: "Health",
+  civil_unrest: "Civil Unrest",
+  sanctions_exposure: "Sanctions",
+  terrorism_risk: "Terrorism",
+  infrastructure: "Infrastructure",
+  media_freedom: "Media",
+  corruption: "Corruption",
+  uncategorised: "Uncategorised",
+};
+
+function ActivityDrillDown({ countryCode, countryName, region }: { countryCode: string; countryName: string; region: string }) {
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [, navigate] = useLocation();
+
+  const { data, isLoading } = trpc.countryRisk.getCountryActivity.useQuery(
+    { countryCode, countryName, region, limit: 20 },
+    { enabled: !!countryCode && !!countryName }
+  );
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="animate-spin text-muted-foreground" size={20} />
+      </div>
+    );
+  }
+
+  if (!data || data.events.length === 0) {
+    return (
+      <div className="text-center py-6 space-y-2">
+        <Activity className="h-8 w-8 text-muted-foreground/40 mx-auto" />
+        <p className="text-xs text-muted-foreground">No OSINT activity found for {countryName}.</p>
+        <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => navigate("/razor")}>
+          <Zap className="h-3 w-3" /> Browse RAZOR Feed
+        </Button>
+      </div>
+    );
+  }
+
+  const { events, totalLocationMatches, totalRegionMatches, severityBreakdown, categoryBreakdown } = data;
+  const totalEvents = events.length;
+
+  // Sort categories by count descending, take top 5
+  const topCategories = Object.entries(categoryBreakdown)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 5);
+
+  const sevOrder = ["critical", "high", "medium", "low", "info"];
+  const sevEntries = sevOrder
+    .filter(s => severityBreakdown[s])
+    .map(s => ({ key: s, count: severityBreakdown[s] }));
+
+  return (
+    <div className="space-y-4">
+      {/* Summary bar */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">OSINT Activity</h4>
+          <p className="text-[10px] text-muted-foreground">Recent events matching this country</p>
+        </div>
+        <div className="text-right">
+          <span className="text-2xl font-bold text-foreground">{totalEvents}</span>
+          <span className="text-xs text-muted-foreground ml-1">events</span>
+        </div>
+      </div>
+
+      {/* Match source breakdown */}
+      <div className="flex gap-3 text-[10px] text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <MapPin className="h-3 w-3 text-blue-400" />
+          <strong className="text-foreground">{totalLocationMatches}</strong> location matches
+        </span>
+        {totalRegionMatches > 0 && (
+          <span className="flex items-center gap-1">
+            <Globe className="h-3 w-3 text-purple-400" />
+            <strong className="text-foreground">{totalRegionMatches}</strong> region matches
+          </span>
+        )}
+      </div>
+
+      {/* Severity breakdown */}
+      {sevEntries.length > 0 && (
+        <div>
+          <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Severity</h4>
+          <div className="flex flex-wrap gap-1.5">
+            {sevEntries.map(({ key, count }) => {
+              const cfg = SEV_CONFIG[key] ?? SEV_CONFIG.medium;
+              return (
+                <span
+                  key={key}
+                  className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium border"
+                  style={{ background: cfg.bg, borderColor: cfg.border, color: cfg.color }}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: cfg.color }} />
+                  {key.charAt(0).toUpperCase() + key.slice(1)}: {count}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Category breakdown (top 5) */}
+      {topCategories.length > 0 && (
+        <div>
+          <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Top Categories</h4>
+          <div className="space-y-1">
+            {topCategories.map(([cat, count]) => {
+              const pct = Math.round((count / totalEvents) * 100);
+              return (
+                <div key={cat} className="flex items-center gap-2">
+                  <span className="text-[10px] text-muted-foreground w-20 truncate">{ACTIVITY_CAT_LABELS[cat] ?? cat}</span>
+                  <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full rounded-full bg-blue-500/60" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-[10px] font-mono text-foreground w-6 text-right">{count}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Event timeline */}
+      <div>
+        <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Recent Events</h4>
+        <div className="space-y-1 max-h-64 overflow-y-auto pr-1">
+          {events.map((evt: any) => {
+            const sevKey = (evt.severity ?? evt.ai_severity ?? "medium").toLowerCase();
+            const cfg = SEV_CONFIG[sevKey] ?? SEV_CONFIG.medium;
+            const isExpanded = expandedId === evt.id;
+            const createdAt = evt.created_at ? formatDistanceToNow(new Date(evt.created_at), { addSuffix: true }) : "";
+
+            return (
+              <div key={evt.id} className="bg-white/[0.02] border border-border rounded p-2 cursor-pointer hover:bg-white/[0.04] transition-colors" onClick={() => setExpandedId(isExpanded ? null : evt.id)}>
+                <div className="flex items-start gap-2">
+                  <span className="mt-1 w-2 h-2 rounded-full shrink-0" style={{ background: cfg.color }} />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[11px] font-medium text-foreground truncate flex-1">{evt.title}</span>
+                      {isExpanded ? <ChevronUp className="h-3 w-3 text-muted-foreground shrink-0" /> : <ChevronDown className="h-3 w-3 text-muted-foreground shrink-0" />}
+                    </div>
+                    <div className="flex items-center gap-2 mt-0.5 text-[9px] text-muted-foreground">
+                      {evt.source && <span className="truncate max-w-[100px]">{evt.source}</span>}
+                      {(evt.location || evt.region) && (
+                        <span className="flex items-center gap-0.5">
+                          <MapPin className="h-2.5 w-2.5" />{evt.location ?? evt.region}
+                        </span>
+                      )}
+                      {createdAt && (
+                        <span className="flex items-center gap-0.5 shrink-0">
+                          <Clock className="h-2.5 w-2.5" />{createdAt}
+                        </span>
+                      )}
+                    </div>
+                    {isExpanded && evt.summary && (
+                      <p className="text-[10px] text-muted-foreground mt-1.5 leading-relaxed border-t border-border pt-1.5">
+                        {evt.summary}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* View in RAZOR */}
+      <Button variant="outline" size="sm" className="w-full justify-center gap-2 text-xs" onClick={() => navigate("/razor")}>
+        <Zap className="h-3.5 w-3.5" /> View in RAZOR Feed
+        <ExternalLink className="h-3 w-3" />
+      </Button>
     </div>
   );
 }

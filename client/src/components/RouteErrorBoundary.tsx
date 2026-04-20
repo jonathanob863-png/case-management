@@ -18,6 +18,8 @@ interface State {
  * Unlike the top-level ErrorBoundary (which catches everything and shows a full-screen error),
  * this one catches errors within a single page/route and lets the user navigate away or retry
  * without losing the entire app shell (sidebar, nav, etc.).
+ *
+ * Reports errors to the server via the tRPC reportClientError mutation.
  */
 class RouteErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
@@ -31,6 +33,29 @@ class RouteErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("[RouteErrorBoundary]", error, errorInfo);
+    this.reportToServer(error, errorInfo);
+  }
+
+  private async reportToServer(error: Error, errorInfo: React.ErrorInfo) {
+    try {
+      await fetch("/api/trpc/system.reportClientError", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          json: {
+            message: error.message?.slice(0, 2000) ?? "Unknown error",
+            stack: error.stack?.slice(0, 8000),
+            componentStack: errorInfo.componentStack?.slice(0, 8000),
+            url: typeof window !== "undefined" ? window.location.href : undefined,
+            userAgent: typeof navigator !== "undefined" ? navigator.userAgent?.slice(0, 500) : undefined,
+            timestamp: new Date().toISOString(),
+          },
+        }),
+      });
+    } catch {
+      // Best-effort — don't let reporting failure mask the original error
+    }
   }
 
   render() {
@@ -48,6 +73,7 @@ class RouteErrorBoundary extends Component<Props, State> {
 
             <p className="text-sm text-muted-foreground mb-4">
               This page encountered an error. Your other modules are unaffected.
+              The error has been automatically reported to the operations team.
             </p>
 
             <div className="p-3 w-full rounded-md bg-muted/50 border border-border overflow-auto mb-6 max-h-32">

@@ -385,4 +385,57 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
   /** US Fed Treasury — macroeconomic debt data */
   getFedTreasuryDebt: protectedProcedure
     .query(async () => getFedTreasuryDebt()),
+
+  /** Get recent OSINT activity for a country (by location match + region) */
+  getCountryActivity: protectedProcedure
+    .input(z.object({
+      countryCode: z.string().min(2).max(3),
+      countryName: z.string().min(1),
+      region: z.string().optional(),
+      limit: z.number().min(1).max(50).default(20),
+    }))
+    .query(async ({ input }) => {
+      const locationRows = await rawQuery(
+        `SELECT id, title, summary, source, severity, category, location, region, created_at, ai_category, ai_severity
+         FROM razor_osint_entries
+         WHERE (location LIKE ? OR location LIKE ?)
+           AND dismissed = 0
+         ORDER BY created_at DESC
+         LIMIT ?`,
+        [`%${input.countryName}%`, `%${input.countryCode}%`, input.limit]
+      ) as any[];
+
+      let regionRows: any[] = [];
+      if (input.region && locationRows.length < input.limit) {
+        const remaining = input.limit - locationRows.length;
+        const existingIds = locationRows.map((r: any) => r.id);
+        const placeholders = existingIds.length > 0 ? `AND id NOT IN (${existingIds.join(',')})` : '';
+        regionRows = await rawQuery(
+          `SELECT id, title, summary, source, severity, category, location, region, created_at, ai_category, ai_severity
+           FROM razor_osint_entries
+           WHERE region = ? AND dismissed = 0 ${placeholders}
+           ORDER BY created_at DESC
+           LIMIT ?`,
+          [input.region, remaining]
+        ) as any[];
+      }
+
+      const allEvents = [...locationRows, ...regionRows];
+      const severityCounts: Record<string, number> = {};
+      const categoryCounts: Record<string, number> = {};
+      for (const evt of allEvents) {
+        const sev = (evt.severity ?? evt.ai_severity ?? 'medium').toLowerCase();
+        severityCounts[sev] = (severityCounts[sev] ?? 0) + 1;
+        const cat = evt.ai_category ?? evt.category ?? 'uncategorised';
+        categoryCounts[cat] = (categoryCounts[cat] ?? 0) + 1;
+      }
+
+      return {
+        events: allEvents,
+        totalLocationMatches: locationRows.length,
+        totalRegionMatches: regionRows.length,
+        severityBreakdown: severityCounts,
+        categoryBreakdown: categoryCounts,
+      };
+    }),
 });

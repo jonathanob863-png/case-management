@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { notifyOwner } from "./notification";
-import { adminProcedure, publicProcedure, router } from "./trpc";
+import { adminProcedure, protectedProcedure, publicProcedure, router } from "./trpc";
 import { ENV } from "./env";
 import { getModuleStatus } from "../moduleGating";
 import { sendMonthlyComplianceReport } from "../complianceReport";
@@ -654,6 +654,43 @@ export const systemRouter = router({
       } catch {
         return { ok: true, steps: {} as Record<string, boolean> };
       }
+    }),
+
+  /** Report a client-side error (structured error boundary reporting) */
+  reportClientError: protectedProcedure
+    .input(z.object({
+      message: z.string().max(2000),
+      stack: z.string().max(8000).optional(),
+      componentStack: z.string().max(8000).optional(),
+      url: z.string().max(500).optional(),
+      userAgent: z.string().max(500).optional(),
+      timestamp: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const user = ctx.user;
+      logger.error({
+        module: "ClientError",
+        userId: user?.id,
+        userName: user?.name,
+        url: input.url,
+        errorMessage: input.message,
+        componentStack: input.componentStack?.slice(0, 500),
+      }, `[ClientError] ${input.message}`);
+      try {
+        await notifyOwner({
+          title: `Client Error: ${input.message.slice(0, 80)}`,
+          content: [
+            `**User:** ${user?.name ?? "Unknown"} (${user?.email ?? "N/A"})`,
+            `**URL:** ${input.url ?? "N/A"}`,
+            `**Time:** ${input.timestamp ?? new Date().toISOString()}`,
+            `**Error:** ${input.message}`,
+            input.componentStack ? `**Component Stack:**\n\`\`\`\n${input.componentStack.slice(0, 500)}\n\`\`\`` : "",
+          ].filter(Boolean).join("\n\n"),
+        });
+      } catch {
+        // Notification delivery is best-effort
+      }
+      return { reported: true };
     }),
 
   /** Mark a wizard step as reviewed for the current user */

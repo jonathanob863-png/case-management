@@ -4263,10 +4263,11 @@ Analysts and managers can register office locations and individual people (trave
 - [x] X-Frame-Options — already set via Helmet frameAncestors: ['none']
 
 ## Map, Logging & Test Coverage Enhancements (April 2026)
-- [ ] Choropleth drill-down — clicking a shaded country on Geo Intel Map opens side panel with full Country Intelligence Index + Market Composite breakdown
+- [x] Choropleth drill-down — clicking a shaded country on Geo Intel Map opens side panel with full Country Intelligence Index + Market Composite breakdown; Activity tab shows recent OSINT events for the country with severity badges, category icons, and navigation to RAZOR feed
 - [x] Console.log cleanup — replace 145+ console.log statements in server code with structured pino logger for production observability
 - [x] Regulatory router test coverage — add vitest specs for KYC/AML, sanctions, GDPR, ISO compliance routers (57 tests across 6 routers)
 - [x] Fix pino logger call signatures — convert 87 TS2769 errors from logger.level("msg", err) to logger.level({err}, "msg") across 57 files
 - [x] Fix isoAudit schema mismatches — add missing name/auditType/completedDate columns to iso_audits, riskRating/findingNotes/controlDomain/evidence to iso_findings
 - [x] Fix gdprBreach JSON.parse bug — handle already-parsed JSON values for affected_regions and data_categories
 - [x] Fix broken import patterns — repair 3 files where logger import was incorrectly inserted inside existing import blocks (sdk.ts, xyopsRouter.ts, systemRouter.ts, encryption.ts, onboardingWizard.ts)
+- [x] React error boundary — ErrorBoundary and RouteErrorBoundary enhanced with structured error reporting via system.reportClientError tRPC mutation; logs to pino and notifies owner; 5 vitest tests covering auth, validation, and truncation

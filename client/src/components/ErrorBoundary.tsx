@@ -11,6 +11,14 @@ interface State {
   error: Error | null;
 }
 
+/**
+ * Top-level error boundary.
+ * Catches unhandled React errors, displays a full-screen fallback,
+ * and reports the error to the server via the tRPC reportClientError mutation.
+ *
+ * Because class components cannot use hooks, we call the tRPC endpoint
+ * directly via fetch (the same URL the tRPC client uses).
+ */
 class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
@@ -19,6 +27,33 @@ class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("[ErrorBoundary]", error, errorInfo);
+    this.reportToServer(error, errorInfo);
+  }
+
+  private async reportToServer(error: Error, errorInfo: React.ErrorInfo) {
+    try {
+      await fetch("/api/trpc/system.reportClientError", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          json: {
+            message: error.message?.slice(0, 2000) ?? "Unknown error",
+            stack: error.stack?.slice(0, 8000),
+            componentStack: errorInfo.componentStack?.slice(0, 8000),
+            url: typeof window !== "undefined" ? window.location.href : undefined,
+            userAgent: typeof navigator !== "undefined" ? navigator.userAgent?.slice(0, 500) : undefined,
+            timestamp: new Date().toISOString(),
+          },
+        }),
+      });
+    } catch {
+      // Best-effort — don't let reporting failure mask the original error
+    }
   }
 
   render() {

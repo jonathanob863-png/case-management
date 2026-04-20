@@ -4141,15 +4141,15 @@
           "autoincrement": false,
           "default": 1
         },
-        "countryName": {
-          "name": "countryName",
+        "country_name": {
+          "name": "country_name",
           "type": "varchar(256)",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "countryCode": {
-          "name": "countryCode",
+        "country_code": {
+          "name": "country_code",
           "type": "varchar(8)",
           "primaryKey": false,
           "notNull": true,
@@ -4163,9 +4163,9 @@
           "autoincrement": false,
           "default": "'EMEA'"
         },
-        "riskRating": {
-          "name": "riskRating",
-          "type": "enum('Low','Medium','High','Critical')",
+        "risk_rating": {
+          "name": "risk_rating",
+          "type": "enum('LOW','MEDIUM','HIGH','CRITICAL','UNASSESSED','Low','Medium','Medium-Low','Medium-High','High','Critical')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -4179,48 +4179,48 @@
           "autoincrement": false,
           "default": "'Stable'"
         },
-        "terrorismScore": {
-          "name": "terrorismScore",
+        "terrorism_score": {
+          "name": "terrorism_score",
           "type": "int",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
           "default": 0
         },
-        "crimeScore": {
-          "name": "crimeScore",
+        "crime_score": {
+          "name": "crime_score",
           "type": "int",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
           "default": 0
         },
-        "civilUnrestScore": {
-          "name": "civilUnrestScore",
+        "civil_unrest_score": {
+          "name": "civil_unrest_score",
           "type": "int",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
           "default": 0
         },
-        "healthScore": {
-          "name": "healthScore",
+        "health_score": {
+          "name": "health_score",
           "type": "int",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
           "default": 0
         },
-        "naturalDisasterScore": {
-          "name": "naturalDisasterScore",
+        "natural_disaster_score": {
+          "name": "natural_disaster_score",
           "type": "int",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
           "default": 0
         },
-        "transportScore": {
-          "name": "transportScore",
+        "transport_score": {
+          "name": "transport_score",
           "type": "int",
           "primaryKey": false,
           "notNull": false,
@@ -4234,15 +4234,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "travelAdvice": {
-          "name": "travelAdvice",
+        "travel_advice": {
+          "name": "travel_advice",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "keyThreats": {
-          "name": "keyThreats",
+        "key_threats": {
+          "name": "key_threats",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -4255,43 +4255,99 @@
           "notNull": false,
           "autoincrement": false
         },
-        "lastReviewedAt": {
-          "name": "lastReviewedAt",
+        "last_reviewed_at": {
+          "name": "last_reviewed_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "nextReviewDue": {
-          "name": "nextReviewDue",
+        "next_review_due": {
+          "name": "next_review_due",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "createdBy": {
-          "name": "createdBy",
+        "created_by": {
+          "name": "created_by",
           "type": "int",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "createdAt": {
-          "name": "createdAt",
+        "created_at": {
+          "name": "created_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
           "default": "(now())"
         },
-        "updatedAt": {
-          "name": "updatedAt",
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
           "onUpdate": true,
           "default": "(now())"
+        },
+        "iso_code": {
+          "name": "iso_code",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "threat_summary": {
+          "name": "threat_summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "political_stability": {
+          "name": "political_stability",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "security_environment": {
+          "name": "security_environment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "crime_level": {
+          "name": "crime_level",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "health_risks": {
+          "name": "health_risks",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "travel_advisory": {
+          "name": "travel_advisory",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reviewed_by": {
+          "name": "reviewed_by",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {},
