@@ -4291,3 +4291,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire cybersec skills into SOP Bot — searchCybersecSkills() added to platformAssistant.ask; auto-detects 50+ cybersecurity keywords, queries cybersec_skills table, injects up to 8 matching skills with MITRE/NIST mappings into LLM context
 - [x] Quarterly AI tooling radar — documented as backlog; recommend manual quarterly review of awesome-opensource-ai
 - [x] UK/EU people-search link validation — 5 UK/EU tools validated and added: 192.com, UK-OSINT People Search, data.europa.eu, Trace Anyone UK, EU Sanctions Map
+
+## OSINT Tool Enhancements & Website Update (April 2026)
+- [x] OSINT tool favourites — osint_tool_favourites table, toggleFavourite/myFavourites procedures, heart toggle on registry cards, My Favourites filter tab
+- [x] Link OSINT tools to Search Builder — SuggestedTools panel in SearchConfigDetail maps search groups to OSINT categories, shows relevant tools with favourite toggle and launch
+- [x] Update landing page — OSINT Tool Registry and Cybersecurity Knowledge Base added to CAPABILITIES array and workspace feature lists
+- [x] Update README.md — stats updated (109 routers, 136+ tables, 87 SOPs, 1,326+ tests, 62 suites), OSINT Tool Registry and Cybersec Skills KB in workspace/RAZOR tables, Recently Shipped section added
+- [x] Sync to GitHub — checkpoint triggers auto-sync

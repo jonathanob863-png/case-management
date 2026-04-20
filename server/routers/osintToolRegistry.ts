@@ -18,6 +18,15 @@ import { logger } from "../logger";
 // ─── DB Init ─────────────────────────────────────────────────────────────────
 export async function ensureOsintToolRegistryTables() {
   await rawExecute(`
+    CREATE TABLE IF NOT EXISTS osint_tool_favourites (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      userId VARCHAR(256) NOT NULL,
+      toolId INT NOT NULL,
+      createdAt BIGINT NOT NULL,
+      UNIQUE KEY uq_user_tool (userId, toolId)
+    )
+  `);
+  await rawExecute(`
     CREATE TABLE IF NOT EXISTS osint_tool_registry (
       id INT AUTO_INCREMENT PRIMARY KEY,
       slug VARCHAR(256) NOT NULL UNIQUE,
@@ -215,6 +224,82 @@ export const osintToolRegistryRouter = router({
     .query(async ({ input }) => {
       const rows = await rawQuery(`SELECT * FROM osint_tool_registry WHERE slug = ?`, [input.slug]) as any[];
       return rows[0] ?? null;
+    }),
+
+  /** Toggle favourite for a tool */
+  toggleFavourite: protectedProcedure
+    .input(z.object({ toolId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.user.openId;
+      const existing = await rawQuery(
+        `SELECT id FROM osint_tool_favourites WHERE userId = ? AND toolId = ?`,
+        [userId, input.toolId]
+      ) as any[];
+      if (existing.length > 0) {
+        await rawExecute(`DELETE FROM osint_tool_favourites WHERE userId = ? AND toolId = ?`, [userId, input.toolId]);
+        return { favourited: false };
+      } else {
+        await rawExecute(
+          `INSERT INTO osint_tool_favourites (userId, toolId, createdAt) VALUES (?, ?, ?)`,
+          [userId, input.toolId, Date.now()]
+        );
+        return { favourited: true };
+      }
+    }),
+
+  /** Get user's favourite tool IDs */
+  myFavourites: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await rawQuery(
+      `SELECT toolId FROM osint_tool_favourites WHERE userId = ?`,
+      [ctx.user.openId]
+    ) as any[];
+    return rows.map((r: any) => r.toolId as number);
+  }),
+
+  /** List tools by category (for Search Builder suggestions) */
+  suggestForCategory: protectedProcedure
+    .input(z.object({ searchCategory: z.string().max(256) }))
+    .query(async ({ input }) => {
+      // Map search categories to tool categories
+      const CATEGORY_MAP: Record<string, string[]> = {
+        "person": ["People Search", "Username & Social"],
+        "people": ["People Search", "Username & Social"],
+        "social": ["Username & Social", "Social Media"],
+        "username": ["Username & Social"],
+        "domain": ["Domain & Infrastructure"],
+        "infrastructure": ["Domain & Infrastructure"],
+        "ip": ["Domain & Infrastructure"],
+        "email": ["Email & Phone", "People Search"],
+        "phone": ["Email & Phone", "People Search"],
+        "company": ["Corporate & Financial"],
+        "corporate": ["Corporate & Financial"],
+        "financial": ["Corporate & Financial"],
+        "crypto": ["Crypto & Blockchain"],
+        "blockchain": ["Crypto & Blockchain"],
+        "threat": ["Threat Intelligence", "Dark Web & Breach"],
+        "breach": ["Dark Web & Breach"],
+        "darkweb": ["Dark Web & Breach"],
+        "image": ["Image & Video"],
+        "video": ["Image & Video"],
+        "geolocation": ["Geolocation & Maps"],
+        "map": ["Geolocation & Maps"],
+        "data": ["Data Aggregator"],
+      };
+      const key = input.searchCategory.toLowerCase();
+      const matchedCategories = CATEGORY_MAP[key] ?? [];
+      if (matchedCategories.length === 0) {
+        // Fallback: return featured tools
+        const rows = await rawQuery(
+          `SELECT id, slug, name, description, url, category, accessType, platform, featured FROM osint_tool_registry WHERE enabled = 1 AND featured = 1 ORDER BY name ASC LIMIT 6`
+        );
+        return rows as any[];
+      }
+      const placeholders = matchedCategories.map(() => "?").join(",");
+      const rows = await rawQuery(
+        `SELECT id, slug, name, description, url, category, accessType, platform, featured FROM osint_tool_registry WHERE enabled = 1 AND category IN (${placeholders}) ORDER BY featured DESC, name ASC LIMIT 10`,
+        matchedCategories
+      );
+      return rows as any[];
     }),
 
   /** Stats summary */

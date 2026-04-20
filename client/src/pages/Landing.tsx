@@ -7,7 +7,8 @@ import {
   Radar, TrendingUp, Brain, FileSearch, Target,
   Bell, Bot, Crosshair, Building2, Users, Fingerprint,
   BookOpen, Settings, CheckCircle2, Eye, Briefcase, Search,
-  Clock, Database, MessageSquare, Layers, Workflow, ScanSearch
+  Clock, Database, MessageSquare, Layers, Workflow, ScanSearch,
+  Wrench, ShieldCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -56,7 +57,7 @@ const WORKSPACES = [
     description: "Purpose-built environments for HR misconduct, supply chain risk, background checks, and complex case files. Entity graph mapping, country risk registers, AI-guided investigation playbooks, and OSINT auto-enrichment across every workflow.",
     color: "#f59e0b",
     screenshot: SCREENSHOTS.investigations,
-    features: ["AI Investigation Playbooks", "Entity Graph Mapping", "Background Checks", "OSINT Auto-Enrichment", "Country Risk Registers", "Subject Monitoring"],
+    features: ["AI Investigation Playbooks", "Entity Graph Mapping", "Background Checks", "OSINT Auto-Enrichment", "Country Risk Registers", "OSINT Tool Registry"],
     workflow: ["Select investigation methodology", "AI guides each step", "Auto-enrich with OSINT APIs", "Generate structured report"],
   },
   {
@@ -83,7 +84,7 @@ const WORKSPACES = [
     description: "Seven audit frameworks in one workspace — GDPR, ISO 27001, NIST CSF 2.0, SOC 2, SOX, ITIL 4, and AI governance. DPIA workflows with multi-stage approval, automated retention scheduling, AI Red Teaming, and an AI Discipline framework that enforces reasoning discipline across every model call. Every action is logged, every decision is auditable.",
     color: "#06b6d4",
     screenshot: SCREENSHOTS.compliance,
-    features: ["7 Audit Frameworks", "DPIA Approval Workflow", "AI Red Teaming", "AI Discipline Framework", "MCA/RCSA Attestation", "Automated Retention"],
+    features: ["7 Audit Frameworks", "DPIA Approval Workflow", "AI Red Teaming", "AI Discipline Framework", "Cybersec Skills KB", "Automated Retention"],
     workflow: ["Assess posture across 7 frameworks", "Run DPIA with multi-stage approval", "Red Team & discipline-audit AI models", "Track findings to closure"],
   },
   {
@@ -133,6 +134,8 @@ const CAPABILITIES = [
   { icon: BookOpen,     title: "Automated Training Plans",  desc: "Role-based training auto-assigned on onboarding. 13-week curriculum, learning tracks, quizzes, downloadable certificates, and a team leaderboard — all SOP-backed." },
   { icon: Lock,         title: "7 Compliance Frameworks",   desc: "GDPR, ISO 27001, NIST CSF 2.0, SOC 2, SOX, ITIL 4, and AI governance — with DPIA approval workflows, automated retention, and MCA/RCSA attestation." },
   { icon: Globe,        title: "Global Operations",         desc: "Multi-region support with localised public holidays, country risk intelligence, geospatial alert zones, and geo-aware scheduling across EMEA, APAC, AMER, and LATAM." },
+  { icon: Wrench,       title: "OSINT Tool Registry",        desc: "52 curated tools across 11 categories — People Search, Domain & Infrastructure, Threat Intelligence, and more. Analyst favourites, category-based suggestions in Search Builder, and one-click launch." },
+  { icon: ShieldCheck,  title: "Cybersecurity Knowledge Base", desc: "754 structured cybersecurity skills mapped to MITRE ATT&CK and NIST CSF 2.0. Queryable through the AI assistant for real-time security guidance during investigations." },
 ];
 
 /* ─── Stats — outcome-focused, not number-heavy ───────────────────────────── */

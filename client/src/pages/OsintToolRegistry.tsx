@@ -35,6 +35,7 @@ import {
   Eye,
   Layers,
   X,
+  Heart,
 } from "lucide-react";
 
 /* ── Category → icon mapping ─────────────────────────────────────────────── */
@@ -46,10 +47,14 @@ const CATEGORY_ICONS: Record<string, any> = {
   "Threat Intelligence": Shield,
   "Geolocation & Mapping": MapPin,
   "Dark Web & Leak": Fingerprint,
+  "Dark Web & Breach": Fingerprint,
   "Crypto & Blockchain": Bitcoin,
   "Data Aggregator": Database,
   "OSINT Framework": Layers,
   "Media & Image": Search,
+  "Image & Video": Search,
+  "Corporate & Financial": BarChart2,
+  "Geolocation & Maps": MapPin,
 };
 
 /* ── Platform → icon mapping ─────────────────────────────────────────────── */
@@ -77,9 +82,19 @@ export default function OsintToolRegistry() {
   const [accessType, setAccessType] = useState<string>("all");
   const [platform, setPlatform] = useState<string>("all");
   const [featuredOnly, setFeaturedOnly] = useState(false);
+  const [favouritesOnly, setFavouritesOnly] = useState(false);
 
   const categories = trpc.osintToolRegistry.categories.useQuery();
   const stats = trpc.osintToolRegistry.stats.useQuery();
+  const favourites = trpc.osintToolRegistry.myFavourites.useQuery();
+  const utils = trpc.useUtils();
+
+  const toggleFav = trpc.osintToolRegistry.toggleFavourite.useMutation({
+    onSuccess: (result, variables) => {
+      utils.osintToolRegistry.myFavourites.invalidate();
+      toast.success(result.favourited ? "Added to favourites" : "Removed from favourites");
+    },
+  });
 
   const tools = trpc.osintToolRegistry.list.useQuery({
     search: search || undefined,
@@ -91,20 +106,30 @@ export default function OsintToolRegistry() {
     offset: 0,
   });
 
+  // Filter by favourites client-side
+  const displayTools = useMemo(() => {
+    if (!tools.data?.tools) return [];
+    if (!favouritesOnly) return tools.data.tools;
+    const favSet = new Set(favourites.data ?? []);
+    return tools.data.tools.filter((t: any) => favSet.has(t.id));
+  }, [tools.data, favouritesOnly, favourites.data]);
+
   const activeFilterCount = useMemo(() => {
     let c = 0;
     if (category !== "all") c++;
     if (accessType !== "all") c++;
     if (platform !== "all") c++;
     if (featuredOnly) c++;
+    if (favouritesOnly) c++;
     return c;
-  }, [category, accessType, platform, featuredOnly]);
+  }, [category, accessType, platform, featuredOnly, favouritesOnly]);
 
   const clearFilters = () => {
     setCategory("all");
     setAccessType("all");
     setPlatform("all");
     setFeaturedOnly(false);
+    setFavouritesOnly(false);
     setSearch("");
   };
 
@@ -112,6 +137,8 @@ export default function OsintToolRegistry() {
     window.open(url, "_blank", "noopener,noreferrer");
     toast.success(`Launched ${name}`);
   };
+
+  const isFavourited = (toolId: number) => (favourites.data ?? []).includes(toolId);
 
   return (
     <div className="space-y-6">
@@ -128,9 +155,15 @@ export default function OsintToolRegistry() {
             Sourced from Awesome-OSINT, OSINT-Cheat-sheet, People-Search-OSINT &amp; Recordly.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Star className="h-4 w-4 text-amber-500" />
-          <span>{stats.data?.featuredCount ?? 0} featured</span>
+        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <Heart className="h-4 w-4 text-rose-500" />
+            <span>{favourites.data?.length ?? 0} saved</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <Star className="h-4 w-4 text-amber-500" />
+            <span>{stats.data?.featuredCount ?? 0} featured</span>
+          </div>
         </div>
       </div>
 
@@ -225,6 +258,16 @@ export default function OsintToolRegistry() {
           Featured
         </Button>
 
+        <Button
+          variant={favouritesOnly ? "default" : "outline"}
+          size="sm"
+          onClick={() => setFavouritesOnly(!favouritesOnly)}
+          className="gap-1"
+        >
+          <Heart className={`h-3.5 w-3.5 ${favouritesOnly ? "fill-current" : ""}`} />
+          My Favourites
+        </Button>
+
         {activeFilterCount > 0 && (
           <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1 text-muted-foreground">
             <X className="h-3.5 w-3.5" />
@@ -238,18 +281,25 @@ export default function OsintToolRegistry() {
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
-      ) : !tools.data?.tools?.length ? (
+      ) : !displayTools.length ? (
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
           <Wrench className="h-10 w-10 mb-3 opacity-40" />
-          <p className="font-medium">No tools match your filters</p>
-          <p className="text-sm mt-1">Try broadening your search or clearing filters.</p>
+          <p className="font-medium">
+            {favouritesOnly ? "No favourites yet" : "No tools match your filters"}
+          </p>
+          <p className="text-sm mt-1">
+            {favouritesOnly
+              ? "Click the heart icon on any tool to add it to your favourites."
+              : "Try broadening your search or clearing filters."}
+          </p>
         </div>
       ) : (
         <>
           <div className="flex items-center justify-between text-sm text-muted-foreground">
             <span>
               <Filter className="inline h-3.5 w-3.5 mr-1" />
-              {tools.data.total} tool{tools.data.total !== 1 ? "s" : ""} found
+              {displayTools.length} tool{displayTools.length !== 1 ? "s" : ""} found
+              {favouritesOnly && ` (favourites)`}
             </span>
             <span>
               <BarChart2 className="inline h-3.5 w-3.5 mr-1" />
@@ -260,9 +310,10 @@ export default function OsintToolRegistry() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {(tools.data.tools as any[]).map((tool) => {
+            {displayTools.map((tool: any) => {
               const CatIcon = CATEGORY_ICONS[tool.category] || Wrench;
               const PlatIcon = PLATFORM_ICONS[tool.platform] || Globe;
+              const fav = isFavourited(tool.id);
               const tags: string[] = (() => {
                 try {
                   return typeof tool.tags === "string" ? JSON.parse(tool.tags) : tool.tags || [];
@@ -278,9 +329,23 @@ export default function OsintToolRegistry() {
                     tool.featured ? "border-amber-300/50 bg-amber-50/30 dark:bg-amber-950/10" : "border-border"
                   }`}
                 >
-                  {tool.featured && (
-                    <Star className="absolute top-3 right-3 h-4 w-4 text-amber-500 fill-amber-500" />
-                  )}
+                  {/* Favourite + Featured badges */}
+                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                    <button
+                      onClick={() => toggleFav.mutate({ toolId: tool.id })}
+                      className={`p-0.5 rounded transition-colors ${
+                        fav
+                          ? "text-rose-500 hover:text-rose-600"
+                          : "text-muted-foreground/40 hover:text-rose-400 opacity-0 group-hover:opacity-100"
+                      }`}
+                      title={fav ? "Remove from favourites" : "Add to favourites"}
+                    >
+                      <Heart className={`h-4 w-4 ${fav ? "fill-current" : ""}`} />
+                    </button>
+                    {tool.featured && (
+                      <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                    )}
+                  </div>
 
                   <div className="flex items-start gap-3 mb-3">
                     <div className="rounded-md bg-muted/60 p-2 shrink-0">

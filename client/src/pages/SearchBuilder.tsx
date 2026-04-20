@@ -12,7 +12,8 @@ import { toast } from "sonner";
 import {
   Search, ExternalLink, CheckCircle2, Circle, Globe, Shield,
   Database, Users, FileText, Loader2, Play, RotateCcw,
-  ChevronDown, ChevronUp, Filter, BarChart2, Eye, Clock
+  ChevronDown, ChevronUp, Filter, BarChart2, Eye, Clock,
+  Wrench, Lightbulb, Heart,
 } from "lucide-react";
 
 const CATEGORY_ICONS: Record<string, any> = {
@@ -325,7 +326,83 @@ function SearchConfigDetail({ config, onClose, onLaunchSearch, onMarkComplete, o
             </div>
           ))}
         </div>
+
+          {/* ── Suggested OSINT Tools ──────────────────────────────────────── */}
+          <SuggestedTools searchGroups={grouped.map(([cat]) => cat)} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+// ─── Suggested Tools Panel ───────────────────────────────────────────────────
+function SuggestedTools({ searchGroups }: { searchGroups: string[] }) {
+  // Derive search categories from the grouped names
+  const searchCategory = useMemo(() => {
+    if (searchGroups.includes("Social Media")) return "social";
+    if (searchGroups.includes("Database & Screening")) return "company";
+    if (searchGroups.includes("Sanctions & PEP")) return "threat";
+    if (searchGroups.includes("Web Search")) return "domain";
+    return "person"; // default
+  }, [searchGroups]);
+
+  const suggestions = trpc.osintToolRegistry.suggestForCategory.useQuery(
+    { searchCategory },
+    { staleTime: 60_000 }
+  );
+  const favourites = trpc.osintToolRegistry.myFavourites.useQuery();
+  const utils = trpc.useUtils();
+  const toggleFav = trpc.osintToolRegistry.toggleFavourite.useMutation({
+    onSuccess: () => utils.osintToolRegistry.myFavourites.invalidate(),
+  });
+
+  const isFav = (id: number) => (favourites.data ?? []).includes(id);
+
+  if (suggestions.isLoading) return null;
+  if (!suggestions.data?.length) return null;
+
+  return (
+    <div className="border-t border-border/50 pt-4 mt-2">
+      <h3 className="text-sm font-semibold text-muted-foreground mb-3 flex items-center gap-2">
+        <Lightbulb className="h-4 w-4 text-amber-400" />
+        Suggested OSINT Tools
+        <Badge variant="outline" className="text-[10px]">{suggestions.data.length} tools</Badge>
+      </h3>
+      <div className="grid grid-cols-2 gap-2">
+        {(suggestions.data as any[]).map((tool) => (
+          <div
+            key={tool.slug}
+            className="flex items-center gap-2.5 p-2 rounded-lg border border-border/50 hover:border-primary/30 transition-colors group"
+          >
+            <Wrench className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-medium truncate">{tool.name}</div>
+              <div className="text-[10px] text-muted-foreground truncate">{tool.category}</div>
+            </div>
+            <button
+              onClick={() => toggleFav.mutate({ toolId: tool.id })}
+              className={`p-0.5 rounded shrink-0 transition-colors ${
+                isFav(tool.id)
+                  ? "text-rose-500"
+                  : "text-muted-foreground/30 hover:text-rose-400 opacity-0 group-hover:opacity-100"
+              }`}
+              title={isFav(tool.id) ? "Remove from favourites" : "Save to favourites"}
+            >
+              <Heart className={`h-3 w-3 ${isFav(tool.id) ? "fill-current" : ""}`} />
+            </button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 px-1.5 gap-0.5 text-[10px] shrink-0 opacity-70 group-hover:opacity-100"
+              onClick={() => {
+                window.open(tool.url, "_blank", "noopener,noreferrer");
+              }}
+            >
+              <ExternalLink className="h-2.5 w-2.5" />
+              Open
+            </Button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

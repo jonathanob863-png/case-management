@@ -2,7 +2,7 @@
 
 TriveraCore is a full-stack operations platform built for intelligence, investigations, executive protection, financial crime, and compliance teams. It consolidates over 160 operational modules into a single authenticated web application with 9 dedicated workspaces and 116 sidebar navigation items, covering the complete lifecycle from case intake through regulatory audit to executive reporting.
 
-The platform ships with 200+ routes, 107 tRPC routers, 140+ database tables, 85 standard operating procedures, 90+ reusable UI components, 177 page-level views, 1,264+ automated tests across 60 test suites, 14 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
+The platform ships with 200+ routes, 109 tRPC routers, 140+ database tables, 87 standard operating procedures, 90+ reusable UI components, 177 page-level views, 1,326+ automated tests across 62 test suites, 14 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
 
 **Codebase:** ~226,000 lines of TypeScript across 564 source files (90K+ server, 130K+ client, 6K schema).
 
@@ -49,14 +49,14 @@ The platform ships with 200+ routes, 107 tRPC routers, 140+ database tables, 85 
 |---|---|
 | **Frontend** | React 19, TypeScript 5.9, Tailwind CSS 4, shadcn/ui, Wouter, Chart.js, D3.js, Three.js (3D globe), Globe.gl, i18next (7 languages) |
 | **Backend** | Express 4, tRPC 11, Superjson, Node.js 22 |
-| **Database** | MySQL 8+ / TiDB (Drizzle ORM, 132 tables) |
+| **Database** | MySQL 8+ / TiDB (Drizzle ORM, 136+ tables) |
 | **Auth** | bcryptjs + JWT cookies (local) or OAuth 2.0 / SSO |
 | **AI** | OpenAI-compatible LLM via `invokeLLM` helper (pluggable: OpenAI, Anthropic, Azure, Ollama, custom) |
 | **Storage** | S3-compatible (AWS S3, Cloudflare R2, MinIO) |
 | **Maps** | Google Maps JavaScript API (geocoding, directions, drawing, Places, choropleth) |
 | **Payments** | Stripe Checkout with webhook handling |
 | **Email** | SMTP with HTML templates + 4-trigger drip sequence engine |
-| **Testing** | Vitest (1,264+ tests across 60 suites) |
+| **Testing** | Vitest (1,326+ tests across 62 suites) |
 | **Build** | Vite 6 (frontend) + esbuild (server) |
 | **Typography** | Playfair Display (headings), Inter (body), JetBrains Mono (code) via Google Fonts |
 
@@ -70,13 +70,13 @@ The platform is organised into 9 workspace groups plus a Home dashboard:
 |---|---|---|
 | **Home** | Unified KPI dashboard | Hub, Exec Summary, My Dashboard, Custom Dashboard |
 | **Case Management** | Case lifecycle and daily operations | Cases (Kanban), Analyst Queue, Case Stream, Review Workflow, Service Requests, Requester Portal, Report Templates, SOP Bot, Training |
-| **RAZOR Intelligence** | OSINT, monitoring, and threat analysis | RAZOR Dashboard (9 monitors), Geo Intel Map, Globe Intel (3D), Intel Hub, Monitoring Searches, Escalations, Watchlist, Shift Brief, Search Builder, RAZOR AI (Sentinel), Feed Sources, Regional Feed Dashboard |
+| **RAZOR Intelligence** | OSINT, monitoring, and threat analysis | RAZOR Dashboard (9 monitors), Geo Intel Map, Globe Intel (3D), Intel Hub, Monitoring Searches, Escalations, Watchlist, Shift Brief, Search Builder, OSINT Tool Registry (52 tools), RAZOR AI (Sentinel), Feed Sources, Regional Feed Dashboard |
 | **Executive Protection** | Executive risk and digital footprint | Online Risk Profile, Subject Monitoring, PII Removal (21 data brokers), Exec Intel Dashboard, Digital Footprint Scanner (51 platforms), Location Monitor |
 | **Financial Intelligence** | Financial crime and sanctions | Financial Investigations, KYC/AML Hub, Sanctions Screening, Corporate Registry, Crypto Reports, Financial Crime Reports, SAR Generator |
 | **Investigations** | HR, supply chain, and background investigations | HR Investigations (10 complaint types), Background Investigations (5 case types), Supply Chain Risk, Entity Graph, Entity Register, Country Risk Profiling |
 | **Compliance & Governance** | Multi-framework regulatory compliance | Compliance Hub, ISO 27001/27009 Audit, DORA Audit, NIST CSF 2.0 Audit, SOC 2 Audit, SOX Audit, ITIL 4 Audit, COBIT Audit, GDPR Compliance, GDPR Breach Register, MCA/RCSA Attestation, AI Governance, Document Vault, Findings Register, Detection Engine |
 | **Operations & Team** | Team management, reporting, and projects | T&D Dashboard, Team Dashboard, Project Dashboard, Team Workload, Hours Capacity, Schedule, Scorecard, Cost Scorecard, Automated Reports, Weekly/Monthly Reports, Analyst Schedules, Coverage Report |
-| **Knowledge Base** | SOPs, training, and documentation | SOP Bot (85 SOPs), Platform Docs, Help Centre (22 FAQs), Training Portal, Training Quizzes, Videos, Knowledge Base |
+| **Knowledge Base** | SOPs, training, and documentation | SOP Bot (87 SOPs), Platform Docs, Help Centre (22 FAQs), Training Portal, Training Quizzes, Videos, Knowledge Base, Cybersecurity Skills KB (754 skills) |
 | **Administration** | System administration | Admin Console, System Health, Security Log, Identity Governance, SaaS Clients, AI Analysts, Template Manager, Notification Rules, Integrations, API Keys, Deployment Settings, Team Analytics |
 
 ---
@@ -114,7 +114,8 @@ RAZOR is the platform's OSINT feed aggregation and threat monitoring engine. It 
 | **Intel Hub** | `/intel-hub` | Intelligence collection and analysis workspace |
 | **Monitoring Searches** | `/monitoring-searches` | Configurable search queries with scheduling and result management |
 | **Regional Feed Dashboard** | `/regional-feed-dashboard` | Choropleth world map with country-level feed analysis and drill-down |
-| **Search Builder** | `/search-builder` | Advanced OSINT search query builder with boolean logic |
+| **Search Builder** | `/search-builder` | Advanced OSINT search query builder with boolean logic and category-based OSINT tool suggestions |
+| **OSINT Tool Registry** | `/osint-tool-registry` | 52 curated tools across 11 categories with analyst favourites, search, filtering, and one-click launch |
 | **RAZOR AI (Sentinel)** | `/razor` (AI tab) | AI-powered threat analysis and shift brief generation |
 
 ---
@@ -543,7 +544,7 @@ Create a `.env` file in the project root. See `server/_core/env.ts` for the full
 pnpm test
 ```
 
-Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **1,264+ tests across 60 test files**. Key test files include:
+Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **1,326+ tests across 62 test files**. Key test files include:
 
 | Test File | Coverage |
 |---|---|
@@ -693,6 +694,16 @@ Configure alerting with environment variables:
 - **Mobile App** — React Native companion app for field analysts
 - **SSO Providers** — SAML 2.0 and OpenID Connect for enterprise SSO
 - **Shift Brief → Google Slides** — Push AI-generated brief to formatted Google Slides deck
+
+### Recently Shipped
+
+- **OSINT Tool Registry** — 52 curated tools across 11 categories (People Search, Username & Social, Domain & Infrastructure, Threat Intelligence, Email & Communication, Image & Video, Dark Web & Leaks, Geolocation, Company & Corporate, Government & Public Records, Wireless & Network) with analyst favourites, search, filtering by category/access/platform, and one-click launch. Category-based tool suggestions are surfaced inside the Search Builder dialog.
+- **Cybersecurity Knowledge Base** — 754 structured cybersecurity skills ingested from the Anthropic Cybersecurity Skills repository, mapped to MITRE ATT&CK techniques and NIST CSF 2.0 functions. Skills are queryable via a dedicated router and automatically injected into Platform Assistant responses when analysts ask security-related questions.
+- **UK/EU People Search Tools** — 5 validated UK/EU-specific OSINT tools added to the registry: 192.com (UK electoral roll), UK-OSINT People Search, data.europa.eu (EU open data), Trace Anyone UK, and EU Sanctions Map.
+- **React Error Boundary Reporting** — ErrorBoundary and RouteErrorBoundary enhanced with structured error reporting via `system.reportClientError` tRPC mutation; errors are logged with pino and trigger owner notifications.
+- **Choropleth Activity Tab** — CountryRiskPanel on Geo Intel Map now includes an Activity tab showing recent OSINT events for the selected country with severity badges, category icons, and navigation to RAZOR feed.
+- **Agent Security Scanning SOP** — Standard operating procedure for running snyk/agent-scan against agentic AI pipelines, with CI integration guidance and remediation workflow.
+- **Skill Architecture Pattern** — SKILL.yaml metadata standard documented for standardising TriveraCore agent skill definitions, following the progressive disclosure pattern from scientific-agent-skills.
 
 ---
 
