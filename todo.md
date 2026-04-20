@@ -4313,3 +4313,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] OSINT tool comparison view — select 2-3 tools side-by-side to compare features, access type, platform, and category
 - [x] Cybersec Skills export to CSV/PDF — filtered skill lists with MITRE/NIST mappings for audit documentation
 - [x] LinkedIn OSINT post review — review Aleksandra Bielska's OSINT social media post and integrate 9 SOCMINT tools (Invidious, Yewtu.be, XCancel/Nitter, Redlib, Imginn, DolphinRadar, Inflact, Bluesky Viewer, Phice)
+
+## SOCMINT Mapping, Health Checker & Skills Gap Analysis (April 2026)
+- [x] SOCMINT category mapping in Search Builder — wire "Social Media Viewers" category into SuggestedTools panel so social media search groups surface SOCMINT tools
+- [x] OSINT tool health checker — background job that periodically pings each tool URL and flags unreachable/erroring tools with last_checked/last_status columns + Health tab in registry UI
+- [x] Cybersec Skills gap analysis — view comparing bookmarked skills against team role requirements to identify MITRE ATT&CK coverage gaps and training priorities

@@ -46,6 +46,10 @@ import {
   FileText,
   Target,
   Download,
+  BarChart2,
+  AlertCircle,
+  CheckCircle2,
+  TrendingUp,
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -101,7 +105,7 @@ function parseJson(val: any): string[] {
   }
 }
 
-type ViewMode = "skills" | "mitre" | "nist";
+type ViewMode = "skills" | "mitre" | "nist" | "gap";
 
 export default function CybersecSkills() {
   const [search, setSearch] = useState("");
@@ -336,6 +340,7 @@ ${items.map((s: any) => {
           { key: "skills" as ViewMode, label: "All Skills", icon: ShieldCheck },
           { key: "mitre" as ViewMode, label: "MITRE ATT&CK", icon: Target },
           { key: "nist" as ViewMode, label: "NIST CSF", icon: Shield },
+          { key: "gap" as ViewMode, label: "Gap Analysis", icon: BarChart2 },
         ]).map((tab) => (
           <button
             key={tab.key}
@@ -946,6 +951,164 @@ ${items.map((s: any) => {
           </div>
         </DialogContent>
       </Dialog>
+      {/* ── Gap Analysis Tab ── */}
+      {viewMode === "gap" && <GapAnalysisTab />}
+    </div>
+  );
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  soc_analyst: "SOC Analyst",
+  threat_intel: "Threat Intelligence",
+  incident_responder: "Incident Responder",
+  vulnerability_mgmt: "Vulnerability Management",
+  compliance_auditor: "Compliance Auditor",
+  osint_analyst: "OSINT Analyst",
+  forensics: "Digital Forensics",
+  red_team: "Red Team / Pentester",
+  security_engineer: "Security Engineer",
+  all: "All Roles (Combined)",
+};
+
+function GapAnalysisTab() {
+  const [role, setRole] = useState("all");
+  const gap = trpc.cybersecSkills.gapAnalysis.useQuery({ roleProfile: role as any }, { staleTime: 30_000 });
+  const bookmark = trpc.cybersecSkills.bookmark.useMutation({
+    onSuccess: () => { toast.success("Skill bookmarked"); gap.refetch(); },
+  });
+
+  if (gap.isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+  const d = gap.data;
+  if (!d) return null;
+
+  const mitrePct = d.mitreCoverage;
+  const nistPct = d.nistCoverage;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <BarChart2 className="h-5 w-5 text-blue-500" />
+          Skills Gap Analysis
+        </h2>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">Role Profile:</span>
+          <Select value={role} onValueChange={setRole}>
+            <SelectTrigger className="w-[200px] h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Roles (Combined)</SelectItem>
+              {Object.entries(ROLE_LABELS).filter(([k]) => k !== "all").map(([k, v]) => (
+                <SelectItem key={k} value={k}>{v}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* Coverage summary */}
+      <div className="grid grid-cols-4 gap-3">
+        <div className="rounded-lg border p-3">
+          <div className="text-xs text-muted-foreground">Bookmarked Skills</div>
+          <p className="text-2xl font-bold mt-1">{d.bookmarkedCount}</p>
+        </div>
+        <div className={`rounded-lg border p-3 ${mitrePct >= 80 ? "border-emerald-500/30 bg-emerald-500/5" : mitrePct >= 50 ? "border-amber-500/30 bg-amber-500/5" : "border-red-500/30 bg-red-500/5"}`}>
+          <div className="text-xs text-muted-foreground">MITRE ATT&CK Coverage</div>
+          <p className="text-2xl font-bold mt-1">{mitrePct}%</p>
+          <div className="w-full bg-muted rounded-full h-1.5 mt-2">
+            <div className={`h-1.5 rounded-full ${mitrePct >= 80 ? "bg-emerald-500" : mitrePct >= 50 ? "bg-amber-500" : "bg-red-500"}`} style={{ width: `${mitrePct}%` }} />
+          </div>
+        </div>
+        <div className={`rounded-lg border p-3 ${nistPct >= 80 ? "border-emerald-500/30 bg-emerald-500/5" : nistPct >= 50 ? "border-amber-500/30 bg-amber-500/5" : "border-red-500/30 bg-red-500/5"}`}>
+          <div className="text-xs text-muted-foreground">NIST CSF Coverage</div>
+          <p className="text-2xl font-bold mt-1">{nistPct}%</p>
+          <div className="w-full bg-muted rounded-full h-1.5 mt-2">
+            <div className={`h-1.5 rounded-full ${nistPct >= 80 ? "bg-emerald-500" : nistPct >= 50 ? "bg-amber-500" : "bg-red-500"}`} style={{ width: `${nistPct}%` }} />
+          </div>
+        </div>
+        <div className="rounded-lg border p-3">
+          <div className="text-xs text-muted-foreground">Subdomains Covered</div>
+          <p className="text-2xl font-bold mt-1">{d.coveredSubdomains.length}</p>
+        </div>
+      </div>
+
+      {/* Gaps */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="rounded-lg border p-4 space-y-3">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Target className="h-4 w-4 text-red-500" />
+            MITRE ATT&CK Gaps
+            <Badge variant="outline" className="text-[10px]">{d.mitreGaps.length} missing</Badge>
+          </h3>
+          {d.mitreGaps.length === 0 ? (
+            <div className="flex items-center gap-2 text-sm text-emerald-600"><CheckCircle2 className="h-4 w-4" />Full coverage achieved</div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {d.mitreGaps.map((t: string) => (
+                <Badge key={t} variant="destructive" className="text-[10px] px-1.5 py-0 font-mono">{t}</Badge>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="rounded-lg border p-4 space-y-3">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Shield className="h-4 w-4 text-blue-500" />
+            NIST CSF Gaps
+            <Badge variant="outline" className="text-[10px]">{d.nistGaps.length} missing</Badge>
+          </h3>
+          {d.nistGaps.length === 0 ? (
+            <div className="flex items-center gap-2 text-sm text-emerald-600"><CheckCircle2 className="h-4 w-4" />Full coverage achieved</div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {d.nistGaps.map((f: string) => (
+                <Badge key={f} className="text-[10px] px-1.5 py-0 font-mono bg-amber-500/10 text-amber-600 border-amber-500/20">{f}</Badge>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Recommended skills */}
+      {d.recommendedSkills.length > 0 && (
+        <div className="rounded-lg border p-4 space-y-3">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-emerald-500" />
+            Recommended Skills to Close Gaps
+            <Badge variant="outline" className="text-[10px]">{d.recommendedSkills.length} skills</Badge>
+          </h3>
+          <div className="grid grid-cols-2 gap-2">
+            {(d.recommendedSkills as any[]).map((skill: any) => (
+              <div key={skill.id} className="flex items-center gap-2.5 p-2 rounded-lg border border-border/50 hover:border-primary/30 transition-colors group">
+                <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-medium truncate">{skill.name}</div>
+                  <div className="text-[10px] text-muted-foreground">{skill.subdomain}</div>
+                  <div className="flex gap-1 mt-0.5">
+                    {parseJson(skill.mitre_attack).slice(0, 3).map((t: string) => (
+                      <span key={t} className="text-[9px] font-mono text-red-500/70">{t}</span>
+                    ))}
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-1.5 text-[10px] shrink-0 opacity-70 group-hover:opacity-100 gap-0.5"
+                  onClick={() => bookmark.mutate({ skillId: skill.id, notes: "Added from gap analysis" })}
+                >
+                  <Bookmark className="h-2.5 w-2.5" /> Add
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {d.bookmarkedCount === 0 && (
+        <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+          <AlertCircle className="h-8 w-8 mb-3 opacity-40" />
+          <p className="font-medium">No skills bookmarked yet</p>
+          <p className="text-sm mt-1">Bookmark skills from the All Skills tab to see your coverage analysis.</p>
+        </div>
+      )}
     </div>
   );
 }

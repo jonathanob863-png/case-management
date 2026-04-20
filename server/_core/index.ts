@@ -478,6 +478,11 @@ async function gracefulShutdown(signal: string) {
     const { stopMonitoringDigestJob } = await import('../monitoringDigestJob.js');
     stopMonitoringDigestJob();
   } catch { /* ignore */ }
+  // 2g. Stop OSINT health checker
+  try {
+    const { stopOsintHealthChecker } = await import('../routers/osintToolRegistry.js');
+    stopOsintHealthChecker();
+  } catch { /* ignore */ }
   // 3. Stop email drip processor
   try { stopDripProcessor(); } catch { /* ignore */ }
   // 4. Stop all cron jobs
@@ -687,7 +692,12 @@ import("../canaryCheckJob.js").then(({ startCanaryCheckJob }) => {
   startCanaryCheckJob();
 }).catch((e: any) => console.error('[Canary] Job import error:', e?.message));
 
-// ─── Compliance Webhook Retry Job (every 5 min) ─────────────────────────────────────────
+// ─── OSINT Tool Health Checker (every 6 hours) ─────────────────────────────────────────────
+import("../routers/osintToolRegistry.js").then(({ startOsintHealthChecker }) => {
+  startOsintHealthChecker();
+}).catch((e: any) => console.error('[OsintHealthChecker] Job import error:', e?.message));
+
+// ─── Compliance Webhook Retry Job (every 5 min) ─────────────────────────────────────────────
 managedInterval(async () => {
   try {
     const { retryFailedWebhookDeliveries } = await import('../routers/aiTimeline.js');

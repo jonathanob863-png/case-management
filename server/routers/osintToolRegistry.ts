@@ -75,6 +75,19 @@ export async function ensureOsintToolRegistryTables() {
       updatedAt BIGINT NOT NULL
     )
   `);
+  // Add health check columns if not present
+  try {
+    await rawExecute(`ALTER TABLE osint_tool_registry ADD COLUMN lastCheckedAt BIGINT DEFAULT NULL`);
+  } catch { /* column already exists */ }
+  try {
+    await rawExecute(`ALTER TABLE osint_tool_registry ADD COLUMN healthStatus ENUM('healthy','degraded','unreachable','unknown') DEFAULT 'unknown'`);
+  } catch { /* column already exists */ }
+  try {
+    await rawExecute(`ALTER TABLE osint_tool_registry ADD COLUMN healthResponseMs INT DEFAULT NULL`);
+  } catch { /* column already exists */ }
+  try {
+    await rawExecute(`ALTER TABLE osint_tool_registry ADD COLUMN healthLastError VARCHAR(512) DEFAULT NULL`);
+  } catch { /* column already exists */ }
   logger.info("[OsintToolRegistry] Tables ready");
 }
 
@@ -201,9 +214,99 @@ export async function seedOsintToolRegistry() {
   logger.info(`[OsintToolRegistry] Seeded ${CURATED_TOOLS.length} tools.`);
 }
 
-// ─── Router ──────────────────────────────────────────────────────────────────
-export const osintToolRegistryRouter = router({
-  /** List tools with search, category filter, and pagination */
+// ─── Health Check Helper ───────────────────────────────────────────────────────────
+async function checkSingleToolHealth(url: string): Promise<{ status: "healthy" | "degraded" | "unreachable"; responseMs: number; error?: string }> {
+  if (!url) return { status: "unreachable", responseMs: 0, error: "No URL configured" };
+  const start = Date.now();
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const res = await fetch(url, {
+      method: "HEAD",
+      signal: controller.signal,
+      headers: { "User-Agent": "TriveraCore-HealthChecker/1.0" },
+      redirect: "follow",
+    });
+    clearTimeout(timeout);
+    const responseMs = Date.now() - start;
+    if (res.ok || res.status === 301 || res.status === 302 || res.status === 308) {
+      return responseMs > 5000
+        ? { status: "degraded", responseMs, error: `Slow response (${responseMs}ms)` }
+        : { status: "healthy", responseMs };
+    }
+    // Some sites block HEAD, try GET
+    if (res.status === 405 || res.status === 403) {
+      const controller2 = new AbortController();
+      const timeout2 = setTimeout(() => controller2.abort(), 15000);
+      const res2 = await fetch(url, {
+        method: "GET",
+        signal: controller2.signal,
+        headers: { "User-Agent": "TriveraCore-HealthChecker/1.0" },
+        redirect: "follow",
+      });
+      clearTimeout(timeout2);
+      const responseMs2 = Date.now() - start;
+      if (res2.ok) {
+        return responseMs2 > 5000
+          ? { status: "degraded", responseMs: responseMs2, error: `Slow response (${responseMs2}ms)` }
+          : { status: "healthy", responseMs: responseMs2 };
+      }
+      return { status: "degraded", responseMs: responseMs2, error: `HTTP ${res2.status}` };
+    }
+    return { status: "degraded", responseMs, error: `HTTP ${res.status}` };
+  } catch (err: any) {
+    const responseMs = Date.now() - start;
+    const msg = err?.name === "AbortError" ? "Timeout (15s)" : (err?.message ?? "Unknown error");
+    return { status: "unreachable", responseMs, error: msg.slice(0, 500) };
+  }
+}
+
+// ─── Background Health Check Job ──────────────────────────────────────────────────
+let _healthCheckHandle: ReturnType<typeof setInterval> | null = null;
+
+export function startOsintHealthChecker(intervalMs = 6 * 60 * 60 * 1000) {
+  // Run every 6 hours by default
+  logger.info(`[OsintHealthChecker] Starting — interval ${intervalMs / 60000}min`);
+  // Initial run after 2 minutes to let server stabilise
+  setTimeout(() => runOsintHealthCheck(), 120_000);
+  _healthCheckHandle = setInterval(() => runOsintHealthCheck(), intervalMs);
+}
+
+export function stopOsintHealthChecker() {
+  if (_healthCheckHandle) {
+    clearInterval(_healthCheckHandle);
+    _healthCheckHandle = null;
+    logger.info("[OsintHealthChecker] Stopped");
+  }
+}
+
+async function runOsintHealthCheck() {
+  try {
+    const tools = await rawQuery(
+      `SELECT id, slug, url FROM osint_tool_registry WHERE enabled = 1 ORDER BY lastCheckedAt ASC LIMIT 20`
+    ) as any[];
+    logger.info(`[OsintHealthChecker] Checking ${tools.length} tools...`);
+    let healthy = 0, degraded = 0, unreachable = 0;
+    for (const tool of tools) {
+      const result = await checkSingleToolHealth(tool.url);
+      await rawExecute(
+        `UPDATE osint_tool_registry SET healthStatus = ?, healthResponseMs = ?, lastCheckedAt = ?, healthLastError = ? WHERE id = ?`,
+        [result.status, result.responseMs, Date.now(), result.error ?? null, tool.id]
+      );
+      if (result.status === "healthy") healthy++;
+      else if (result.status === "degraded") degraded++;
+      else unreachable++;
+      // Small delay between checks to avoid hammering
+      await new Promise(r => setTimeout(r, 2000));
+    }
+    logger.info(`[OsintHealthChecker] Done — healthy: ${healthy}, degraded: ${degraded}, unreachable: ${unreachable}`);
+  } catch (err: any) {
+    logger.error({ err }, "[OsintHealthChecker] Error during health check run");
+  }
+}
+
+// ─── Router ────────────────────────────────────────────────────────────────────────
+export const osintToolRegistryRouter = router({ /** List tools with search, category filter, and pagination */
   list: protectedProcedure
     .input(z.object({
       search: z.string().max(256).optional(),
@@ -305,7 +408,7 @@ export const osintToolRegistryRouter = router({
       const CATEGORY_MAP: Record<string, string[]> = {
         "person": ["People Search", "Username & Social"],
         "people": ["People Search", "Username & Social"],
-        "social": ["Username & Social", "Social Media"],
+        "social": ["Username & Social", "Social Media Viewers"],
         "username": ["Username & Social"],
         "domain": ["Domain & Infrastructure"],
         "infrastructure": ["Domain & Infrastructure"],
@@ -325,6 +428,14 @@ export const osintToolRegistryRouter = router({
         "geolocation": ["Geolocation & Maps"],
         "map": ["Geolocation & Maps"],
         "data": ["Data Aggregator"],
+        "socmint": ["Social Media Viewers"],
+        "youtube": ["Social Media Viewers"],
+        "twitter": ["Social Media Viewers", "Username & Social"],
+        "instagram": ["Social Media Viewers"],
+        "facebook": ["Social Media Viewers"],
+        "reddit": ["Social Media Viewers"],
+        "bluesky": ["Social Media Viewers"],
+        "viewer": ["Social Media Viewers"],
       };
       const key = input.searchCategory.toLowerCase();
       const matchedCategories = CATEGORY_MAP[key] ?? [];
@@ -491,6 +602,38 @@ export const osintToolRegistryRouter = router({
       }
       return { success: true };
     }),
+  /** Health check status for all tools */
+  healthStatus: protectedProcedure.query(async () => {
+    const rows = await rawQuery(
+      `SELECT id, slug, name, url, category, healthStatus, healthResponseMs, lastCheckedAt, healthLastError
+       FROM osint_tool_registry WHERE enabled = 1 ORDER BY healthStatus ASC, name ASC`
+    );
+    const summary = await rawQuery(
+      `SELECT healthStatus, COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1 GROUP BY healthStatus`
+    ) as any[];
+    return {
+      tools: rows as any[],
+      summary: Object.fromEntries(summary.map((r: any) => [r.healthStatus, r.cnt])),
+    };
+  }),
+
+  /** Trigger manual health check for a single tool (admin) */
+  checkToolHealth: protectedProcedure
+    .input(z.object({ toolId: z.number() }))
+    .mutation(async ({ input }) => {
+      const rows = await rawQuery(
+        `SELECT id, slug, url FROM osint_tool_registry WHERE id = ?`, [input.toolId]
+      ) as any[];
+      if (!rows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Tool not found" });
+      const tool = rows[0];
+      const result = await checkSingleToolHealth(tool.url);
+      await rawExecute(
+        `UPDATE osint_tool_registry SET healthStatus = ?, healthResponseMs = ?, lastCheckedAt = ?, healthLastError = ? WHERE id = ?`,
+        [result.status, result.responseMs, Date.now(), result.error ?? null, input.toolId]
+      );
+      return { slug: tool.slug, ...result };
+    }),
+
   /** Stats summary */
   stats: protectedProcedure.query(async () => {
     const total = await rawQuery(`SELECT COUNT(*) as cnt FROM osint_tool_registry WHERE enabled = 1`) as any[];

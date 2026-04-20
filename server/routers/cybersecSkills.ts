@@ -561,6 +561,98 @@ export const cybersecSkillsRouter = router({
       return { suggestions: deduped.slice(0, 100), totalSuggestions: deduped.length, created: 0 };
     }),
 
+  /** Gap analysis — compare bookmarked skills against role-based requirements */
+  gapAnalysis: protectedProcedure
+    .input(z.object({
+      roleProfile: z.enum(["soc_analyst", "threat_intel", "incident_responder", "vulnerability_mgmt", "compliance_auditor", "osint_analyst", "forensics", "red_team", "security_engineer", "all"]).default("all"),
+    }))
+    .query(async ({ ctx, input }) => {
+      // Define role-based MITRE ATT&CK technique requirements
+      const ROLE_MITRE_REQUIREMENTS: Record<string, string[]> = {
+        soc_analyst: ["T1059", "T1071", "T1078", "T1110", "T1190", "T1566", "T1053", "T1021", "T1055", "T1003", "T1027", "T1070", "T1105", "T1569", "T1036"],
+        threat_intel: ["T1595", "T1592", "T1589", "T1590", "T1591", "T1583", "T1584", "T1587", "T1588", "T1608", "T1598", "T1597", "T1596", "T1593", "T1594"],
+        incident_responder: ["T1059", "T1071", "T1078", "T1003", "T1055", "T1070", "T1105", "T1569", "T1036", "T1547", "T1543", "T1053", "T1548", "T1134", "T1098"],
+        vulnerability_mgmt: ["T1190", "T1210", "T1203", "T1211", "T1212", "T1068", "T1189", "T1195", "T1199", "T1133"],
+        compliance_auditor: ["T1078", "T1098", "T1136", "T1070", "T1530", "T1537", "T1567", "T1048", "T1041", "T1020"],
+        osint_analyst: ["T1593", "T1594", "T1595", "T1596", "T1597", "T1598", "T1589", "T1590", "T1591", "T1592"],
+        forensics: ["T1003", "T1005", "T1039", "T1025", "T1074", "T1114", "T1119", "T1213", "T1530", "T1070"],
+        red_team: ["T1059", "T1071", "T1078", "T1110", "T1190", "T1566", "T1055", "T1003", "T1027", "T1036", "T1547", "T1548", "T1068", "T1210", "T1021"],
+        security_engineer: ["T1059", "T1078", "T1190", "T1133", "T1195", "T1199", "T1098", "T1136", "T1543", "T1053"],
+      };
+
+      const ROLE_NIST_REQUIREMENTS: Record<string, string[]> = {
+        soc_analyst: ["DE.CM", "DE.AE", "RS.AN", "RS.CO", "RS.MI"],
+        threat_intel: ["ID.RA", "ID.SC", "DE.CM", "DE.AE", "RS.AN"],
+        incident_responder: ["RS.AN", "RS.CO", "RS.MI", "RS.RP", "RS.IM", "RC.RP", "RC.CO"],
+        vulnerability_mgmt: ["ID.RA", "ID.AM", "PR.IP", "DE.CM", "RS.MI"],
+        compliance_auditor: ["ID.GV", "ID.RA", "ID.AM", "PR.IP", "PR.PT"],
+        osint_analyst: ["ID.RA", "ID.SC", "DE.CM", "DE.AE", "RS.AN"],
+        forensics: ["RS.AN", "RS.MI", "RC.RP", "DE.AE", "DE.CM"],
+        red_team: ["ID.RA", "PR.AC", "PR.DS", "PR.IP", "DE.CM"],
+        security_engineer: ["PR.AC", "PR.DS", "PR.IP", "PR.MA", "PR.PT", "DE.CM"],
+      };
+
+      // Get user's bookmarked skills
+      const bookmarks = await rawQuery(
+        `SELECT b.skillId, s.name, s.mitre_attack, s.nist_csf, s.subdomain, s.domain
+         FROM cybersec_skill_bookmarks b
+         JOIN cybersec_skills s ON b.skillId = s.id
+         WHERE b.userId = ?`,
+        [ctx.user.openId]
+      ) as any[];
+
+      // Collect all MITRE and NIST refs from bookmarked skills
+      const coveredMitre = new Set<string>();
+      const coveredNist = new Set<string>();
+      const coveredSubdomains = new Set<string>();
+      for (const b of bookmarks) {
+        const mitre = Array.isArray(b.mitre_attack) ? b.mitre_attack : [];
+        const nist = Array.isArray(b.nist_csf) ? b.nist_csf : [];
+        for (const t of mitre) coveredMitre.add(t);
+        for (const f of nist) coveredNist.add(f);
+        if (b.subdomain) coveredSubdomains.add(b.subdomain);
+      }
+
+      // Determine required techniques based on role
+      const roles = input.roleProfile === "all" ? Object.keys(ROLE_MITRE_REQUIREMENTS) : [input.roleProfile];
+      const requiredMitre = new Set<string>();
+      const requiredNist = new Set<string>();
+      for (const r of roles) {
+        for (const t of (ROLE_MITRE_REQUIREMENTS[r] ?? [])) requiredMitre.add(t);
+        for (const f of (ROLE_NIST_REQUIREMENTS[r] ?? [])) requiredNist.add(f);
+      }
+
+      // Calculate gaps
+      const mitreGaps = [...requiredMitre].filter(t => !coveredMitre.has(t));
+      const nistGaps = [...requiredNist].filter(f => !coveredNist.has(f));
+
+      // Find recommended skills for gaps
+      let recommendedSkills: any[] = [];
+      if (mitreGaps.length > 0) {
+        const gapPatterns = mitreGaps.map(g => `%${g}%`);
+        const orClauses = gapPatterns.map(() => `JSON_CONTAINS(mitre_attack, JSON_QUOTE(?))`).join(" OR ");
+        recommendedSkills = await rawQuery(
+          `SELECT id, skillSlug, name, subdomain, mitre_attack, nist_csf FROM cybersec_skills WHERE (${orClauses}) AND id NOT IN (SELECT skillId FROM cybersec_skill_bookmarks WHERE userId = ?) ORDER BY name ASC LIMIT 30`,
+          [...mitreGaps, ctx.user.openId]
+        ) as any[];
+      }
+
+      return {
+        bookmarkedCount: bookmarks.length,
+        coveredMitreCount: coveredMitre.size,
+        coveredNistCount: coveredNist.size,
+        requiredMitreCount: requiredMitre.size,
+        requiredNistCount: requiredNist.size,
+        mitreGaps,
+        nistGaps,
+        mitreCoverage: requiredMitre.size > 0 ? Math.round((1 - mitreGaps.length / requiredMitre.size) * 100) : 100,
+        nistCoverage: requiredNist.size > 0 ? Math.round((1 - nistGaps.length / requiredNist.size) * 100) : 100,
+        coveredSubdomains: [...coveredSubdomains],
+        recommendedSkills,
+        roleProfiles: Object.keys(ROLE_MITRE_REQUIREMENTS),
+      };
+    }),
+
   /** Stats summary */
   stats: protectedProcedure.query(async () => {
     const total = await rawQuery(`SELECT COUNT(*) as cnt FROM cybersec_skills`) as any[];

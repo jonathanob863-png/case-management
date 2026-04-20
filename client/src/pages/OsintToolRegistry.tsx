@@ -56,6 +56,8 @@ import {
   AlertCircle,
   Send,
   GitCompare,
+  Activity,
+  RefreshCw,
   Minus,
   Check,
 } from "lucide-react";
@@ -101,7 +103,7 @@ const ACCESS_COLORS: Record<string, string> = {
 };
 
 /* ── Tab type ────────────────────────────────────────────────────────────── */
-type TabKey = "all" | "popular" | "recent" | "requests" | "compare";
+type TabKey = "all" | "popular" | "recent" | "requests" | "compare" | "health";
 
 export default function OsintToolRegistry() {
   const [search, setSearch] = useState("");
@@ -279,6 +281,7 @@ export default function OsintToolRegistry() {
           { key: "recent" as TabKey, label: "My Recent", icon: Clock },
           { key: "requests" as TabKey, label: "Requests", icon: Send },
           { key: "compare" as TabKey, label: `Compare${compareIds.length ? ` (${compareIds.length})` : ""}`, icon: GitCompare },
+          { key: "health" as TabKey, label: "Health", icon: Activity },
         ]).map((tab) => (
           <button
             key={tab.key}
@@ -1025,6 +1028,76 @@ export default function OsintToolRegistry() {
           )}
         </div>
       )}
+      {/* ── Health Tab ── */}
+      {activeTab === "health" && <HealthTab />}
+    </div>
+  );
+}
+
+function HealthTab() {
+  const healthData = trpc.osintToolRegistry.healthStatus.useQuery(undefined, { staleTime: 30_000 });
+  const checkTool = trpc.osintToolRegistry.checkToolHealth.useMutation({
+    onSuccess: (data) => {
+      toast.success(`${data.slug}: ${data.status} (${data.responseMs}ms)`);
+      healthData.refetch();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+  const STATUS_COLORS: Record<string, string> = {
+    healthy: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+    degraded: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+    unreachable: "bg-red-500/10 text-red-500 border-red-500/20",
+    unknown: "bg-zinc-500/10 text-zinc-500 border-zinc-500/20",
+  };
+  const STATUS_ICONS: Record<string, any> = {
+    healthy: CheckCircle2, degraded: AlertCircle, unreachable: XCircle, unknown: Clock,
+  };
+  if (healthData.isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+  const tools = (healthData.data?.tools ?? []) as any[];
+  const summary = healthData.data?.summary ?? {} as any;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold flex items-center gap-2"><Activity className="h-5 w-5 text-blue-500" />Tool Health Monitor</h2>
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={() => healthData.refetch()}>
+          <RefreshCw className={`h-3.5 w-3.5 ${healthData.isFetching ? "animate-spin" : ""}`} /> Refresh
+        </Button>
+      </div>
+      <div className="grid grid-cols-4 gap-3">
+        {(["healthy","degraded","unreachable","unknown"] as const).map((s) => {
+          const I = STATUS_ICONS[s];
+          return (<div key={s} className={`rounded-lg border p-3 ${STATUS_COLORS[s]}`}><div className="flex items-center gap-2"><I className="h-4 w-4" /><span className="text-sm font-medium capitalize">{s}</span></div><p className="text-2xl font-bold mt-1">{(summary as any)[s] ?? 0}</p></div>);
+        })}
+      </div>
+      <div className="rounded-lg border border-border overflow-hidden">
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-border bg-muted/30">
+            <th className="text-left p-3 font-medium text-muted-foreground">Tool</th>
+            <th className="text-left p-3 font-medium text-muted-foreground">Category</th>
+            <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
+            <th className="text-left p-3 font-medium text-muted-foreground">Response</th>
+            <th className="text-left p-3 font-medium text-muted-foreground">Last Checked</th>
+            <th className="text-left p-3 font-medium text-muted-foreground">Error</th>
+            <th className="text-right p-3 font-medium text-muted-foreground">Action</th>
+          </tr></thead>
+          <tbody>
+            {tools.map((tool: any) => {
+              const I = STATUS_ICONS[tool.healthStatus] || Clock;
+              return (
+                <tr key={tool.id} className="border-b border-border/50 hover:bg-muted/20">
+                  <td className="p-3"><div className="font-medium text-xs">{tool.name}</div><div className="text-[10px] text-muted-foreground truncate max-w-[200px]">{tool.url}</div></td>
+                  <td className="p-3 text-xs text-muted-foreground">{tool.category}</td>
+                  <td className="p-3"><Badge className={`text-[10px] border gap-1 ${STATUS_COLORS[tool.healthStatus] || STATUS_COLORS.unknown}`}><I className="h-3 w-3" />{tool.healthStatus || "unknown"}</Badge></td>
+                  <td className="p-3 text-xs font-mono">{tool.healthResponseMs != null ? `${tool.healthResponseMs}ms` : "—"}</td>
+                  <td className="p-3 text-xs text-muted-foreground">{tool.lastCheckedAt ? new Date(Number(tool.lastCheckedAt)).toLocaleString() : "Never"}</td>
+                  <td className="p-3 text-xs text-muted-foreground truncate max-w-[200px]" title={tool.healthLastError || ""}>{tool.healthLastError || "—"}</td>
+                  <td className="p-3 text-right"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1" disabled={checkTool.isPending} onClick={() => checkTool.mutate({ toolId: tool.id })}><RefreshCw className={`h-3 w-3 ${checkTool.isPending ? "animate-spin" : ""}`} />Check</Button></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
