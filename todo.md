@@ -4307,3 +4307,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Skill-to-SOP linking — cybersec_skill_sop_links table with linkSop/unlinkSop/linkedSops/searchSopsForLinking procedures; Link SOP dialog in skill detail with search, link, and unlink
 - [x] OSINT tool request form — osint_tool_requests table with submitRequest/myRequests/pendingRequests/reviewRequest procedures; Requests tab with submit dialog and admin review panel; auto-adds approved tools to registry
 - [x] Framework drill-down pages — MITRE ATT&CK tab (37 techniques with skill counts, click to filter) and NIST CSF tab (46 functions/categories with skill counts, click to filter) on Cybersec Skills KB page
+
+## Bulk Auto-Linking, Tool Comparison, Export & LinkedIn OSINT Review (April 2026)
+- [x] Bulk skill-to-SOP auto-linking — keyword matching to auto-suggest SOP links for cybersec skills based on shared terms
+- [x] OSINT tool comparison view — select 2-3 tools side-by-side to compare features, access type, platform, and category
+- [x] Cybersec Skills export to CSV/PDF — filtered skill lists with MITRE/NIST mappings for audit documentation
+- [x] LinkedIn OSINT post review — review Aleksandra Bielska's OSINT social media post and integrate 9 SOCMINT tools (Invidious, Yewtu.be, XCancel/Nitter, Redlib, Imginn, DolphinRadar, Inflact, Bluesky Viewer, Phice)

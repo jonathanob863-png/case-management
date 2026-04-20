@@ -439,6 +439,128 @@ export const cybersecSkillsRouter = router({
       .sort((a, b) => a.technique.localeCompare(b.technique));
   }),
 
+  /** Bulk auto-link skills to SOPs using keyword matching */
+  bulkAutoLink: protectedProcedure
+    .input(z.object({ dryRun: z.boolean().default(true) }))
+    .mutation(async ({ input, ctx }) => {
+      // Get all skills and SOPs
+      const skills = await rawQuery(
+        `SELECT id, name, description, subdomain, tags FROM cybersec_skills`
+      ) as any[];
+      const sops = await rawQuery(
+        `SELECT id, title, category, sopType FROM sops WHERE deletedAt IS NULL`
+      ) as any[];
+
+      // Build keyword index for each SOP from title + category
+      const sopKeywords = sops.map((sop: any) => {
+        const words = `${sop.title} ${sop.category ?? ""}`.toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, " ")
+          .split(/\s+/)
+          .filter((w: string) => w.length > 3);
+        return { ...sop, keywords: new Set(words) };
+      });
+
+      // Keyword mapping: skill subdomain/tags → SOP keywords
+      const SUBDOMAIN_SOP_MAP: Record<string, string[]> = {
+        "digital-forensics": ["forensic", "investigation", "evidence", "digital"],
+        "incident-response": ["incident", "response", "breach", "crisis"],
+        "malware-analysis": ["malware", "threat", "analysis", "detection"],
+        "threat-hunting": ["threat", "hunting", "detection", "monitoring"],
+        "penetration-testing": ["penetration", "testing", "vulnerability", "assessment"],
+        "cloud-security": ["cloud", "infrastructure", "security"],
+        "network-security": ["network", "firewall", "security", "infrastructure"],
+        "application-security": ["application", "security", "development", "code"],
+        "security-monitoring": ["monitoring", "detection", "security", "alert"],
+        "cryptography": ["encryption", "cryptography", "certificate", "security"],
+        "reconnaissance": ["osint", "reconnaissance", "intelligence", "investigation"],
+        "identity-security": ["identity", "access", "authentication", "directory"],
+        "business-continuity": ["continuity", "recovery", "disaster", "backup"],
+        "governance-compliance": ["compliance", "governance", "audit", "policy"],
+        "social-engineering": ["phishing", "social", "engineering", "awareness"],
+        "devsecops": ["development", "security", "pipeline", "deployment"],
+        "mobile-security": ["mobile", "security", "application"],
+        "iot-ics-security": ["industrial", "control", "security", "infrastructure"],
+        "adversary-emulation": ["adversary", "emulation", "attack", "simulation"],
+        "threat-intelligence": ["threat", "intelligence", "analysis", "attribution"],
+      };
+
+      const suggestions: Array<{ skillId: number; skillName: string; sopId: number; sopTitle: string; matchScore: number; matchReason: string }> = [];
+
+      for (const skill of skills) {
+        // Build skill search terms from name, subdomain, tags
+        const skillTerms = new Set<string>();
+        const nameWords = (skill.name ?? "").toLowerCase().split(/[\s-]+/).filter((w: string) => w.length > 3);
+        nameWords.forEach((w: string) => skillTerms.add(w));
+
+        // Add subdomain keywords
+        const subdomainKeys = SUBDOMAIN_SOP_MAP[skill.subdomain] ?? [];
+        subdomainKeys.forEach((k: string) => skillTerms.add(k));
+
+        // Add tags
+        const tags = Array.isArray(skill.tags) ? skill.tags : [];
+        tags.forEach((t: string) => { if (t.length > 3) skillTerms.add(t.toLowerCase()); });
+
+        // Score each SOP
+        for (const sop of sopKeywords) {
+          let matchCount = 0;
+          const matchedTerms: string[] = [];
+          for (const term of skillTerms) {
+            if (sop.keywords.has(term)) {
+              matchCount++;
+              matchedTerms.push(term);
+            }
+          }
+          // Require at least 2 matching terms for a suggestion
+          if (matchCount >= 2) {
+            suggestions.push({
+              skillId: skill.id,
+              skillName: skill.name,
+              sopId: sop.id,
+              sopTitle: sop.title,
+              matchScore: matchCount,
+              matchReason: `Matched terms: ${matchedTerms.slice(0, 5).join(", ")}`,
+            });
+          }
+        }
+      }
+
+      // Sort by match score descending
+      suggestions.sort((a, b) => b.matchScore - a.matchScore);
+
+      // Deduplicate (keep highest score per skill-sop pair)
+      const seen = new Set<string>();
+      const deduped = suggestions.filter(s => {
+        const key = `${s.skillId}-${s.sopId}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
+      if (!input.dryRun) {
+        // Check existing links to avoid duplicates
+        const existingLinks = await rawQuery(
+          `SELECT skillId, sopId FROM cybersec_skill_sop_links`
+        ) as any[];
+        const existingSet = new Set(existingLinks.map((l: any) => `${l.skillId}-${l.sopId}`));
+        const now = Date.now();
+        let created = 0;
+
+        for (const s of deduped) {
+          const key = `${s.skillId}-${s.sopId}`;
+          if (existingSet.has(key)) continue;
+          await rawExecute(
+            `INSERT IGNORE INTO cybersec_skill_sop_links (skillId, sopId, linkedBy, linkedByName, notes, createdAt) VALUES (?, ?, ?, ?, ?, ?)`,
+            [s.skillId, s.sopId, ctx.user.id, ctx.user.name ?? "Auto-Link", `Auto-linked: ${s.matchReason}`, now]
+          );
+          created++;
+        }
+        logger.info(`[CybersecSkills] Bulk auto-link: ${created} new links created from ${deduped.length} suggestions`);
+        return { suggestions: deduped.slice(0, 100), totalSuggestions: deduped.length, created };
+      }
+
+      return { suggestions: deduped.slice(0, 100), totalSuggestions: deduped.length, created: 0 };
+    }),
+
   /** Stats summary */
   stats: protectedProcedure.query(async () => {
     const total = await rawQuery(`SELECT COUNT(*) as cnt FROM cybersec_skills`) as any[];

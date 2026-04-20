@@ -45,6 +45,7 @@ import {
   Unlink,
   FileText,
   Target,
+  Download,
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -210,6 +211,86 @@ export default function CybersecSkills() {
 
   const totalPages = Math.ceil((skills.data?.total ?? 0) / PAGE_SIZE);
 
+  /* ── Export helpers ──────────────────────────────────────────────────────── */
+  const exportCSV = () => {
+    if (!skills.data?.skills?.length) { toast.error("No skills to export"); return; }
+    const rows = skills.data.skills.map((s: any) => ({
+      Name: s.name,
+      Subdomain: s.subdomain,
+      Description: (s.description || "").replace(/[\n\r,"]/g, " ").slice(0, 500),
+      "MITRE ATT&CK": parseJson(s.mitre_attack).join("; "),
+      "NIST CSF": parseJson(s.nist_csf).join("; "),
+      ATLAS: parseJson(s.atlas_techniques).join("; "),
+      D3FEND: parseJson(s.d3fend).join("; "),
+      Tags: parseJson(s.tags).join("; "),
+    }));
+    const headers = Object.keys(rows[0]);
+    const csv = [headers.join(","), ...rows.map((r: any) => headers.map(h => `"${(r[h] || "").toString().replace(/"/g, '""')}"`).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cybersec-skills-export-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${rows.length} skills to CSV`);
+  };
+
+  const exportPDF = () => {
+    if (!skills.data?.skills?.length) { toast.error("No skills to export"); return; }
+    const items = skills.data.skills;
+    const filterDesc = [
+      subdomain !== "all" ? `Subdomain: ${subdomain}` : null,
+      framework !== "all" ? `Framework: ${FRAMEWORK_LABELS[framework] || framework}` : null,
+      frameworkRef ? `Reference: ${frameworkRef}` : null,
+      search ? `Search: ${search}` : null,
+    ].filter(Boolean).join(" | ") || "All skills";
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cybersecurity Skills Export</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 40px; color: #1a1a1a; }
+  h1 { font-size: 20px; border-bottom: 2px solid #1e3a5f; padding-bottom: 8px; color: #1e3a5f; }
+  .meta { font-size: 11px; color: #666; margin-bottom: 20px; }
+  .skill { margin-bottom: 16px; page-break-inside: avoid; border-left: 3px solid #1e3a5f; padding-left: 12px; }
+  .skill-name { font-size: 13px; font-weight: bold; margin-bottom: 2px; }
+  .skill-sub { font-size: 10px; color: #666; }
+  .skill-desc { font-size: 11px; margin-top: 4px; color: #333; }
+  .badges { margin-top: 4px; }
+  .badge { display: inline-block; font-size: 9px; padding: 1px 6px; border-radius: 3px; margin-right: 4px; }
+  .mitre { background: #fee2e2; color: #b91c1c; }
+  .nist { background: #dbeafe; color: #1d4ed8; }
+  .atlas { background: #f3e8ff; color: #7c3aed; }
+  .d3fend { background: #d1fae5; color: #047857; }
+  @media print { .skill { page-break-inside: avoid; } }
+</style></head><body>
+<h1>Cybersecurity Skills Knowledge Base</h1>
+<div class="meta">Exported: ${new Date().toLocaleDateString()} | Filter: ${filterDesc} | Total: ${items.length} skills</div>
+${items.map((s: any) => {
+  const mitre = parseJson(s.mitre_attack);
+  const nist = parseJson(s.nist_csf);
+  const atlas = parseJson(s.atlas_techniques);
+  const d3fend = parseJson(s.d3fend);
+  return `<div class="skill">
+    <div class="skill-name">${s.name}</div>
+    <div class="skill-sub">${s.subdomain}</div>
+    <div class="skill-desc">${(s.description || "").slice(0, 300)}</div>
+    <div class="badges">
+      ${mitre.map((t: string) => `<span class="badge mitre">${t}</span>`).join("")}
+      ${nist.map((t: string) => `<span class="badge nist">${t}</span>`).join("")}
+      ${atlas.map((t: string) => `<span class="badge atlas">${t}</span>`).join("")}
+      ${d3fend.map((t: string) => `<span class="badge d3fend">${t}</span>`).join("")}
+    </div>
+  </div>`;
+}).join("")}
+</body></html>`;
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, "_blank");
+    if (w) { setTimeout(() => { w.print(); }, 500); }
+    URL.revokeObjectURL(url);
+    toast.success(`Prepared ${items.length} skills for PDF export (use Print → Save as PDF)`);
+  };
+
   return (
     <div className="space-y-6">
       {/* ── Header ──────────────────────────────────────────────────────────── */}
@@ -225,6 +306,12 @@ export default function CybersecSkills() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={exportCSV}>
+            <Download className="h-4 w-4" /> CSV
+          </Button>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={exportPDF}>
+            <FileText className="h-4 w-4" /> PDF
+          </Button>
           <Button
             variant="outline"
             size="sm"

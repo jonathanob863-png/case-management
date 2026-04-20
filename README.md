@@ -70,7 +70,7 @@ The platform is organised into 9 workspace groups plus a Home dashboard:
 |---|---|---|
 | **Home** | Unified KPI dashboard | Hub, Exec Summary, My Dashboard, Custom Dashboard |
 | **Case Management** | Case lifecycle and daily operations | Cases (Kanban), Analyst Queue, Case Stream, Review Workflow, Service Requests, Requester Portal, Report Templates, SOP Bot, Training |
-| **RAZOR Intelligence** | OSINT, monitoring, and threat analysis | RAZOR Dashboard (9 monitors), Geo Intel Map, Globe Intel (3D), Intel Hub, Monitoring Searches, Escalations, Watchlist, Shift Brief, Search Builder, OSINT Tool Registry (52 tools), RAZOR AI (Sentinel), Feed Sources, Regional Feed Dashboard |
+| **RAZOR Intelligence** | OSINT, monitoring, and threat analysis | RAZOR Dashboard (9 monitors), Geo Intel Map, Globe Intel (3D), Intel Hub, Monitoring Searches, Escalations, Watchlist, Shift Brief, Search Builder, OSINT Tool Registry (61 tools), RAZOR AI (Sentinel), Feed Sources, Regional Feed Dashboard |
 | **Executive Protection** | Executive risk and digital footprint | Online Risk Profile, Subject Monitoring, PII Removal (21 data brokers), Exec Intel Dashboard, Digital Footprint Scanner (51 platforms), Location Monitor |
 | **Financial Intelligence** | Financial crime and sanctions | Financial Investigations, KYC/AML Hub, Sanctions Screening, Corporate Registry, Crypto Reports, Financial Crime Reports, SAR Generator |
 | **Investigations** | HR, supply chain, and background investigations | HR Investigations (10 complaint types), Background Investigations (5 case types), Supply Chain Risk, Entity Graph, Entity Register, Country Risk Profiling |
@@ -115,7 +115,7 @@ RAZOR is the platform's OSINT feed aggregation and threat monitoring engine. It 
 | **Monitoring Searches** | `/monitoring-searches` | Configurable search queries with scheduling and result management |
 | **Regional Feed Dashboard** | `/regional-feed-dashboard` | Choropleth world map with country-level feed analysis and drill-down |
 | **Search Builder** | `/search-builder` | Advanced OSINT search query builder with boolean logic and category-based OSINT tool suggestions |
-| **OSINT Tool Registry** | `/osint-tool-registry` | 52 curated tools across 11 categories with analyst favourites, search, filtering, and one-click launch |
+| **OSINT Tool Registry** | `/osint-tool-registry` | 61 curated tools across 12 categories with analyst favourites, search, filtering, and one-click launch |
 | **RAZOR AI (Sentinel)** | `/razor` (AI tab) | AI-powered threat analysis and shift brief generation |
 
 ---
@@ -697,7 +697,7 @@ Configure alerting with environment variables:
 
 ### Recently Shipped
 
-- **OSINT Tool Registry** — 52 curated tools across 11 categories (People Search, Username & Social, Domain & Infrastructure, Threat Intelligence, Email & Communication, Image & Video, Dark Web & Leaks, Geolocation, Company & Corporate, Government & Public Records, Wireless & Network) with analyst favourites, search, filtering by category/access/platform, and one-click launch. Category-based tool suggestions are surfaced inside the Search Builder dialog.
+- **OSINT Tool Registry** — 61 curated tools across 12 categories (People Search, Username & Social, Domain & Infrastructure, Threat Intelligence, Email & Communication, Image & Video, Dark Web & Leaks, Geolocation, Company & Corporate, Government & Public Records, Wireless & Network, Social Media Viewers) with analyst favourites, search, filtering by category/access/platform, and one-click launch. Category-based tool suggestions are surfaced inside the Search Builder dialog. The Social Media Viewers (SOCMINT) category includes privacy-preserving frontends for YouTube, Twitter/X, Reddit, Instagram, Bluesky, and Facebook.
 - **Cybersecurity Knowledge Base** — 754 structured cybersecurity skills ingested from the Anthropic Cybersecurity Skills repository, mapped to MITRE ATT&CK techniques and NIST CSF 2.0 functions. Skills are queryable via a dedicated router and automatically injected into Platform Assistant responses when analysts ask security-related questions.
 - **UK/EU People Search Tools** — 5 validated UK/EU-specific OSINT tools added to the registry: 192.com (UK electoral roll), UK-OSINT People Search, data.europa.eu (EU open data), Trace Anyone UK, and EU Sanctions Map.
 - **React Error Boundary Reporting** — ErrorBoundary and RouteErrorBoundary enhanced with structured error reporting via `system.reportClientError` tRPC mutation; errors are logged with pino and trigger owner notifications.

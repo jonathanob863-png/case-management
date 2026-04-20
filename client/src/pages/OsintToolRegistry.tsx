@@ -55,6 +55,9 @@ import {
   XCircle,
   AlertCircle,
   Send,
+  GitCompare,
+  Minus,
+  Check,
 } from "lucide-react";
 
 /* ── Category → icon mapping ─────────────────────────────────────────────── */
@@ -98,7 +101,7 @@ const ACCESS_COLORS: Record<string, string> = {
 };
 
 /* ── Tab type ────────────────────────────────────────────────────────────── */
-type TabKey = "all" | "popular" | "recent" | "requests";
+type TabKey = "all" | "popular" | "recent" | "requests" | "compare";
 
 export default function OsintToolRegistry() {
   const [search, setSearch] = useState("");
@@ -114,7 +117,22 @@ export default function OsintToolRegistry() {
   const [reqCategory, setReqCategory] = useState("");
   const [reqDescription, setReqDescription] = useState("");
   const [reqReason, setReqReason] = useState("");
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareIds, setCompareIds] = useState<number[]>([]);
   const { user } = useAuth();
+
+  const toggleCompare = (id: number) => {
+    setCompareIds(prev => {
+      if (prev.includes(id)) return prev.filter(x => x !== id);
+      if (prev.length >= 3) { toast.error("Compare up to 3 tools"); return prev; }
+      return [...prev, id];
+    });
+  };
+
+  const compareTools = useMemo(() => {
+    if (!tools.data?.tools || compareIds.length === 0) return [];
+    return compareIds.map(id => tools.data!.tools.find((t: any) => t.id === id)).filter(Boolean);
+  }, [tools.data, compareIds]);
 
   const categories = trpc.osintToolRegistry.categories.useQuery();
   const stats = trpc.osintToolRegistry.stats.useQuery();
@@ -260,6 +278,7 @@ export default function OsintToolRegistry() {
           { key: "popular" as TabKey, label: "Popular", icon: Flame },
           { key: "recent" as TabKey, label: "My Recent", icon: Clock },
           { key: "requests" as TabKey, label: "Requests", icon: Send },
+          { key: "compare" as TabKey, label: `Compare${compareIds.length ? ` (${compareIds.length})` : ""}`, icon: GitCompare },
         ]).map((tab) => (
           <button
             key={tab.key}
@@ -709,6 +728,20 @@ export default function OsintToolRegistry() {
                 Clear ({activeFilterCount})
               </Button>
             )}
+            <Button
+              variant={compareMode ? "default" : "outline"}
+              size="sm"
+              className="gap-1.5 ml-auto"
+              onClick={() => { setCompareMode(!compareMode); if (compareMode) setCompareIds([]); }}
+            >
+              <GitCompare className="h-3.5 w-3.5" />
+              {compareMode ? "Exit Compare" : "Compare"}
+            </Button>
+            {compareMode && compareIds.length >= 2 && (
+              <Button size="sm" className="gap-1.5" onClick={() => setActiveTab("compare")}>
+                View Comparison ({compareIds.length})
+              </Button>
+            )}
           </div>
 
           {/* Results */}
@@ -777,6 +810,19 @@ export default function OsintToolRegistry() {
                         >
                           <Heart className={`h-4 w-4 ${fav ? "fill-current" : ""}`} />
                         </button>
+                        {compareMode && (
+                          <button
+                            onClick={() => toggleCompare(tool.id)}
+                            className={`p-0.5 rounded transition-colors ${
+                              compareIds.includes(tool.id)
+                                ? "text-blue-500 bg-blue-500/15"
+                                : "text-muted-foreground/40 hover:text-blue-400"
+                            }`}
+                            title={compareIds.includes(tool.id) ? "Remove from comparison" : "Add to comparison"}
+                          >
+                            {compareIds.includes(tool.id) ? <Check className="h-4 w-4" /> : <GitCompare className="h-4 w-4" />}
+                          </button>
+                        )}
                         {tool.featured && (
                           <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
                         )}
@@ -853,6 +899,131 @@ export default function OsintToolRegistry() {
             </>
           )}
         </>
+      )}
+      {/* ── Compare Tab ──────────────────────────────────────────────────── */}
+      {activeTab === "compare" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <GitCompare className="h-5 w-5 text-blue-500" />
+              Tool Comparison
+            </h2>
+            {compareIds.length < 2 && (
+              <p className="text-sm text-muted-foreground">
+                Select 2-3 tools from the All Tools tab to compare. Use the Compare button to enable selection mode.
+              </p>
+            )}
+            {compareIds.length >= 1 && (
+              <Button variant="ghost" size="sm" onClick={() => setCompareIds([])} className="gap-1 text-muted-foreground">
+                <X className="h-3.5 w-3.5" /> Clear selection
+              </Button>
+            )}
+          </div>
+
+          {compareTools.length < 2 ? (
+            <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+              <GitCompare className="h-10 w-10 mb-3 opacity-40" />
+              <p className="font-medium">Select at least 2 tools to compare</p>
+              <p className="text-sm mt-1">Go to the All Tools tab, click Compare, then select tools.</p>
+              <Button variant="outline" size="sm" className="mt-4 gap-1.5" onClick={() => { setActiveTab("all"); setCompareMode(true); }}>
+                <GitCompare className="h-3.5 w-3.5" /> Select Tools
+              </Button>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-border overflow-hidden">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30">
+                    <th className="text-left p-3 font-medium text-muted-foreground w-40">Property</th>
+                    {compareTools.map((tool: any) => (
+                      <th key={tool.id} className="text-left p-3 font-semibold">
+                        <div className="flex items-center gap-2">
+                          {(() => { const I = CATEGORY_ICONS[tool.category] || Wrench; return <I className="h-4 w-4 text-muted-foreground" />; })()}
+                          {tool.name}
+                          <button onClick={() => toggleCompare(tool.id)} className="ml-auto text-muted-foreground hover:text-destructive">
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    { label: "Category", key: "category" },
+                    { label: "Subcategory", key: "subcategory" },
+                    { label: "Access Type", key: "accessType" },
+                    { label: "Platform", key: "platform" },
+                    { label: "Description", key: "description" },
+                    { label: "URL", key: "url" },
+                    { label: "Featured", key: "featured" },
+                    { label: "Source", key: "sourceRepo" },
+                    { label: "Tags", key: "tags" },
+                  ].map((row) => (
+                    <tr key={row.key} className="border-b border-border/50 hover:bg-muted/20">
+                      <td className="p-3 font-medium text-muted-foreground">{row.label}</td>
+                      {compareTools.map((tool: any) => {
+                        let val = tool[row.key];
+                        if (row.key === "featured") val = val ? "Yes" : "No";
+                        if (row.key === "accessType") val = val === "open_source" ? "Open Source" : val;
+                        if (row.key === "tags") {
+                          const tags = (() => { try { return typeof val === "string" ? JSON.parse(val) : val || []; } catch { return []; } })();
+                          return (
+                            <td key={tool.id} className="p-3">
+                              <div className="flex flex-wrap gap-1">
+                                {tags.slice(0, 6).map((t: string) => (
+                                  <Badge key={t} variant="secondary" className="text-[10px] px-1.5 py-0 font-normal">{t}</Badge>
+                                ))}
+                                {tags.length > 6 && <span className="text-[10px] text-muted-foreground">+{tags.length - 6}</span>}
+                              </div>
+                            </td>
+                          );
+                        }
+                        if (row.key === "url") {
+                          return (
+                            <td key={tool.id} className="p-3">
+                              <a href={val} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs truncate block max-w-[200px]">
+                                {val}
+                              </a>
+                            </td>
+                          );
+                        }
+                        return (
+                          <td key={tool.id} className="p-3 text-xs">
+                            {row.key === "accessType" ? (
+                              <Badge className={`text-[10px] px-1.5 py-0 border-0 ${ACCESS_COLORS[tool.accessType] || ""}`}>{val}</Badge>
+                            ) : (
+                              <span className={val ? "" : "text-muted-foreground/50"}>{val || "—"}</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                  {/* Action row */}
+                  <tr className="bg-muted/20">
+                    <td className="p-3 font-medium text-muted-foreground">Actions</td>
+                    {compareTools.map((tool: any) => (
+                      <td key={tool.id} className="p-3">
+                        <div className="flex items-center gap-2">
+                          <Button size="sm" className="gap-1 text-xs" onClick={() => handleLaunch(tool)}>
+                            <ExternalLink className="h-3 w-3" /> Launch
+                          </Button>
+                          <button
+                            onClick={() => toggleFav.mutate({ toolId: tool.id })}
+                            className={`p-1 rounded ${isFavourited(tool.id) ? "text-rose-500" : "text-muted-foreground hover:text-rose-400"}`}
+                          >
+                            <Heart className={`h-4 w-4 ${isFavourited(tool.id) ? "fill-current" : ""}`} />
+                          </button>
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
