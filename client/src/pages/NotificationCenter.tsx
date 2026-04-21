@@ -105,27 +105,76 @@ export default function NotificationCenter() {
   const totalCount = allNotifications.length;
   const unreadCount = allNotifications.filter(n => !n.isRead).length;
 
-  // Mutations
+  // Mutations — with optimistic updates for instant feedback
   const markRead = trpc.notifications.markRead.useMutation({
-    onSuccess: () => { utils.notifications.unreadCount.invalidate(); utils.notifications.list.invalidate(); },
+    onMutate: async ({ id }) => {
+      await utils.notifications.list.cancel();
+      const prev = utils.notifications.list.getData();
+      utils.notifications.list.setData(undefined, (old: any) => Array.isArray(old) ? old.map((n: any) => n.id === id ? { ...n, read: true } : n) : old);
+      return { prev };
+    },
+    onError: (_e, _v, ctx: any) => { if (ctx?.prev) utils.notifications.list.setData(undefined, ctx.prev); },
+    onSettled: () => { utils.notifications.unreadCount.invalidate(); utils.notifications.list.invalidate(); },
   });
   const markAllRead = trpc.notifications.markAllRead.useMutation({
-    onSuccess: () => { utils.notifications.unreadCount.invalidate(); utils.notifications.list.invalidate(); },
+    onMutate: async () => {
+      await utils.notifications.list.cancel();
+      const prev = utils.notifications.list.getData();
+      utils.notifications.list.setData(undefined, (old: any) => Array.isArray(old) ? old.map((n: any) => ({ ...n, read: true })) : old);
+      return { prev };
+    },
+    onError: (_e, _v, ctx: any) => { if (ctx?.prev) utils.notifications.list.setData(undefined, ctx.prev); },
+    onSettled: () => { utils.notifications.unreadCount.invalidate(); utils.notifications.list.invalidate(); },
   });
   const deleteNotif = trpc.notifications.delete.useMutation({
-    onSuccess: () => { utils.notifications.unreadCount.invalidate(); utils.notifications.list.invalidate(); },
+    onMutate: async ({ id }) => {
+      await utils.notifications.list.cancel();
+      const prev = utils.notifications.list.getData();
+      utils.notifications.list.setData(undefined, (old: any) => Array.isArray(old) ? old.filter((n: any) => n.id !== id) : old);
+      return { prev };
+    },
+    onError: (_e, _v, ctx: any) => { if (ctx?.prev) utils.notifications.list.setData(undefined, ctx.prev); },
+    onSettled: () => { utils.notifications.unreadCount.invalidate(); utils.notifications.list.invalidate(); },
   });
   const ncMarkRead = trpc.notificationCenter.markAsRead.useMutation({
-    onSuccess: () => { utils.notificationCenter.getUnreadCount.invalidate(); utils.notificationCenter.getNotifications.invalidate(); },
+    onMutate: async ({ id }) => {
+      await utils.notificationCenter.getNotifications.cancel();
+      const prev = utils.notificationCenter.getNotifications.getData();
+      utils.notificationCenter.getNotifications.setData(undefined, (old: any) => Array.isArray(old) ? old.map((n: any) => n.id === id ? { ...n, isRead: true, readAt: new Date() } : n) : old);
+      return { prev };
+    },
+    onError: (_e, _v, ctx: any) => { if (ctx?.prev) utils.notificationCenter.getNotifications.setData(undefined, ctx.prev); },
+    onSettled: () => { utils.notificationCenter.getUnreadCount.invalidate(); utils.notificationCenter.getNotifications.invalidate(); },
   });
   const ncMarkAllRead = trpc.notificationCenter.markAllAsRead.useMutation({
-    onSuccess: () => { utils.notificationCenter.getUnreadCount.invalidate(); utils.notificationCenter.getNotifications.invalidate(); },
+    onMutate: async () => {
+      await utils.notificationCenter.getNotifications.cancel();
+      const prev = utils.notificationCenter.getNotifications.getData();
+      utils.notificationCenter.getNotifications.setData(undefined, (old: any) => Array.isArray(old) ? old.map((n: any) => ({ ...n, isRead: true, readAt: new Date() })) : old);
+      return { prev };
+    },
+    onError: (_e, _v, ctx: any) => { if (ctx?.prev) utils.notificationCenter.getNotifications.setData(undefined, ctx.prev); },
+    onSettled: () => { utils.notificationCenter.getUnreadCount.invalidate(); utils.notificationCenter.getNotifications.invalidate(); },
   });
   const ncDelete = trpc.notificationCenter.deleteNotification.useMutation({
-    onSuccess: () => { utils.notificationCenter.getUnreadCount.invalidate(); utils.notificationCenter.getNotifications.invalidate(); },
+    onMutate: async ({ id }) => {
+      await utils.notificationCenter.getNotifications.cancel();
+      const prev = utils.notificationCenter.getNotifications.getData();
+      utils.notificationCenter.getNotifications.setData(undefined, (old: any) => Array.isArray(old) ? old.filter((n: any) => n.id !== id) : old);
+      return { prev };
+    },
+    onError: (_e, _v, ctx: any) => { if (ctx?.prev) utils.notificationCenter.getNotifications.setData(undefined, ctx.prev); },
+    onSettled: () => { utils.notificationCenter.getUnreadCount.invalidate(); utils.notificationCenter.getNotifications.invalidate(); },
   });
   const ncClearAll = trpc.notificationCenter.clearAll.useMutation({
-    onSuccess: () => { utils.notificationCenter.getUnreadCount.invalidate(); utils.notificationCenter.getNotifications.invalidate(); },
+    onMutate: async () => {
+      await utils.notificationCenter.getNotifications.cancel();
+      const prev = utils.notificationCenter.getNotifications.getData();
+      utils.notificationCenter.getNotifications.setData(undefined, () => []);
+      return { prev };
+    },
+    onError: (_e, _v, ctx: any) => { if (ctx?.prev) utils.notificationCenter.getNotifications.setData(undefined, ctx.prev); },
+    onSettled: () => { utils.notificationCenter.getUnreadCount.invalidate(); utils.notificationCenter.getNotifications.invalidate(); },
   });
 
   function handleMarkRead(n: (typeof allNotifications)[0]) {

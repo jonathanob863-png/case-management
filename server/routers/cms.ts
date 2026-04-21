@@ -154,6 +154,12 @@ export const cmsRouter = router({
           priority: input.priority ?? "regular",
         }).catch(() => {});
 
+        // SSE broadcast for real-time dashboard updates
+        try {
+          const { sseBroadcast } = await import("../sseEventBus.js");
+          sseBroadcast("case:created", { caseRef, title: input.title, priority: input.priority ?? "regular", region: input.region });
+        } catch { /* non-blocking */ }
+
         // Fire-and-forget: shared case lookup for AI triage + sanctions + corporate
         (async () => {
           try {
@@ -230,6 +236,50 @@ export const cmsRouter = router({
               }
             } catch (corpErr) {
               logger.error({ err: corpErr }, '[AutoCorpLookup Error]');
+            }
+
+            // ── Auto-Crypto Wallet Lookup for FinCrime/Crypto cases ────────────
+            try {
+              const svcType3 = caseData.serviceType ?? '';
+              if (svcType3.includes('FinCrime') || svcType3.includes('Crypto')) {
+                // Extract potential wallet addresses from the title/notes
+                const textToScan = `${caseData.title} ${caseData.notes ?? ''}`;
+                const btcRegex = /\b(1[a-km-zA-HJ-NP-Z1-9]{25,34}|3[a-km-zA-HJ-NP-Z1-9]{25,34}|bc1[a-zA-HJ-NP-Z0-9]{25,90})\b/g;
+                const ethRegex = /\b(0x[a-fA-F0-9]{40})\b/g;
+                const btcAddresses = textToScan.match(btcRegex) ?? [];
+                const ethAddresses = textToScan.match(ethRegex) ?? [];
+
+                const results: string[] = [];
+                for (const addr of btcAddresses.slice(0, 3)) {
+                  try {
+                    const { lookupBitcoinAddress } = await import('../services/publicApis');
+                    const btcData = await lookupBitcoinAddress(addr);
+                    if (btcData.data) {
+                      results.push(`BTC ${addr.slice(0,8)}…: ${btcData.data.n_tx} txns, balance ${btcData.data.final_balance} sat`);
+                    }
+                  } catch { /* non-blocking */ }
+                }
+                for (const addr of ethAddresses.slice(0, 3)) {
+                  try {
+                    const { getEthBalance } = await import('../services/publicApis');
+                    const ethData = await getEthBalance(addr);
+                    if (ethData.data) {
+                      results.push(`ETH ${addr.slice(0,8)}…: balance ${ethData.data.balanceEth} ETH`);
+                    }
+                  } catch { /* non-blocking */ }
+                }
+
+                if (results.length > 0) {
+                  await db.insert(caseNotes).values({
+                    caseId: caseData.id,
+                    note: `🔗 **Auto-Crypto Wallet Scan:**\n${results.map(r => `- ${r}`).join('\n')}\n\n_${btcAddresses.length + ethAddresses.length} address(es) detected, ${results.length} resolved._`,
+                    createdBy: 0, createdAt: new Date(),
+                  });
+                  logger.info(`[AutoCrypto] Case ${caseRef}: ${results.length} wallet(s) resolved`);
+                }
+              }
+            } catch (cryptoErr) {
+              logger.error({ err: cryptoErr }, '[AutoCrypto Error]');
             }
           } catch (err) {
             logger.error({ err: err }, '[CMS] Fire-and-forget case processing error:');
@@ -374,6 +424,10 @@ export const cmsRouter = router({
               status: rest.status,
               priority: rows[0].priority ?? "regular",
             }).catch(() => {});
+            // SSE broadcast for real-time updates
+            import("../sseEventBus.js").then(({ sseBroadcast }) =>
+              sseBroadcast("case:statusChanged", { id, caseRef: rows[0].caseRef, status: rest.status, title: rows[0].title })
+            ).catch(() => {});
           }
         }
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);

@@ -4318,3 +4318,19 @@ Analysts and managers can register office locations and individual people (trave
 - [x] SOCMINT category mapping in Search Builder — wire "Social Media Viewers" category into SuggestedTools panel so social media search groups surface SOCMINT tools
 - [x] OSINT tool health checker — background job that periodically pings each tool URL and flags unreachable/erroring tools with last_checked/last_status columns + Health tab in registry UI
 - [x] Cybersec Skills gap analysis — view comparing bookmarked skills against team role requirements to identify MITRE ATT&CK coverage gaps and training priorities
+
+## Platform Improvements Roadmap (April 2026)
+
+### Tier 1: High-Impact
+- [x] Floating AI Assistant — persistent context-aware chat widget on every authenticated page (SOP search, page routing, bug reports, text drafting) [ALREADY EXISTS: FloatingHelpBot.tsx + platformAssistantRouter]
+- [x] Optimistic UI Updates — added to NotificationCenter, CybersecSkills, OsintToolRegistry, CmsDashboard, DetectionEngine, ComplianceVault
+- [x] SMTP Email Delivery — test email button in Deployment Settings + testSmtpEmail procedure in systemRouter
+- [x] Real-Time Updates (SSE) — sseEventBus.ts with /api/sse endpoint, broadcasts for case/RAZOR events + useSSE hook
+- [x] Subject/Entity Graph — D3.js force-directed graph [ALREADY EXISTS: SubjectGraph.tsx + EntityGraph.tsx]
+- [x] Dashboard Customisation — [ALREADY EXISTS: CustomDashboard.tsx + DashboardPresets.tsx + MyDashboard.tsx]
+
+### Tier 2: Medium-Impact
+- [x] FinCrime/Crypto Auto-Search — auto-trigger blockchain wallet lookup on FinCrime/Crypto case creation via cms.ts
+- [x] Keyboard Shortcuts — Ctrl+K command palette [ALREADY EXISTS: CommandPalette.tsx]
+- [x] Accessibility Audit — skip-to-main link, aria-labels on 14 icon-only buttons, main landmark id
+- [x] Data Export & Backup — admin-only per-module CSV/JSON export + full database backup (dataExportRouter + DataExport.tsx)

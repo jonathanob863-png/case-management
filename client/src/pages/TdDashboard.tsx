@@ -349,7 +349,7 @@ export default function TdDashboard() {
                   </SelectTrigger>
                   <SelectContent>{STATUSES.map(s => <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>)}</SelectContent>
                 </Select>
-                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteMut.mutate({ id: task.id })}>
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteMut.mutate({ id: task.id })} aria-label="Delete task">
                   <Trash2 className="w-3 h-3" />
                 </Button>
               </div>

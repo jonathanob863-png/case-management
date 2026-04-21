@@ -230,27 +230,61 @@ export default function CmsDashboard() {
   });
 
   const archiveMut = trpc.cms.cases.archive.useMutation({
-    onSuccess: () => {
+    onMutate: async ({ id }) => {
+      await utils.cms.cases.list.cancel();
+      const prev = utils.cms.cases.list.getData();
+      utils.cms.cases.list.setData(undefined, (old: any) => {
+        if (!old?.items) return old;
+        return { ...old, items: old.items.map((c: any) => c.id === id ? { ...c, status: "archived" } : c) };
+      });
+      return { prev };
+    },
+    onError: (e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.cms.cases.list.setData(undefined, ctx.prev); toast.error(e.message); },
+    onSettled: () => {
       toast.success("Case archived");
       utils.cms.cases.list.invalidate();
       utils.cms.cases.stats.invalidate();
     },
-    onError: (e) => toast.error(e.message),
   });
 
   const deleteMut = trpc.cms.cases.delete.useMutation({
-    onSuccess: () => {
+    onMutate: async ({ id }) => {
+      await utils.cms.cases.list.cancel();
+      const prev = utils.cms.cases.list.getData();
+      utils.cms.cases.list.setData(undefined, (old: any) => {
+        if (!old?.items) return old;
+        return { ...old, items: old.items.filter((c: any) => c.id !== id), total: (old.total ?? 1) - 1 };
+      });
+      return { prev };
+    },
+    onError: (e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.cms.cases.list.setData(undefined, ctx.prev); toast.error(e.message); },
+    onSettled: () => {
       toast.success("Case moved to Recycle Bin");
       utils.cms.cases.list.invalidate();
       utils.cms.cases.stats.invalidate();
       utils.cms.cases.listDeleted.invalidate();
     },
-    onError: (e) => toast.error(e.message),
   });
 
   const toggleCheckMut = trpc.cms.cases.toggleChecklist.useMutation({
-    onSuccess: () => utils.cms.cases.list.invalidate(),
-    onError: (e) => toast.error(e.message),
+    onMutate: async ({ id, index, checked }) => {
+      await utils.cms.cases.list.cancel();
+      const prev = utils.cms.cases.list.getData();
+      utils.cms.cases.list.setData(undefined, (old: any) => {
+        if (!old?.items) return old;
+        return { ...old, items: old.items.map((c: any) => {
+          if (c.id !== id) return c;
+          try {
+            const cl = typeof c.checklist === "string" ? JSON.parse(c.checklist) : (c.checklist ?? []);
+            if (cl[index]) cl[index].checked = checked;
+            return { ...c, checklist: JSON.stringify(cl) };
+          } catch { return c; }
+        })};
+      });
+      return { prev };
+    },
+    onError: (e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.cms.cases.list.setData(undefined, ctx.prev); toast.error(e.message); },
+    onSettled: () => utils.cms.cases.list.invalidate(),
   });
 
   const { data: deletedCases = [] } = trpc.cms.cases.listDeleted.useQuery(undefined, {

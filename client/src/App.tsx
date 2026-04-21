@@ -199,6 +199,7 @@ const ApiUsageAnalytics = lazy(() => import("./pages/ApiUsageAnalytics"));
 const OpsHealthDashboard = lazy(() => import("./pages/OpsHealthDashboard"));
 const OsintToolRegistry = lazy(() => import("./pages/OsintToolRegistry"));
 const CybersecSkills = lazy(() => import("./pages/CybersecSkills"));
+const DataExport = lazy(() => import("./pages/DataExport"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -441,6 +442,7 @@ function Router() {
       <Route path={"/api-keys"} component={ApiKeys} />
       <Route path={"/deployment-settings"} component={DeploymentSettings} />
       <Route path={"/setup"} component={SetupWizard} />
+      <Route path={"/data-export"} component={DataExport} />
       {/* All authenticated routes */}
       <Route component={AuthenticatedApp} />
     </Switch>

@@ -170,9 +170,19 @@ export default function OsintToolRegistry() {
   });
 
   const toggleFav = trpc.osintToolRegistry.toggleFavourite.useMutation({
-    onSuccess: (result) => {
+    onMutate: async ({ toolId }) => {
+      await utils.osintToolRegistry.myFavourites.cancel();
+      const prev = utils.osintToolRegistry.myFavourites.getData();
+      utils.osintToolRegistry.myFavourites.setData(undefined, (old: any) => {
+        if (!Array.isArray(old)) return old;
+        return old.includes(toolId) ? old.filter((id: number) => id !== toolId) : [...old, toolId];
+      });
+      return { prev };
+    },
+    onError: (_e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.osintToolRegistry.myFavourites.setData(undefined, ctx.prev); },
+    onSettled: (result) => {
       utils.osintToolRegistry.myFavourites.invalidate();
-      toast.success(result.favourited ? "Added to favourites" : "Removed from favourites");
+      if (result) toast.success(result.favourited ? "Added to favourites" : "Removed from favourites");
     },
   });
 

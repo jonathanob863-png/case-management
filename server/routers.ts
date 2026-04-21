@@ -109,6 +109,7 @@ import { geoAlertZonesRouter } from "./routers/geoAlertZones";
 import { aiDisciplineRouter } from "./routers/aiDiscipline";
 import { opsHealthRouter } from "./routers/opsHealth";
 import { stripeRouter } from "./stripeIntegration";
+import { dataExportRouter } from "./routers/dataExport";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -3905,6 +3906,7 @@ export const appRouter = router({
   xyops: xyopsRouter,
   publicApis: publicApisRouter,
   playbooks: playbooksRouter,
+  dataExport: dataExportRouter,
 });
 export type AppRouter = typeof appRouter;
 

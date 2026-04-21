@@ -262,6 +262,10 @@ async function startServer() {
     }
   };
 
+  // SSE real-time event stream (auth optional — userId extracted from session)
+  const { createSSERouter } = await import('../sseEventBus.js');
+  app.use(createSSERouter());
+
   // CSV Bulk Import REST endpoints (auth required — admin-level data ingestion)
   const { csvImportRouter } = await import('../csvImport.js');
   app.use('/api/import', requireSessionAuth, csvImportRouter);

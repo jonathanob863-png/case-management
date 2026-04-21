@@ -637,10 +637,10 @@ export default function DpiaGenerator() {
                           <Button variant="ghost" size="icon" className="h-6 w-6" title="Version History" onClick={() => setShowVersionHistory(tpl.id)}>
                             <History className="w-3 h-3" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openEditTemplate(tpl)}>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openEditTemplate(tpl)} aria-label="Edit template">
                             <Pencil className="w-3 h-3" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-6 w-6 text-red-400" onClick={() => { if (confirm(`Delete template "${tpl.name}"?`)) deleteTemplateMut.mutate({ id: tpl.id }); }}>
+                          <Button variant="ghost" size="icon" className="h-6 w-6 text-red-400" aria-label="Delete template" onClick={() => { if (confirm(`Delete template "${tpl.name}"?`)) deleteTemplateMut.mutate({ id: tpl.id }); }}>
                             <Trash2 className="w-3 h-3" />
                           </Button>
                         </div>

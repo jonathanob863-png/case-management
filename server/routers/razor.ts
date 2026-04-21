@@ -160,7 +160,15 @@ export const razorRouter = router({
               '/razor'
             );
           } catch { /* non-blocking */ }
+          // SSE broadcast for real-time dashboard
+          import("../sseEventBus.js").then(({ sseBroadcast }) =>
+            sseBroadcast("razor:escalation", { id: newId, title: input.title, severity: input.severity, region: input.region })
+          ).catch(() => {});
         }
+        // SSE broadcast for new RAZOR entry
+        import("../sseEventBus.js").then(({ sseBroadcast }) =>
+          sseBroadcast("razor:created", { id: newId, title: input.title, escalated: input.escalated })
+        ).catch(() => {});
         await cacheDel(`hub:liveMetrics:${ctx.user.tenantId ?? 0}`);
         return { success: true, id: newId };
     }),

@@ -663,13 +663,13 @@ export default function SubjectGraph() {
                 />
                 {/* Zoom Controls */}
                 <div className="absolute top-3 right-3 flex flex-col gap-1">
-                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleZoomIn}>
+                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleZoomIn} aria-label="Zoom in">
                     <ZoomIn className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleZoomOut}>
+                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleZoomOut} aria-label="Zoom out">
                     <ZoomOut className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleFitView}>
+                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleFitView} aria-label="Fit to view">
                     <Maximize2 className="w-4 h-4" />
                   </Button>
                 </div>

@@ -500,7 +500,7 @@ function ProjectDetail({
     <div className="p-6 space-y-6 max-w-[1200px] mx-auto">
       {/* Header */}
       <div className="flex items-start gap-4">
-        <Button variant="ghost" size="icon" onClick={onBack} className="mt-1">
+        <Button variant="ghost" size="icon" onClick={onBack} className="mt-1" aria-label="Go back">
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div className="flex-1">
@@ -534,7 +534,7 @@ function ProjectDetail({
               })}
             </SelectContent>
           </Select>
-          <Button variant="ghost" size="icon" onClick={onDelete} className="text-red-400 hover:text-red-300">
+          <Button variant="ghost" size="icon" onClick={onDelete} className="text-red-400 hover:text-red-300" aria-label="Delete project">
             <Trash2 className="w-4 h-4" />
           </Button>
         </div>

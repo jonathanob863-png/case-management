@@ -85,7 +85,16 @@ export default function DetectionEngine() {
   const utils = trpc.useUtils();
 
   const toggleRule = trpc.detectionEngine.toggleRule.useMutation({
-    onSuccess: () => { utils.detectionEngine.listRules.invalidate(); utils.detectionEngine.getStats.invalidate(); toast.success("Rule updated"); },
+    onMutate: async ({ id, enabled }) => {
+      await utils.detectionEngine.listRules.cancel();
+      const prev = utils.detectionEngine.listRules.getData();
+      utils.detectionEngine.listRules.setData(undefined, (old: any) =>
+        Array.isArray(old) ? old.map((r: any) => r.id === id ? { ...r, enabled } : r) : old
+      );
+      return { prev };
+    },
+    onError: (_e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.detectionEngine.listRules.setData(undefined, ctx.prev); },
+    onSettled: () => { utils.detectionEngine.listRules.invalidate(); utils.detectionEngine.getStats.invalidate(); toast.success("Rule updated"); },
   });
   const generateRule = trpc.detectionEngine.generateRule.useMutation({
     onSuccess: (data) => { toast.success("Rule generated — review and save"); setShowGenerate(false); },
@@ -94,7 +103,16 @@ export default function DetectionEngine() {
     onSuccess: () => { toast.success("Threat analysis complete"); },
   });
   const updateAlert = trpc.detectionEngine.updateAlertStatus.useMutation({
-    onSuccess: () => { utils.detectionEngine.listAlerts.invalidate(); utils.detectionEngine.getStats.invalidate(); toast.success("Alert updated"); },
+    onMutate: async ({ id, status }) => {
+      await utils.detectionEngine.listAlerts.cancel();
+      const prev = utils.detectionEngine.listAlerts.getData();
+      utils.detectionEngine.listAlerts.setData(undefined, (old: any) =>
+        Array.isArray(old) ? old.map((a: any) => a.id === id ? { ...a, status } : a) : old
+      );
+      return { prev };
+    },
+    onError: (_e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.detectionEngine.listAlerts.setData(undefined, ctx.prev); },
+    onSettled: () => { utils.detectionEngine.listAlerts.invalidate(); utils.detectionEngine.getStats.invalidate(); toast.success("Alert updated"); },
   });
 
   const toggleExpand = (id: number) => {

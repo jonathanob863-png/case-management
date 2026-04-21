@@ -490,6 +490,7 @@ export default function DeploymentSettings() {
         <EnvRow name="SMTP_PASS" description="SMTP password or app-specific password. Never commit this to source control." required />
         <EnvRow name="SMTP_FROM" value={d.smtpFrom} description="The 'From' address shown in outgoing emails (e.g. noreply@example.com). Defaults to SMTP_USER." />
         <EnvRow name="NOTIFY_EMAIL" value={d.notifyEmail} description="Admin email address for system notifications and owner alerts." />
+        {d.smtpConfigured && <SmtpTestButton />}
       </Section>
 
       {/* LLM */}
@@ -586,6 +587,38 @@ export default function DeploymentSettings() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function SmtpTestButton() {
+  const [email, setEmail] = useState("");
+  const [sending, setSending] = useState(false);
+  const testMut = trpc.system.testSmtpEmail.useMutation({
+    onSuccess: (res) => {
+      setSending(false);
+      if (res.ok) toast.success(res.message || "Test email sent!");
+      else toast.error(res.error || "Failed to send test email");
+    },
+    onError: (e) => { setSending(false); toast.error(e.message); },
+  });
+  return (
+    <div className="flex items-center gap-2 mt-3 pt-3" style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+      <Mail className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+      <input
+        type="email"
+        placeholder="test@example.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="flex-1 bg-transparent border border-white/10 rounded-md px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
+      />
+      <button
+        disabled={!email || sending}
+        onClick={() => { setSending(true); testMut.mutate({ recipientEmail: email }); }}
+        className="px-3 py-1.5 text-xs font-medium rounded-md bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+      >
+        {sending ? "Sending…" : "Send Test Email"}
+      </button>
     </div>
   );
 }

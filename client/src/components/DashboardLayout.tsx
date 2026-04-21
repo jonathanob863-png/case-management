@@ -110,6 +110,7 @@ import {
   Copy,
   Star,
   Wrench,
+  HardDrive,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { CSSProperties, useEffect, useRef, useState } from "react";
@@ -267,6 +268,7 @@ const NAV_GROUPS = [
       { icon: LayoutDashboard, label: "Dashboard Presets",    path: "/admin/dashboard-presets" },
       { icon: Globe,      label: "Domain Management",     path: "/admin/domains" },
       { icon: ShieldCheck, label: "MCP Security",          path: "/admin/mcp-security" },
+      { icon: HardDrive,   label: "Data Export & Backup",  path: "/data-export" },
     ],
   },
   {
@@ -452,6 +454,8 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
 
   return (
     <>
+      {/* Skip to main content link for keyboard/screen reader users */}
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:bg-primary focus:text-primary-foreground focus:px-4 focus:py-2 focus:rounded-md focus:text-sm focus:font-medium">Skip to main content</a>
       <div className="relative" ref={sidebarRef}>
         <Sidebar collapsible="icon" disableTransition={isResizing}
           style={{ borderRight: "1px solid oklch(1 0 0 / 6%)" }}>
@@ -671,7 +675,7 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
 
         <SandboxBanner />
         {/* Page content */}
-        <main className={location === "/hub" || location === "/" ? "flex-1 overflow-auto" : "flex-1 p-5"}>
+        <main id="main-content" className={location === "/hub" || location === "/" ? "flex-1 overflow-auto" : "flex-1 p-5"}>
           {children}
         </main>
       </SidebarInset>

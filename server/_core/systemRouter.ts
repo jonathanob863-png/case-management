@@ -693,6 +693,53 @@ export const systemRouter = router({
       return { reported: true };
     }),
 
+  /** Send a test email to verify SMTP configuration */
+  testSmtpEmail: adminProcedure
+    .input(z.object({ recipientEmail: z.string().email() }))
+    .mutation(async ({ input }) => {
+      if (!ENV.smtpHost || !ENV.smtpUser || !ENV.smtpPass) {
+        return { ok: false, error: "SMTP is not configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASS first." };
+      }
+      try {
+        const nodemailer = await import("nodemailer");
+        const transporter = nodemailer.createTransport({
+          host: ENV.smtpHost,
+          port: ENV.smtpPort,
+          secure: ENV.smtpPort === 465,
+          auth: { user: ENV.smtpUser, pass: ENV.smtpPass },
+          connectionTimeout: 10000,
+          greetingTimeout: 10000,
+        });
+        // Verify connection first
+        await transporter.verify();
+        // Send test email
+        await transporter.sendMail({
+          from: ENV.smtpFrom ? `"TriveraCore" <${ENV.smtpFrom}>` : ENV.smtpUser,
+          to: input.recipientEmail,
+          subject: "[TriveraCore] SMTP Test — Email Delivery Confirmed",
+          text: `This is a test email from TriveraCore.\n\nIf you received this, your SMTP configuration is working correctly.\n\nServer: ${ENV.smtpHost}:${ENV.smtpPort}\nFrom: ${ENV.smtpFrom || ENV.smtpUser}\nTimestamp: ${new Date().toISOString()}`,
+          html: `
+            <div style="font-family:system-ui,-apple-system,sans-serif;max-width:500px;margin:0 auto;">
+              <div style="background:#059669;padding:16px 20px;border-radius:8px 8px 0 0;">
+                <h2 style="color:#fff;margin:0;font-size:16px;">SMTP Test Successful</h2>
+              </div>
+              <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:20px;">
+                <p style="color:#334155;">Your SMTP configuration is working correctly.</p>
+                <table style="width:100%;font-size:13px;border-collapse:collapse;margin:12px 0;">
+                  <tr><td style="padding:6px 0;color:#64748b;">Server</td><td>${ENV.smtpHost}:${ENV.smtpPort}</td></tr>
+                  <tr><td style="padding:6px 0;color:#64748b;">From</td><td>${ENV.smtpFrom || ENV.smtpUser}</td></tr>
+                  <tr><td style="padding:6px 0;color:#64748b;">Sent</td><td>${new Date().toISOString()}</td></tr>
+                </table>
+                <p style="color:#94a3b8;font-size:11px;margin-top:16px;">TriveraCore — Operations Platform</p>
+              </div>
+            </div>`,
+        });
+        return { ok: true, message: `Test email sent to ${input.recipientEmail}` };
+      } catch (err: any) {
+        return { ok: false, error: err?.message ?? "SMTP connection failed" };
+      }
+    }),
+
   /** Mark a wizard step as reviewed for the current user */
   markStepReviewed: publicProcedure
     .input(z.object({

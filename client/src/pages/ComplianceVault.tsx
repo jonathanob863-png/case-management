@@ -138,19 +138,55 @@ export default function ComplianceVault() {
   });
 
   const archiveMut = trpc.complianceVault.archive.useMutation({
-    onSuccess: () => { toast.success("Document archived"); utils.complianceVault.invalidate(); },
+    onMutate: async ({ id }) => {
+      await utils.complianceVault.list.cancel();
+      const prev = utils.complianceVault.list.getData();
+      utils.complianceVault.list.setData(undefined, (old: any) =>
+        Array.isArray(old) ? old.map((d: any) => d.id === id ? { ...d, status: "archived" } : d) : old
+      );
+      return { prev };
+    },
+    onError: (_e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.complianceVault.list.setData(undefined, ctx.prev); },
+    onSettled: () => { toast.success("Document archived"); utils.complianceVault.invalidate(); },
   });
 
   const restoreMut = trpc.complianceVault.restore.useMutation({
-    onSuccess: () => { toast.success("Document restored"); utils.complianceVault.invalidate(); },
+    onMutate: async ({ id }) => {
+      await utils.complianceVault.list.cancel();
+      const prev = utils.complianceVault.list.getData();
+      utils.complianceVault.list.setData(undefined, (old: any) =>
+        Array.isArray(old) ? old.map((d: any) => d.id === id ? { ...d, status: "active" } : d) : old
+      );
+      return { prev };
+    },
+    onError: (_e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.complianceVault.list.setData(undefined, ctx.prev); },
+    onSettled: () => { toast.success("Document restored"); utils.complianceVault.invalidate(); },
   });
 
   const deleteMut = trpc.complianceVault.delete.useMutation({
-    onSuccess: () => { toast.success("Document deleted"); setShowDetail(null); utils.complianceVault.invalidate(); },
+    onMutate: async ({ id }) => {
+      await utils.complianceVault.list.cancel();
+      const prev = utils.complianceVault.list.getData();
+      utils.complianceVault.list.setData(undefined, (old: any) =>
+        Array.isArray(old) ? old.filter((d: any) => d.id !== id) : old
+      );
+      return { prev };
+    },
+    onError: (_e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.complianceVault.list.setData(undefined, ctx.prev); },
+    onSettled: () => { toast.success("Document deleted"); setShowDetail(null); utils.complianceVault.invalidate(); },
   });
 
   const approveMut = trpc.complianceVault.approve.useMutation({
-    onSuccess: () => { toast.success("Document approved"); utils.complianceVault.invalidate(); },
+    onMutate: async ({ id }) => {
+      await utils.complianceVault.list.cancel();
+      const prev = utils.complianceVault.list.getData();
+      utils.complianceVault.list.setData(undefined, (old: any) =>
+        Array.isArray(old) ? old.map((d: any) => d.id === id ? { ...d, status: "approved" } : d) : old
+      );
+      return { prev };
+    },
+    onError: (_e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.complianceVault.list.setData(undefined, ctx.prev); },
+    onSettled: () => { toast.success("Document approved"); utils.complianceVault.invalidate(); },
   });
 
   const docs = (docsQuery.data || []) as Doc[];

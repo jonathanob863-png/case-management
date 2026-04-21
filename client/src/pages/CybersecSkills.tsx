@@ -164,14 +164,32 @@ export default function CybersecSkills() {
   });
 
   const bookmarkMutation = trpc.cybersecSkills.bookmark.useMutation({
-    onSuccess: () => {
+    onMutate: async ({ skillId }) => {
+      await utils.cybersecSkills.myBookmarks.cancel();
+      const prev = utils.cybersecSkills.myBookmarks.getData();
+      utils.cybersecSkills.myBookmarks.setData(undefined, (old: any) =>
+        Array.isArray(old) ? [...old, { skillId, id: -Date.now() }] : old
+      );
+      return { prev };
+    },
+    onError: (_e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.cybersecSkills.myBookmarks.setData(undefined, ctx.prev); },
+    onSettled: () => {
       utils.cybersecSkills.myBookmarks.invalidate();
       toast.success("Skill bookmarked");
     },
   });
 
   const unbookmarkMutation = trpc.cybersecSkills.unbookmark.useMutation({
-    onSuccess: () => {
+    onMutate: async ({ skillId }) => {
+      await utils.cybersecSkills.myBookmarks.cancel();
+      const prev = utils.cybersecSkills.myBookmarks.getData();
+      utils.cybersecSkills.myBookmarks.setData(undefined, (old: any) =>
+        Array.isArray(old) ? old.filter((b: any) => b.skillId !== skillId) : old
+      );
+      return { prev };
+    },
+    onError: (_e: any, _v: any, ctx: any) => { if (ctx?.prev) utils.cybersecSkills.myBookmarks.setData(undefined, ctx.prev); },
+    onSettled: () => {
       utils.cybersecSkills.myBookmarks.invalidate();
       toast.success("Bookmark removed");
     },

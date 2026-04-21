@@ -310,7 +310,7 @@ export default function ApiKeys() {
           </p>
           <div className="flex items-center gap-2 bg-muted rounded-lg p-3 mt-2">
             <code className="flex-1 text-xs break-all">{createdKey}</code>
-            <Button variant="ghost" size="icon" onClick={copyKey} className="shrink-0">
+            <Button variant="ghost" size="icon" onClick={copyKey} className="shrink-0" aria-label="Copy API key">
               {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
             </Button>
           </div>
