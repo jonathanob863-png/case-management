@@ -1196,7 +1196,8 @@ function DiscoveryTab() {
   );
   const discoveryStats = trpc.osintToolRegistry.discoveryStats.useQuery(undefined, { staleTime: 30_000 });
 
-  const [previewResults, setPreviewResults] = useState<Array<{ name: string; slug: string; url: string; stars: number; category: string; language: string; description: string }>>([]);
+  const [previewResults, setPreviewResults] = useState<Array<{ name: string; slug: string; url: string; stars: number; category: string; language: string; description: string; status?: 'new' | 'duplicate_registry' | 'duplicate_discovery' }>>([]);
+  const [previewFilter, setPreviewFilter] = useState<'all' | 'new' | 'duplicate'>('all');
   const [showPreview, setShowPreview] = useState(false);
 
   const runGithub = trpc.osintToolRegistry.runGithubDiscovery.useMutation({
@@ -1204,7 +1205,9 @@ function DiscoveryTab() {
       if (data.dryRun && data.preview) {
         setPreviewResults(data.preview);
         setShowPreview(true);
-        toast.info(`Preview: ${data.discovered} new tools would be discovered, ${data.duplicates} duplicates skipped`);
+        const newCount = data.preview.filter((p: any) => p.status === 'new').length;
+        const dupCount = data.preview.filter((p: any) => p.status !== 'new').length;
+        toast.info(`Preview: ${newCount} new tools would be added, ${dupCount} already exist in registry/queue`);
       } else {
         toast.success(`GitHub scan complete: ${data.discovered} new tools found, ${data.duplicates} duplicates skipped`);
         setShowPreview(false);
@@ -1295,16 +1298,22 @@ function DiscoveryTab() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Eye className="h-4 w-4 text-blue-400" />
-              <span className="text-sm font-medium text-blue-400">Preview Mode</span>
-              <Badge variant="outline" className="bg-blue-500/15 text-blue-400 border-blue-500/30 text-xs">
-                {previewResults.length} new tools would be added
+              <span className="text-sm font-medium text-blue-400">Preview Diff</span>
+              <Badge variant="outline" className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 text-xs">
+                {previewResults.filter(p => p.status === 'new').length} new
+              </Badge>
+              <Badge variant="outline" className="bg-amber-500/15 text-amber-400 border-amber-500/30 text-xs">
+                {previewResults.filter(p => p.status === 'duplicate_registry').length} in registry
+              </Badge>
+              <Badge variant="outline" className="bg-zinc-500/15 text-zinc-400 border-zinc-500/30 text-xs">
+                {previewResults.filter(p => p.status === 'duplicate_discovery').length} in queue
               </Badge>
             </div>
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => { setShowPreview(false); setPreviewResults([]); }}
+                onClick={() => { setShowPreview(false); setPreviewResults([]); setPreviewFilter('all'); }}
                 className="text-xs h-7"
               >
                 <X className="h-3 w-3 mr-1" /> Dismiss
@@ -1312,18 +1321,33 @@ function DiscoveryTab() {
               <Button
                 size="sm"
                 onClick={() => { runGithub.mutate({}); }}
-                disabled={runGithub.isPending}
+                disabled={runGithub.isPending || previewResults.filter(p => p.status === 'new').length === 0}
                 className="text-xs h-7 bg-emerald-600 hover:bg-emerald-700"
               >
                 {runGithub.isPending ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Check className="h-3 w-3 mr-1" />}
-                Commit {previewResults.length} Tools
+                Commit {previewResults.filter(p => p.status === 'new').length} New Tools
               </Button>
             </div>
+          </div>
+          {/* Filter tabs */}
+          <div className="flex items-center gap-1">
+            {(['all', 'new', 'duplicate'] as const).map(f => (
+              <Button
+                key={f}
+                size="sm"
+                variant="ghost"
+                onClick={() => setPreviewFilter(f)}
+                className={`text-xs h-6 px-2 ${previewFilter === f ? 'bg-muted text-foreground' : 'text-muted-foreground'}`}
+              >
+                {f === 'all' ? `All (${previewResults.length})` : f === 'new' ? `New (${previewResults.filter(p => p.status === 'new').length})` : `Duplicates (${previewResults.filter(p => p.status !== 'new').length})`}
+              </Button>
+            ))}
           </div>
           <div className="max-h-[300px] overflow-y-auto rounded border border-border/50">
             <table className="w-full text-xs">
               <thead className="sticky top-0 bg-muted/80 backdrop-blur-sm">
                 <tr className="text-muted-foreground text-left">
+                  <th className="px-3 py-1.5 font-medium w-[60px]">Status</th>
                   <th className="px-3 py-1.5 font-medium">Repository</th>
                   <th className="px-3 py-1.5 font-medium">Stars</th>
                   <th className="px-3 py-1.5 font-medium">Category</th>
@@ -1332,27 +1356,47 @@ function DiscoveryTab() {
                 </tr>
               </thead>
               <tbody>
-                {previewResults.sort((a, b) => b.stars - a.stars).map((r) => (
-                  <tr key={r.slug} className="border-t border-border/30 hover:bg-muted/20">
-                    <td className="px-3 py-1.5">
-                      <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline flex items-center gap-1">
-                        {r.name}
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </td>
-                    <td className="px-3 py-1.5">
-                      <span className="flex items-center gap-1 text-amber-400">
-                        <Star className="h-3 w-3" />
-                        {r.stars.toLocaleString()}
-                      </span>
-                    </td>
-                    <td className="px-3 py-1.5">
-                      <Badge variant="outline" className="text-[10px] px-1.5 py-0">{r.category}</Badge>
-                    </td>
-                    <td className="px-3 py-1.5 text-muted-foreground">{r.language || '—'}</td>
-                    <td className="px-3 py-1.5 text-muted-foreground truncate max-w-[300px]" title={r.description}>{r.description || '—'}</td>
-                  </tr>
-                ))}
+                {previewResults
+                  .filter(r => previewFilter === 'all' ? true : previewFilter === 'new' ? r.status === 'new' : r.status !== 'new')
+                  .sort((a, b) => {
+                    // New first, then by stars descending
+                    if (a.status === 'new' && b.status !== 'new') return -1;
+                    if (a.status !== 'new' && b.status === 'new') return 1;
+                    return b.stars - a.stars;
+                  })
+                  .map((r) => {
+                    const statusConfig = r.status === 'new'
+                      ? { label: 'NEW', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' }
+                      : r.status === 'duplicate_registry'
+                      ? { label: 'REGISTRY', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' }
+                      : { label: 'QUEUED', cls: 'bg-zinc-500/15 text-zinc-400 border-zinc-500/30' };
+                    return (
+                      <tr key={r.slug} className={`border-t border-border/30 hover:bg-muted/20 ${r.status !== 'new' ? 'opacity-60' : ''}`}>
+                        <td className="px-3 py-1.5">
+                          <Badge variant="outline" className={`${statusConfig.cls} text-[9px] px-1 py-0 border font-mono`}>
+                            {statusConfig.label}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-1.5">
+                          <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline flex items-center gap-1">
+                            {r.name}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </td>
+                        <td className="px-3 py-1.5">
+                          <span className="flex items-center gap-1 text-amber-400">
+                            <Star className="h-3 w-3" />
+                            {r.stars.toLocaleString()}
+                          </span>
+                        </td>
+                        <td className="px-3 py-1.5">
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0">{r.category}</Badge>
+                        </td>
+                        <td className="px-3 py-1.5 text-muted-foreground">{r.language || '—'}</td>
+                        <td className="px-3 py-1.5 text-muted-foreground truncate max-w-[250px]" title={r.description}>{r.description || '—'}</td>
+                      </tr>
+                    );
+                  })}
               </tbody>
             </table>
           </div>

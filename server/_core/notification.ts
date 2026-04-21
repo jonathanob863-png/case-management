@@ -39,12 +39,13 @@ async function sendSmtpNotification(title: string, content: string): Promise<boo
       secure: ENV.smtpPort === 465,
       auth: { user: ENV.smtpUser, pass: ENV.smtpPass },
     });
+    const isHtml = content.trim().startsWith('<!DOCTYPE') || content.trim().startsWith('<html');
     await transporter.sendMail({
       from: ENV.smtpFrom || ENV.smtpUser,
       to: ENV.notifyEmail,
       subject: `[TriveraCore] ${title}`,
-      text: content,
-      html: `<h2>${title}</h2><pre style="font-family:sans-serif;white-space:pre-wrap">${content}</pre>`,
+      text: isHtml ? title : content,
+      html: isHtml ? content : `<h2>${title}</h2><pre style="font-family:sans-serif;white-space:pre-wrap">${content}</pre>`,
     });
     return true;
   } catch (error) {
@@ -113,13 +114,14 @@ export async function notifyTeamEmails(
     });
 
     // Send to all recipients in one email (BCC for privacy)
+    const isHtml = content.trim().startsWith('<!DOCTYPE') || content.trim().startsWith('<html');
     await transporter.sendMail({
       from: ENV.smtpFrom || ENV.smtpUser,
       to: validEmails[0],
       bcc: validEmails.slice(1).join(', '),
       subject: `[TriveraCore] ${title}`,
-      text: content,
-      html: `<h2>${title}</h2><pre style="font-family:sans-serif;white-space:pre-wrap">${content}</pre>`,
+      text: isHtml ? title : content,
+      html: isHtml ? content : `<h2>${title}</h2><pre style="font-family:sans-serif;white-space:pre-wrap">${content}</pre>`,
     });
     sent = validEmails.length;
   } catch (error) {

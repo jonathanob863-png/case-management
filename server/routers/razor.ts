@@ -1909,16 +1909,83 @@ export async function startShiftHandoverScheduler() {
             const { broadcast } = await import('../sseEventBus.js');
             const briefAge = Math.round((Date.now() - Number(brief.createdAt)) / 60000);
             const escalationTitle = `⚠️ Shift Handover Unacknowledged (${briefAge}min)`;
-            const escalationContent = `Shift brief "${brief.title || 'Shift Brief #' + brief.id}" was generated ${briefAge} minutes ago but has 0 acknowledgements from ${totalActive} active team members. Please follow up with the incoming shift team.`;
+            const briefName = brief.title || `Shift Brief #${brief.id}`;
+            const escalationContent = `Shift brief "${briefName}" was generated ${briefAge} minutes ago but has 0 acknowledgements from ${totalActive} active team members. Please follow up with the incoming shift team.`;
 
-            // Notify owner
-            await notifyOwner({ title: escalationTitle, content: escalationContent });
+            // Build rich HTML email template
+            const escalationHtml = `
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#0f1117;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#0f1117;padding:32px 16px">
+  <tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="background:#1a1d27;border-radius:12px;overflow:hidden;border:1px solid #2a2d3a">
+      <!-- Header -->
+      <tr><td style="background:linear-gradient(135deg,#dc2626 0%,#b91c1c 100%);padding:24px 32px">
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="color:#fff;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase">⚠️ ESCALATION ALERT</td>
+            <td align="right" style="color:rgba(255,255,255,0.8);font-size:12px">${new Date().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+          </tr>
+        </table>
+      </td></tr>
+      <!-- Body -->
+      <tr><td style="padding:32px">
+        <h1 style="margin:0 0 8px;color:#f1f5f9;font-size:20px;font-weight:700">Shift Handover Unacknowledged</h1>
+        <p style="margin:0 0 24px;color:#94a3b8;font-size:14px;line-height:1.5">A shift brief has exceeded the escalation threshold with zero acknowledgements.</p>
+        <!-- Detail card -->
+        <table width="100%" cellpadding="0" cellspacing="0" style="background:#0f1117;border-radius:8px;border:1px solid #2a2d3a;margin-bottom:24px">
+          <tr><td style="padding:20px">
+            <table width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="color:#64748b;font-size:12px;padding-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Brief Title</td>
+                <td align="right" style="color:#f1f5f9;font-size:14px;padding-bottom:12px;font-weight:600">${briefName}</td>
+              </tr>
+              <tr><td colspan="2" style="border-top:1px solid #1e2030"></td></tr>
+              <tr>
+                <td style="color:#64748b;font-size:12px;padding-top:12px;padding-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Time Elapsed</td>
+                <td align="right" style="color:#ef4444;font-size:14px;padding-top:12px;padding-bottom:12px;font-weight:700">${briefAge} minutes</td>
+              </tr>
+              <tr><td colspan="2" style="border-top:1px solid #1e2030"></td></tr>
+              <tr>
+                <td style="color:#64748b;font-size:12px;padding-top:12px;padding-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Acknowledgements</td>
+                <td align="right" style="color:#ef4444;font-size:14px;padding-top:12px;padding-bottom:12px;font-weight:700">0 of ${totalActive} active members</td>
+              </tr>
+              <tr><td colspan="2" style="border-top:1px solid #1e2030"></td></tr>
+              <tr>
+                <td style="color:#64748b;font-size:12px;padding-top:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Escalation Window</td>
+                <td align="right" style="color:#f59e0b;font-size:14px;padding-top:12px;font-weight:600">${escalationMinutes} min threshold</td>
+              </tr>
+            </table>
+          </td></tr>
+        </table>
+        <!-- Action -->
+        <p style="margin:0 0 16px;color:#94a3b8;font-size:13px;line-height:1.6"><strong style="color:#f1f5f9">Required Action:</strong> Please contact the incoming shift team immediately to confirm handover receipt and ensure operational continuity.</p>
+      </td></tr>
+      <!-- Footer -->
+      <tr><td style="padding:16px 32px;border-top:1px solid #2a2d3a;background:#12141e">
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="color:#475569;font-size:11px">TriveraCore — Intelligence Operations Platform</td>
+            <td align="right" style="color:#475569;font-size:11px">Automated Escalation Alert</td>
+          </tr>
+        </table>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+
+            // Notify owner with rich HTML
+            await notifyOwner({ title: escalationTitle, content: escalationHtml });
 
             // Also email the configured notify-emails list
             if (config.notify_emails) {
               const teamEmails = config.notify_emails.split(',').map((e: string) => e.trim()).filter(Boolean);
               if (teamEmails.length > 0) {
-                const result = await notifyTeamEmails(teamEmails, { title: escalationTitle, content: escalationContent });
+                const result = await notifyTeamEmails(teamEmails, { title: escalationTitle, content: escalationHtml });
                 console.log(`[ShiftHandover] Escalation email sent to ${result.sent} team members (${result.failed} failed)`);
               }
             }

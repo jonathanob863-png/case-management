@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Activity, Pause, Play, Trash2, Wifi, WifiOff, RefreshCw, Filter, RotateCcw, History, ChevronDown, User } from "lucide-react";
+import { Activity, Pause, Play, Trash2, Wifi, WifiOff, RefreshCw, Filter, RotateCcw, History, ChevronDown, User, Download } from "lucide-react";
 import { toast } from "sonner";
 
 interface LogEntry {
@@ -175,6 +175,36 @@ export default function SSEEventLog() {
     if (next) fetchAuditHistory();
   };
 
+  const exportAuditCsv = () => {
+    if (auditEntries.length === 0) {
+      toast.error("No audit entries to export");
+      return;
+    }
+    const headers = ["Time", "User ID", "User Name", "Events Replayed", "Event Type", "Sent To", "Connected Clients", "Event IDs"];
+    const rows = auditEntries.map(a => {
+      const ids = parseEventIds(a.event_ids);
+      return [
+        new Date(a.created_at).toISOString(),
+        a.user_id ?? "",
+        a.user_name ?? "unknown",
+        a.replay_count,
+        a.event_type,
+        a.sent_to,
+        a.connected_clients,
+        `"${ids.join(", ")}"`
+      ].join(",");
+    });
+    const csv = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `sse-replay-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${auditEntries.length} audit entries to CSV`);
+  };
+
   // Filter out system event types for replay (don't replay _client:connected etc.)
   const replayableTypes = types.filter(t => !t.startsWith("_"));
 
@@ -277,9 +307,14 @@ export default function SSEEventLog() {
               <span className="text-sm font-medium text-amber-400">Replay Audit History</span>
               <span className="text-xs text-muted-foreground ml-2">Persistent log of all replay actions — who triggered, when, and what was replayed</span>
             </div>
-            <Button variant="ghost" size="sm" onClick={fetchAuditHistory} disabled={auditLoading} className="text-xs h-6 px-2">
-              <RefreshCw size={10} className={`mr-1 ${auditLoading ? 'animate-spin' : ''}`} /> Refresh
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="sm" onClick={exportAuditCsv} disabled={auditLoading || auditEntries.length === 0} className="text-xs h-6 px-2">
+                <Download size={10} className="mr-1" /> Export CSV
+              </Button>
+              <Button variant="ghost" size="sm" onClick={fetchAuditHistory} disabled={auditLoading} className="text-xs h-6 px-2">
+                <RefreshCw size={10} className={`mr-1 ${auditLoading ? 'animate-spin' : ''}`} /> Refresh
+              </Button>
+            </div>
           </div>
 
           {auditLoading ? (

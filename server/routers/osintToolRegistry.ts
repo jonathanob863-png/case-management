@@ -793,7 +793,7 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
       const now = Date.now();
       let discovered = 0;
       let duplicates = 0;
-      const previewResults: Array<{ name: string; slug: string; url: string; stars: number; category: string; language: string; description: string }> = [];
+      const previewResults: Array<{ name: string; slug: string; url: string; stars: number; category: string; language: string; description: string; status: 'new' | 'duplicate_registry' | 'duplicate_discovery' }> = [];
 
       // Get existing slugs to deduplicate
       const existingTools = await rawQuery(`SELECT slug FROM osint_tool_registry`) as any[];
@@ -823,7 +823,24 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
             if ((repo.stargazers_count ?? 0) < minStars) continue;
 
             const slug = repo.full_name.replace(/\//g, "-").toLowerCase();
-            if (existingSlugs.has(slug)) { duplicates++; continue; }
+            if (existingSlugs.has(slug)) {
+              duplicates++;
+              if (isDryRun) {
+                // In preview mode, show duplicates too so admin sees the full picture
+                const inRegistry = existingTools.some((t: any) => t.slug === slug);
+                previewResults.push({
+                  name: repo.full_name,
+                  slug,
+                  url: repo.html_url,
+                  stars: repo.stargazers_count ?? 0,
+                  category: 'duplicate',
+                  language: repo.language ?? '',
+                  description: (repo.description ?? '').slice(0, 200),
+                  status: inRegistry ? 'duplicate_registry' : 'duplicate_discovery',
+                });
+              }
+              continue;
+            }
 
             // Infer category from topics/description
             const topics: string[] = repo.topics ?? [];
@@ -857,6 +874,7 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
                 category,
                 language: repo.language ?? '',
                 description: (repo.description ?? '').slice(0, 200),
+                status: 'new',
               });
               existingSlugs.add(slug);
               discovered++;
