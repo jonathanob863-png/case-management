@@ -87,6 +87,9 @@ export async function ensureOsintToolRegistryTables() {
   } catch { /* column already exists */ }
   try {
     await rawExecute(`ALTER TABLE osint_tool_registry ADD COLUMN healthLastError VARCHAR(512) DEFAULT NULL`);
+  } catch (_) {}
+  try {
+    await rawExecute(`ALTER TABLE osint_tool_registry ADD COLUMN consecutiveFailCount INT DEFAULT 0`);
   } catch { /* column already exists */ }
   logger.info("[OsintToolRegistry] Tables ready");
 }
@@ -280,26 +283,74 @@ export function stopOsintHealthChecker() {
   }
 }
 
+// Track which tools we've already alerted on to avoid spam (reset when they recover)
+const _alertedToolSlugs = new Set<string>();
+const CONSECUTIVE_FAIL_THRESHOLD = 2;
+
 async function runOsintHealthCheck() {
   try {
     const tools = await rawQuery(
-      `SELECT id, slug, url FROM osint_tool_registry WHERE enabled = 1 ORDER BY lastCheckedAt ASC LIMIT 20`
+      `SELECT id, slug, name, url, consecutiveFailCount FROM osint_tool_registry WHERE enabled = 1 ORDER BY lastCheckedAt ASC LIMIT 20`
     ) as any[];
     logger.info(`[OsintHealthChecker] Checking ${tools.length} tools...`);
     let healthy = 0, degraded = 0, unreachable = 0;
+    const newlyUnreachable: string[] = [];
+    const recovered: string[] = [];
+
     for (const tool of tools) {
       const result = await checkSingleToolHealth(tool.url);
-      await rawExecute(
-        `UPDATE osint_tool_registry SET healthStatus = ?, healthResponseMs = ?, lastCheckedAt = ?, healthLastError = ? WHERE id = ?`,
-        [result.status, result.responseMs, Date.now(), result.error ?? null, tool.id]
-      );
-      if (result.status === "healthy") healthy++;
-      else if (result.status === "degraded") degraded++;
-      else unreachable++;
+      const prevFailCount = tool.consecutiveFailCount ?? 0;
+
+      if (result.status === "unreachable") {
+        const newFailCount = prevFailCount + 1;
+        await rawExecute(
+          `UPDATE osint_tool_registry SET healthStatus = ?, healthResponseMs = ?, lastCheckedAt = ?, healthLastError = ?, consecutiveFailCount = ? WHERE id = ?`,
+          [result.status, result.responseMs, Date.now(), result.error ?? null, newFailCount, tool.id]
+        );
+        unreachable++;
+        // Alert when crossing the threshold and not already alerted
+        if (newFailCount >= CONSECUTIVE_FAIL_THRESHOLD && !_alertedToolSlugs.has(tool.slug)) {
+          newlyUnreachable.push(`${tool.name} (${tool.slug}) — ${newFailCount} consecutive failures`);
+          _alertedToolSlugs.add(tool.slug);
+        }
+      } else {
+        // Tool is healthy or degraded — reset fail counter
+        await rawExecute(
+          `UPDATE osint_tool_registry SET healthStatus = ?, healthResponseMs = ?, lastCheckedAt = ?, healthLastError = ?, consecutiveFailCount = 0 WHERE id = ?`,
+          [result.status, result.responseMs, Date.now(), result.error ?? null, tool.id]
+        );
+        if (result.status === "healthy") healthy++;
+        else degraded++;
+        // If it was previously alerted, note recovery
+        if (_alertedToolSlugs.has(tool.slug)) {
+          recovered.push(tool.name);
+          _alertedToolSlugs.delete(tool.slug);
+        }
+      }
       // Small delay between checks to avoid hammering
       await new Promise(r => setTimeout(r, 2000));
     }
+
     logger.info(`[OsintHealthChecker] Done — healthy: ${healthy}, degraded: ${degraded}, unreachable: ${unreachable}`);
+
+    // Send owner notification for newly unreachable tools
+    if (newlyUnreachable.length > 0) {
+      try {
+        const { notifyOwner } = await import("../_core/notification");
+        await notifyOwner({
+          title: `OSINT Registry Alert: ${newlyUnreachable.length} tool(s) unreachable`,
+          content: `The following OSINT tools have been unreachable for ${CONSECUTIVE_FAIL_THRESHOLD}+ consecutive health checks:\n\n${newlyUnreachable.join("\n")}\n\nReview the OSINT Tool Registry Health tab for details.`,
+        });
+        logger.info(`[OsintHealthChecker] Alert sent for ${newlyUnreachable.length} unreachable tool(s)`);
+      } catch (notifyErr: any) {
+        logger.warn({ err: notifyErr }, "[OsintHealthChecker] Failed to send alert notification");
+      }
+    }
+
+    // Log recoveries
+    if (recovered.length > 0) {
+      logger.info(`[OsintHealthChecker] Recovered: ${recovered.join(", ")}`);
+    }
   } catch (err: any) {
     logger.error({ err }, "[OsintHealthChecker] Error during health check run");
   }

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import SopDownloadButton from "@/components/SopDownloadButton";
@@ -19,6 +19,7 @@ import { WorkflowProgressBar } from "@/components/WorkflowProgressBar";
 import { RagRecommendationPanel } from "@/components/RagRecommendationPanel";
 import CaseEvidencePanel from "@/components/CaseEvidencePanel";
 import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
+import { useSSEMulti } from "@/hooks/useSSE";
 
 const STATUS_COLORS: Record<string, string> = {
   new:         "oklch(0.620 0.230 250)",
@@ -45,6 +46,16 @@ export default function CmsDashboard() {
   const { regions: REGIONS } = useRegions();
   const { user } = useAuth();
   const utils = trpc.useUtils();
+
+  // ─── SSE live badges: auto-refresh when cases change from another session ───
+  const invalidateCases = useCallback(() => {
+    utils.cms.cases.list.invalidate();
+    utils.cms.cases.stats.invalidate();
+  }, [utils]);
+  useSSEMulti({
+    "case:created": invalidateCases,
+    "case:statusChanged": invalidateCases,
+  });
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");

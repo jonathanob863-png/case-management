@@ -1,6 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
+import { useSSE } from "@/hooks/useSSE";
 import {
   Bell, CheckCheck, AlertTriangle, Info, CheckCircle, XCircle,
   ExternalLink, Filter, Inbox, Trash2, Search, ChevronLeft, ChevronRight
@@ -38,6 +39,15 @@ export default function NotificationCenter() {
   const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
   const PAGE_SIZE = 30;
+
+  // ─── SSE live updates: auto-refresh when new notifications arrive ───
+  const invalidateNotifications = useCallback(() => {
+    utils.notifications.list.invalidate();
+    utils.notifications.unreadCount.invalidate();
+    utils.notificationCenter.getNotifications.invalidate();
+    utils.notificationCenter.getUnreadCount.invalidate();
+  }, [utils]);
+  useSSE("notification:created", invalidateNotifications);
 
   // Fetch from both sources
   const { data: legacyNotifications = [], isLoading: legacyLoading } = trpc.notifications.list.useQuery();

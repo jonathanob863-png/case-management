@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import {
@@ -6,6 +6,7 @@ import {
   ExternalLink, Filter, Inbox, Trash2, Settings
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { useSSE } from "@/hooks/useSSE";
 
 const SEVERITY_STYLES: Record<string, { icon: React.ReactNode; color: string; bg: string }> = {
   warning: { icon: <AlertTriangle size={13} />, color: "#ffa502", bg: "rgba(255,165,2,0.1)" },
@@ -39,7 +40,18 @@ export default function NotificationBell() {
 
   const [prevUnread, setPrevUnread] = useState<number | null>(null);
 
-  // Use both notification systems for backward compatibility — poll every 10s for near-real-time
+  // ─── SSE live badge: instant refresh when new notifications arrive ───
+  const invalidateAll = useCallback(() => {
+    utils.notifications.unreadCount.invalidate();
+    utils.notifications.list.invalidate();
+    utils.notificationCenter.getUnreadCount.invalidate();
+    utils.notificationCenter.getNotifications.invalidate();
+  }, [utils]);
+  useSSE("notification:created", invalidateAll);
+  useSSE("case:created", invalidateAll);
+  useSSE("razor:escalation", invalidateAll);
+
+  // Use both notification systems for backward compatibility — poll every 10s as fallback
   const { data: legacyCount } = trpc.notifications.unreadCount.useQuery(undefined, {
     refetchInterval: 10_000,
   });

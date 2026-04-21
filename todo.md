@@ -4334,3 +4334,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Keyboard Shortcuts — Ctrl+K command palette [ALREADY EXISTS: CommandPalette.tsx]
 - [x] Accessibility Audit — skip-to-main link, aria-labels on 14 icon-only buttons, main landmark id
 - [x] Data Export & Backup — admin-only per-module CSV/JSON export + full database backup (dataExportRouter + DataExport.tsx)
+
+## Health Check Alerting & SSE Live Badges (April 2026)
+- [x] OSINT health check alerting — consecutiveFailCount column, threshold-based owner notification with cooldown, recovery tracking
+- [x] SSE-powered live badges — CmsDashboard (case:created, case:statusChanged), NotificationCenter + NotificationBell (notification:created, case:created, razor:escalation)

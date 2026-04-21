@@ -42,6 +42,11 @@ export async function createNotification(opts: {
     "INSERT INTO app_notifications (userId, type, title, message, link, icon) VALUES (?, ?, ?, ?, ?, ?)",
     [opts.userId, opts.type, opts.title, opts.message || null, opts.link || null, opts.icon || null]
   );
+  // Broadcast SSE event so the Notification Centre updates in real-time
+  try {
+    const { sseBroadcast } = await import("../sseEventBus.js");
+    sseBroadcast("notification:created", { userId: opts.userId, type: opts.type, title: opts.title }, opts.userId);
+  } catch { /* SSE not available */ }
 }
 
 // ── Helper: create notification for all admins ──────────────────────────────
