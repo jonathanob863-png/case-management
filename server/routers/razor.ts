@@ -388,6 +388,70 @@ export const razorRouter = router({
         await db.delete(razorShiftBriefs).where(eq(razorShiftBriefs.id, input.id));
         return { success: true };
     }),
+  // ── Shift Brief Acknowledgement ──────────────────────────────────────────
+  acknowledgeBrief: protectedProcedure
+    .input(z.object({ briefId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      await rawExecute(
+        `CREATE TABLE IF NOT EXISTS razor_shift_acks (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          brief_id INT NOT NULL,
+          user_id INT NOT NULL,
+          user_name VARCHAR(200),
+          acknowledged_at BIGINT NOT NULL,
+          UNIQUE KEY uq_ack (brief_id, user_id)
+        )` as any
+      );
+      try {
+        await rawExecute(
+          `INSERT IGNORE INTO razor_shift_acks (brief_id, user_id, user_name, acknowledged_at) VALUES (?, ?, ?, ?)`,
+          [input.briefId, ctx.user.id, ctx.user.name ?? "Unknown", Date.now()]
+        );
+      } catch { /* duplicate — already acked */ }
+      return { success: true };
+    }),
+
+  getBriefAcks: protectedProcedure
+    .input(z.object({ briefId: z.number() }))
+    .query(async ({ input }) => {
+      try {
+        const rows = await rawQuery(
+          `SELECT user_id, user_name, acknowledged_at FROM razor_shift_acks WHERE brief_id = ? ORDER BY acknowledged_at ASC`,
+          [input.briefId]
+        ) as any[];
+        return rows.map((r: any) => ({ userId: r.user_id, userName: r.user_name, acknowledgedAt: Number(r.acknowledged_at) }));
+      } catch {
+        return [];
+      }
+    }),
+
+  getAckSummary: protectedProcedure
+    .input(z.object({ briefId: z.number() }))
+    .query(async ({ input }) => {
+      try {
+        const acks = await rawQuery(
+          `SELECT user_id, user_name, acknowledged_at FROM razor_shift_acks WHERE brief_id = ? ORDER BY acknowledged_at ASC`,
+          [input.briefId]
+        ) as any[];
+        // Get all team members who should acknowledge (users who logged in within last 7 days)
+        const activeUsers = await rawQuery(
+          `SELECT id, name FROM users WHERE last_login_at > ? ORDER BY name ASC`,
+          [Date.now() - 7 * 24 * 60 * 60 * 1000]
+        ) as any[];
+        const ackedIds = new Set(acks.map((a: any) => a.user_id));
+        const pending = activeUsers.filter((u: any) => !ackedIds.has(u.id)).map((u: any) => ({ userId: u.id, userName: u.name }));
+        return {
+          total: activeUsers.length,
+          acknowledged: acks.length,
+          pending: pending.length,
+          acks: acks.map((a: any) => ({ userId: a.user_id, userName: a.user_name, acknowledgedAt: Number(a.acknowledged_at) })),
+          pendingUsers: pending,
+        };
+      } catch {
+        return { total: 0, acknowledged: 0, pending: 0, acks: [], pendingUsers: [] };
+      }
+    }),
+
   // ── Export Shift Brief to Google Slides ─────────────────────────────────────
   exportBriefToSlides: protectedProcedure
     .input(z.object({ briefId: z.number() }))

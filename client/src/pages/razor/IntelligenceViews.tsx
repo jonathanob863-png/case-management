@@ -11,7 +11,8 @@ import { toast } from "sonner";
 import { Streamdown } from "streamdown";
 import {
   Search, Bot, FileText, Target, AlertTriangle, Plus, X,
-  RefreshCw, Send, ChevronRight, ChevronDown, Trash2, ExternalLink, Eye, Settings
+  RefreshCw, Send, ChevronRight, ChevronDown, Trash2, ExternalLink, Eye, Settings,
+  CheckCircle, Clock
 } from "lucide-react";
 import { SEVERITY_COLORS, REGION_COLORS, timeAgo } from "./constants";
 import { useRegions } from "@/hooks/useRegions";
@@ -299,6 +300,9 @@ export function ShiftBriefView() {
         </div>
       )}
 
+      {/* Recent Briefs with Acknowledgement */}
+      <RecentBriefsAckTracker />
+
       {/* Shift Handover Automation Config */}
       <div className="border-t border-border pt-4 mt-6">
         <button onClick={() => setShowConfig(v => !v)} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors">
@@ -308,6 +312,105 @@ export function ShiftBriefView() {
         </button>
         {showConfig && <ShiftHandoverConfig />}
       </div>
+    </div>
+  );
+}
+
+function RecentBriefsAckTracker() {
+  const { data: briefs = [], isLoading } = trpc.razor.getShiftBriefs.useQuery();
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+
+  if (isLoading) return <div className="text-xs text-muted-foreground py-2">Loading recent briefs...</div>;
+  const recent = briefs.slice(0, 5); // Show last 5
+  if (!recent.length) return null;
+
+  return (
+    <div className="border-t border-border pt-4 mt-4">
+      <h3 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
+        <CheckCircle size={14} className="text-emerald-400" />
+        Recent Briefs — Acknowledgement Tracker
+      </h3>
+      <div className="space-y-2">
+        {recent.map((b: any) => (
+          <BriefAckRow key={b.id} brief={b} expanded={expandedId === b.id} onToggle={() => setExpandedId(expandedId === b.id ? null : b.id)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BriefAckRow({ brief, expanded, onToggle }: { brief: any; expanded: boolean; onToggle: () => void }) {
+  const utils = trpc.useUtils();
+  const { data: summary } = trpc.razor.getAckSummary.useQuery({ briefId: brief.id }, { enabled: expanded });
+  const ackMut = trpc.razor.acknowledgeBrief.useMutation({
+    onSuccess: () => { utils.razor.getAckSummary.invalidate({ briefId: brief.id }); toast.success("Brief acknowledged"); },
+  });
+
+  const ts = new Date(Number(brief.createdAt || brief.created_at)).toLocaleString();
+  const shiftType = brief.shiftType || brief.shift_type || "Unknown";
+
+  return (
+    <div className="bg-card border border-border rounded-lg">
+      <button onClick={onToggle} className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-muted/30 transition-colors">
+        <div className="flex items-center gap-3">
+          <FileText size={14} className="text-blue-400" />
+          <div>
+            <span className="text-sm text-foreground font-medium">{shiftType} Shift Brief</span>
+            <span className="text-xs text-muted-foreground ml-2">{ts}</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {summary && (
+            <span className={`text-xs px-2 py-0.5 rounded-full ${summary.pending > 0 ? 'bg-amber-500/10 text-amber-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
+              {summary.acknowledged}/{summary.total} acknowledged
+            </span>
+          )}
+          <ChevronDown size={12} className={`text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`} />
+        </div>
+      </button>
+      {expanded && summary && (
+        <div className="px-4 pb-4 pt-1 border-t border-border">
+          {/* Progress bar */}
+          <div className="mb-3">
+            <div className="h-2 bg-muted rounded-full overflow-hidden">
+              <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${summary.total > 0 ? (summary.acknowledged / summary.total) * 100 : 0}%` }} />
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">{summary.acknowledged} of {summary.total} active team members acknowledged</p>
+          </div>
+          {/* Ack button */}
+          <Button size="sm" onClick={() => ackMut.mutate({ briefId: brief.id })} disabled={ackMut.isPending}
+            className="bg-emerald-600 hover:bg-emerald-700 text-foreground text-xs mb-3">
+            <CheckCircle size={12} className="mr-1" /> {ackMut.isPending ? "Acknowledging..." : "Acknowledge Brief"}
+          </Button>
+          {/* Acknowledged list */}
+          {summary.acks.length > 0 && (
+            <div className="mb-2">
+              <p className="text-xs font-medium text-emerald-400 mb-1">Acknowledged:</p>
+              <div className="flex flex-wrap gap-1">
+                {summary.acks.map((a: any) => (
+                  <span key={a.userId} className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded text-xs">
+                    <CheckCircle size={10} /> {a.userName}
+                    <span className="text-emerald-400/50 ml-1">{new Date(a.acknowledgedAt).toLocaleTimeString()}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {/* Pending list */}
+          {summary.pendingUsers.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-amber-400 mb-1">Pending ({summary.pending}):</p>
+              <div className="flex flex-wrap gap-1">
+                {summary.pendingUsers.map((u: any) => (
+                  <span key={u.userId} className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/10 text-amber-400 rounded text-xs">
+                    <Clock size={10} /> {u.userName}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

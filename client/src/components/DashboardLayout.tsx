@@ -270,6 +270,7 @@ const NAV_GROUPS = [
       { icon: Globe,      label: "Domain Management",     path: "/admin/domains" },
       { icon: ShieldCheck, label: "MCP Security",          path: "/admin/mcp-security" },
       { icon: HardDrive,   label: "Data Export & Backup",  path: "/data-export" },
+      { icon: Activity,     label: "SSE Event Log",         path: "/sse-event-log" },
     ],
   },
   {

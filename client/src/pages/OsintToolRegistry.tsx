@@ -104,7 +104,7 @@ const ACCESS_COLORS: Record<string, string> = {
 };
 
 /* ── Tab type ────────────────────────────────────────────────────────────── */
-type TabKey = "all" | "popular" | "recent" | "requests" | "compare" | "health";
+type TabKey = "all" | "popular" | "recent" | "requests" | "compare" | "health" | "discovery";
 
 export default function OsintToolRegistry() {
   const [search, setSearch] = useState("");
@@ -293,6 +293,7 @@ export default function OsintToolRegistry() {
           { key: "requests" as TabKey, label: "Requests", icon: Send },
           { key: "compare" as TabKey, label: `Compare${compareIds.length ? ` (${compareIds.length})` : ""}`, icon: GitCompare },
           { key: "health" as TabKey, label: "Health", icon: Activity },
+          { key: "discovery" as TabKey, label: "Discovery", icon: Search },
         ]).map((tab) => (
           <button
             key={tab.key}
@@ -1041,6 +1042,8 @@ export default function OsintToolRegistry() {
       )}
       {/* ── Health Tab ── */}
       {activeTab === "health" && <HealthTab />}
+      {/* ── Discovery Tab ── */}
+      {activeTab === "discovery" && <DiscoveryTab />}
     </div>
   );
 }
@@ -1175,6 +1178,217 @@ function UptimeSparklines() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+
+function DiscoveryTab() {
+  const [statusFilter, setStatusFilter] = useState<string>("pending");
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
+  const utils = trpc.useUtils();
+
+  const discoveries = trpc.osintToolRegistry.listDiscoveries.useQuery(
+    { status: statusFilter as any, source: sourceFilter as any, limit: 100, offset: 0 },
+    { staleTime: 15_000 }
+  );
+  const discoveryStats = trpc.osintToolRegistry.discoveryStats.useQuery(undefined, { staleTime: 30_000 });
+
+  const runGithub = trpc.osintToolRegistry.runGithubDiscovery.useMutation({
+    onSuccess: (data) => {
+      toast.success(`GitHub scan complete: ${data.discovered} new tools found, ${data.duplicates} duplicates skipped`);
+      utils.osintToolRegistry.listDiscoveries.invalidate();
+      utils.osintToolRegistry.discoveryStats.invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const approve = trpc.osintToolRegistry.approveDiscovery.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Approved and added to registry: ${data.slug}`);
+      utils.osintToolRegistry.listDiscoveries.invalidate();
+      utils.osintToolRegistry.discoveryStats.invalidate();
+      utils.osintToolRegistry.list.invalidate();
+      utils.osintToolRegistry.stats.invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const reject = trpc.osintToolRegistry.rejectDiscovery.useMutation({
+    onSuccess: () => {
+      toast.success("Discovery rejected");
+      utils.osintToolRegistry.listDiscoveries.invalidate();
+      utils.osintToolRegistry.discoveryStats.invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const statsByStatus = discoveryStats.data?.byStatus ?? {};
+  const statsBySource = discoveryStats.data?.bySource ?? {};
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <Search className="h-5 w-5 text-primary" />
+            OSINT Tool Auto-Discovery
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Search GitHub for OSINT tools, review and approve them into the registry.
+          </p>
+        </div>
+        <Button
+          onClick={() => runGithub.mutate({})}
+          disabled={runGithub.isPending}
+          className="gap-2"
+        >
+          {runGithub.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+          {runGithub.isPending ? "Scanning GitHub..." : "Run GitHub Scan"}
+        </Button>
+      </div>
+
+      {/* Stats cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {[
+          { label: "Pending", value: statsByStatus.pending ?? 0, color: "text-amber-500" },
+          { label: "Approved", value: statsByStatus.approved ?? 0, color: "text-emerald-500" },
+          { label: "Rejected", value: statsByStatus.rejected ?? 0, color: "text-red-500" },
+          { label: "From GitHub", value: statsBySource.github ?? 0, color: "text-blue-500" },
+          { label: "Last Scan", value: discoveryStats.data?.lastRun ? new Date(discoveryStats.data.lastRun).toLocaleDateString() : "Never", color: "text-muted-foreground" },
+        ].map((s) => (
+          <div key={s.label} className="rounded-lg border border-border p-3 text-center">
+            <div className={`text-xl font-bold ${s.color}`}>{s.value}</div>
+            <div className="text-xs text-muted-foreground">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="flex items-center gap-3">
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-[140px]">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
+            <SelectItem value="duplicate">Duplicate</SelectItem>
+            <SelectItem value="all">All</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={sourceFilter} onValueChange={setSourceFilter}>
+          <SelectTrigger className="w-[140px]">
+            <SelectValue placeholder="Source" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Sources</SelectItem>
+            <SelectItem value="github">GitHub</SelectItem>
+            <SelectItem value="curated_list">Curated List</SelectItem>
+            <SelectItem value="manual">Manual</SelectItem>
+          </SelectContent>
+        </Select>
+        <span className="text-sm text-muted-foreground ml-auto">
+          {discoveries.data?.total ?? 0} results
+        </span>
+      </div>
+
+      {/* Discovery list */}
+      {discoveries.isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : !discoveries.data?.items?.length ? (
+        <div className="text-center py-12 text-muted-foreground">
+          <Search className="h-10 w-10 mx-auto mb-3 opacity-40" />
+          <p className="font-medium">No discoveries found</p>
+          <p className="text-sm mt-1">Run a GitHub scan to discover OSINT tools automatically.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {discoveries.data.items.map((disc: any) => (
+            <div
+              key={disc.id}
+              className="flex items-start gap-4 rounded-lg border border-border p-4 hover:bg-muted/30 transition-colors"
+            >
+              {/* Info */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <a
+                    href={disc.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-primary hover:underline truncate"
+                  >
+                    {disc.name}
+                  </a>
+                  <Badge variant="outline" className="text-[10px] uppercase">
+                    {disc.source}
+                  </Badge>
+                  {disc.githubStars > 0 && (
+                    <span className="flex items-center gap-0.5 text-xs text-amber-500">
+                      <Star className="h-3 w-3" /> {disc.githubStars.toLocaleString()}
+                    </span>
+                  )}
+                  {disc.githubLanguage && (
+                    <span className="text-xs text-muted-foreground">{disc.githubLanguage}</span>
+                  )}
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] ${
+                      disc.status === "pending" ? "border-amber-500/30 text-amber-500" :
+                      disc.status === "approved" ? "border-emerald-500/30 text-emerald-500" :
+                      disc.status === "rejected" ? "border-red-500/30 text-red-500" :
+                      "border-muted text-muted-foreground"
+                    }`}
+                  >
+                    {disc.status}
+                  </Badge>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{disc.description}</p>
+                <div className="flex items-center gap-2 mt-2 flex-wrap">
+                  <Badge variant="secondary" className="text-[10px]">{disc.category || "Uncategorised"}</Badge>
+                  {(disc.tags ?? []).slice(0, 4).map((tag: string) => (
+                    <Badge key={tag} variant="outline" className="text-[10px]">{tag}</Badge>
+                  ))}
+                </div>
+              </div>
+
+              {/* Actions */}
+              {disc.status === "pending" && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10"
+                    onClick={() => approve.mutate({ id: disc.id })}
+                    disabled={approve.isPending}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1 text-red-600 hover:text-red-700 hover:bg-red-500/10"
+                    onClick={() => reject.mutate({ id: disc.id })}
+                    disabled={reject.isPending}
+                  >
+                    <XCircle className="h-3.5 w-3.5" /> Reject
+                  </Button>
+                </div>
+              )}
+              {disc.status === "approved" && (
+                <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-1" />
+              )}
+              {disc.status === "rejected" && (
+                <XCircle className="h-5 w-5 text-red-500 shrink-0 mt-1" />
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

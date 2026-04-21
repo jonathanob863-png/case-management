@@ -104,6 +104,34 @@ export async function ensureOsintToolRegistryTables() {
       INDEX idx_time (checkedAt)
     )
   `);
+  // Auto-discovery suggestions table
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS osint_tool_discoveries (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      source ENUM('github','curated_list','manual') NOT NULL DEFAULT 'github',
+      sourceUrl VARCHAR(2048),
+      name VARCHAR(512) NOT NULL,
+      slug VARCHAR(256) NOT NULL,
+      description TEXT,
+      url VARCHAR(2048),
+      category VARCHAR(128),
+      subcategory VARCHAR(128),
+      tags TEXT,
+      accessType VARCHAR(64) DEFAULT 'free',
+      platform VARCHAR(64) DEFAULT 'web',
+      githubStars INT DEFAULT 0,
+      githubLanguage VARCHAR(64),
+      githubLastUpdated BIGINT,
+      status ENUM('pending','approved','rejected','duplicate') NOT NULL DEFAULT 'pending',
+      reviewedBy VARCHAR(256),
+      reviewNotes TEXT,
+      discoveredAt BIGINT NOT NULL,
+      updatedAt BIGINT NOT NULL,
+      UNIQUE KEY uq_slug (slug),
+      INDEX idx_status (status),
+      INDEX idx_source (source)
+    )
+  `);
   logger.info("[OsintToolRegistry] Tables ready");
 }
 
@@ -743,6 +771,199 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
         };
       }).sort((a, b) => a.uptime - b.uptime); // worst uptime first
     }),
+
+  // ── Auto-Discovery ──────────────────────────────────────────────────────
+
+  /** Trigger a GitHub search for OSINT tools */
+  runGithubDiscovery: protectedProcedure
+    .input(z.object({
+      queries: z.array(z.string()).optional(),
+      minStars: z.number().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const queries = input.queries ?? [
+        "osint tool", "osint framework", "open source intelligence",
+        "social media intelligence", "threat intelligence tool",
+        "cyber threat intelligence", "digital forensics tool",
+        "recon tool security", "SOCMINT tool", "geoint tool",
+      ];
+      const minStars = input.minStars ?? 50;
+      const now = Date.now();
+      let discovered = 0;
+      let duplicates = 0;
+
+      // Get existing slugs to deduplicate
+      const existingTools = await rawQuery(`SELECT slug FROM osint_tool_registry`) as any[];
+      const existingDiscoveries = await rawQuery(`SELECT slug FROM osint_tool_discoveries`) as any[];
+      const existingSlugs = new Set([
+        ...existingTools.map((t: any) => t.slug),
+        ...existingDiscoveries.map((t: any) => t.slug),
+      ]);
+
+      for (const query of queries) {
+        try {
+          const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=30`;
+          const resp = await fetch(url, {
+            headers: {
+              "Accept": "application/vnd.github.v3+json",
+              "User-Agent": "TriveraCore-OSINT-Discovery",
+            },
+          });
+          if (!resp.ok) {
+            logger.warn({ status: resp.status, query }, "[Discovery] GitHub API error");
+            continue;
+          }
+          const data = await resp.json() as any;
+          const items = data.items ?? [];
+
+          for (const repo of items) {
+            if ((repo.stargazers_count ?? 0) < minStars) continue;
+
+            const slug = repo.full_name.replace(/\//g, "-").toLowerCase();
+            if (existingSlugs.has(slug)) { duplicates++; continue; }
+
+            // Infer category from topics/description
+            const topics: string[] = repo.topics ?? [];
+            const desc = (repo.description ?? "").toLowerCase();
+            let category = "General";
+            if (topics.some((t: string) => ["osint","recon","reconnaissance"].includes(t)) || desc.includes("osint")) category = "OSINT Frameworks";
+            if (topics.some((t: string) => ["socmint","social-media","twitter","instagram"].includes(t)) || desc.includes("social media")) category = "Social Media Viewers";
+            if (topics.some((t: string) => ["geoint","geolocation","maps"].includes(t)) || desc.includes("geolocation")) category = "Geolocation";
+            if (topics.some((t: string) => ["forensics","digital-forensics"].includes(t)) || desc.includes("forensic")) category = "Digital Forensics";
+            if (topics.some((t: string) => ["threat-intelligence","cti","ioc"].includes(t)) || desc.includes("threat intel")) category = "Threat Intelligence";
+            if (topics.some((t: string) => ["email","phishing"].includes(t)) || desc.includes("email")) category = "Email & Identity";
+            if (topics.some((t: string) => ["domain","dns","subdomain"].includes(t)) || desc.includes("domain")) category = "Domain & Infrastructure";
+            if (topics.some((t: string) => ["blockchain","crypto","ethereum","bitcoin"].includes(t)) || desc.includes("blockchain")) category = "Blockchain & Crypto";
+            if (topics.some((t: string) => ["darkweb","dark-web","tor"].includes(t)) || desc.includes("dark web")) category = "Dark Web";
+            if (topics.some((t: string) => ["vulnerability","scanner","pentest"].includes(t)) || desc.includes("vulnerability")) category = "Vulnerability Scanning";
+
+            // Determine platform
+            const lang = (repo.language ?? "").toLowerCase();
+            let platform = "cli";
+            if (["javascript","typescript","html"].includes(lang)) platform = "web";
+            if (topics.some((t: string) => ["browser-extension","chrome-extension"].includes(t))) platform = "browser_extension";
+            if (topics.some((t: string) => ["api","rest-api"].includes(t))) platform = "api";
+
+            try {
+              await rawExecute(
+                `INSERT IGNORE INTO osint_tool_discoveries (source, sourceUrl, name, slug, description, url, category, subcategory, tags, accessType, platform, githubStars, githubLanguage, githubLastUpdated, status, discoveredAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+                [
+                  "github", repo.html_url, repo.full_name, slug,
+                  repo.description ?? "", repo.html_url, category, "",
+                  JSON.stringify(topics), repo.license?.spdx_id ? "open_source" : "free",
+                  platform, repo.stargazers_count ?? 0, repo.language ?? "",
+                  repo.pushed_at ? new Date(repo.pushed_at).getTime() : null,
+                  now, now,
+                ]
+              );
+              existingSlugs.add(slug);
+              discovered++;
+            } catch { duplicates++; }
+          }
+
+          // Rate limit: 200ms between queries
+          await new Promise(r => setTimeout(r, 200));
+        } catch (err) {
+          logger.error({ err, query }, "[Discovery] GitHub search failed");
+        }
+      }
+
+      logger.info({ discovered, duplicates, queries: queries.length }, "[Discovery] GitHub scan complete");
+      return { discovered, duplicates, totalQueries: queries.length };
+    }),
+
+  /** List discovered tools with filtering */
+  listDiscoveries: protectedProcedure
+    .input(z.object({
+      status: z.enum(["pending", "approved", "rejected", "duplicate", "all"]).optional(),
+      source: z.enum(["github", "curated_list", "manual", "all"]).optional(),
+      limit: z.number().min(1).max(200).optional(),
+      offset: z.number().min(0).optional(),
+    }).optional())
+    .query(async ({ input }) => {
+      const status = input?.status ?? "pending";
+      const source = input?.source ?? "all";
+      const limit = input?.limit ?? 50;
+      const offset = input?.offset ?? 0;
+
+      const conditions: string[] = [];
+      const params: any[] = [];
+      if (status !== "all") { conditions.push("status = ?"); params.push(status); }
+      if (source !== "all") { conditions.push("source = ?"); params.push(source); }
+      const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+      const countRows = await rawQuery(`SELECT COUNT(*) as total FROM osint_tool_discoveries ${where}`, params) as any[];
+      const rows = await rawQuery(
+        `SELECT * FROM osint_tool_discoveries ${where} ORDER BY githubStars DESC, discoveredAt DESC LIMIT ? OFFSET ?`,
+        [...params, limit, offset]
+      ) as any[];
+
+      return {
+        total: countRows[0]?.total ?? 0,
+        items: rows.map((r: any) => ({
+          ...r,
+          tags: r.tags ? JSON.parse(r.tags) : [],
+        })),
+      };
+    }),
+
+  /** Approve a discovery — move it into the main registry */
+  approveDiscovery: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      category: z.string().optional(),
+      subcategory: z.string().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const rows = await rawQuery(`SELECT * FROM osint_tool_discoveries WHERE id = ?`, [input.id]) as any[];
+      if (!rows.length) throw new TRPCError({ code: "NOT_FOUND", message: "Discovery not found" });
+      const disc = rows[0];
+      const now = Date.now();
+
+      // Insert into main registry
+      await rawExecute(
+        `INSERT IGNORE INTO osint_tool_registry (slug, name, description, url, category, subcategory, tags, accessType, platform, featured, enabled, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)`,
+        [
+          disc.slug, disc.name, disc.description, disc.url,
+          input.category ?? disc.category ?? "General",
+          input.subcategory ?? disc.subcategory ?? "",
+          disc.tags ?? "[]", disc.accessType ?? "free",
+          disc.platform ?? "web", now, now,
+        ]
+      );
+
+      // Mark as approved
+      await rawExecute(
+        `UPDATE osint_tool_discoveries SET status = 'approved', reviewedBy = ?, updatedAt = ? WHERE id = ?`,
+        [String(ctx.user.id), now, input.id]
+      );
+
+      return { success: true, slug: disc.slug };
+    }),
+
+  /** Reject a discovery */
+  rejectDiscovery: protectedProcedure
+    .input(z.object({ id: z.number(), notes: z.string().optional() }))
+    .mutation(async ({ input, ctx }) => {
+      const now = Date.now();
+      await rawExecute(
+        `UPDATE osint_tool_discoveries SET status = 'rejected', reviewedBy = ?, reviewNotes = ?, updatedAt = ? WHERE id = ?`,
+        [String(ctx.user.id), input.notes ?? "", now, input.id]
+      );
+      return { success: true };
+    }),
+
+  /** Discovery stats */
+  discoveryStats: protectedProcedure.query(async () => {
+    const byStatus = await rawQuery(`SELECT status, COUNT(*) as cnt FROM osint_tool_discoveries GROUP BY status`) as any[];
+    const bySource = await rawQuery(`SELECT source, COUNT(*) as cnt FROM osint_tool_discoveries GROUP BY source`) as any[];
+    const lastRun = await rawQuery(`SELECT MAX(discoveredAt) as lastRun FROM osint_tool_discoveries`) as any[];
+    return {
+      byStatus: Object.fromEntries(byStatus.map((r: any) => [r.status, r.cnt])),
+      bySource: Object.fromEntries(bySource.map((r: any) => [r.source, r.cnt])),
+      lastRun: lastRun[0]?.lastRun ?? null,
+    };
+  }),
 
   /** Stats summary */
   stats: protectedProcedure.query(async () => {

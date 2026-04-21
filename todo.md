@@ -4348,3 +4348,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] SSE toast notifications — SSEToastListener component shows toasts for case:created, case:statusChanged, razor:escalation, razor:created, notification:created
 - [x] Health check history cleanup — daily managedInterval job pruning osint_health_history rows older than 30 days
 - [x] RAZOR shift handover automation — configurable shift times, auto-generate LLM brief, SSE broadcast (shift:handover), email notification, config UI in Shift Brief tab
+
+## Shift Ack, SSE Log, OSINT Auto-Discovery (April 2026)
+- [x] Shift handover acknowledgement — incoming analysts click "Acknowledged" on shift brief, tracker shows who has/hasn't confirmed receipt
+- [x] SSE event log — admin-only page showing live stream of all SSE events with timestamps, types, and payloads for debugging/audit
+- [x] OSINT tool auto-discovery — GitHub API search for OSINT repos + curated list scraping, deduplicate against registry, create pending suggestions for admin approval with Discovery tab in registry UI

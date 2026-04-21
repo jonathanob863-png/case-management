@@ -201,6 +201,7 @@ const OpsHealthDashboard = lazy(() => import("./pages/OpsHealthDashboard"));
 const OsintToolRegistry = lazy(() => import("./pages/OsintToolRegistry"));
 const CybersecSkills = lazy(() => import("./pages/CybersecSkills"));
 const DataExport = lazy(() => import("./pages/DataExport"));
+const SSEEventLog = lazy(() => import("./pages/SSEEventLog"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -444,6 +445,7 @@ function Router() {
       <Route path={"/deployment-settings"} component={DeploymentSettings} />
       <Route path={"/setup"} component={SetupWizard} />
       <Route path={"/data-export"} component={DataExport} />
+      <Route path={"/sse-event-log"} component={SSEEventLog} />
       {/* All authenticated routes */}
       <Route component={AuthenticatedApp} />
     </Switch>

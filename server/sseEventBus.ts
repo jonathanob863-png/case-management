@@ -28,6 +28,15 @@ export type SSEEvent = {
   targetUserId?: number;
 };
 
+export interface SSELogEntry {
+  id: number;
+  type: string;
+  data: unknown;
+  targetUserId: number | string;
+  sentTo: number;
+  timestamp: number;
+}
+
 // ── Client registry ────────────────────────────────────────────────────────
 
 const clients = new Map<string, SSEClient>();
@@ -38,12 +47,60 @@ function addClient(userId: number | null, res: Response): SSEClient {
   const client: SSEClient = { id, userId, res, connectedAt: new Date() };
   clients.set(id, client);
   logger.info({ clientId: id, userId, total: clients.size }, "[SSE] Client connected");
+
+  // Log connection event
+  addLogEntry("_client:connected", { clientId: id, userId }, 0);
+
   return client;
 }
 
 function removeClient(id: string) {
   clients.delete(id);
   logger.info({ clientId: id, total: clients.size }, "[SSE] Client disconnected");
+
+  // Log disconnection event
+  addLogEntry("_client:disconnected", { clientId: id }, 0);
+}
+
+// ── Event Log (ring buffer) ───────────────────────────────────────────────
+
+const MAX_LOG_SIZE = 500;
+const eventLog: SSELogEntry[] = [];
+let logIdCounter = 0;
+
+function addLogEntry(type: string, data: unknown, sentTo: number, targetUserId?: number) {
+  const entry: SSELogEntry = {
+    id: ++logIdCounter,
+    type,
+    data,
+    targetUserId: targetUserId ?? "all",
+    sentTo,
+    timestamp: Date.now(),
+  };
+  eventLog.push(entry);
+  // Trim to ring buffer size
+  if (eventLog.length > MAX_LOG_SIZE) {
+    eventLog.splice(0, eventLog.length - MAX_LOG_SIZE);
+  }
+}
+
+/** Get recent event log entries */
+export function getEventLog(opts?: { limit?: number; sinceId?: number; type?: string }): SSELogEntry[] {
+  let entries = eventLog;
+  if (opts?.sinceId) {
+    entries = entries.filter(e => e.id > opts.sinceId);
+  }
+  if (opts?.type) {
+    entries = entries.filter(e => e.type === opts.type);
+  }
+  const limit = opts?.limit ?? 100;
+  return entries.slice(-limit);
+}
+
+/** Get unique event types from the log */
+export function getEventTypes(): string[] {
+  const types = new Set(eventLog.map(e => e.type));
+  return [...types].sort();
 }
 
 // ── Broadcast ──────────────────────────────────────────────────────────────
@@ -65,6 +122,9 @@ export function sseBroadcast(type: string, data: unknown, targetUserId?: number)
       // Client probably disconnected — will be cleaned up on close
     }
   }
+
+  // Always log the broadcast
+  addLogEntry(type, data, sent, targetUserId);
 
   if (sent > 0) {
     logger.debug({ type, sent, targeted: targetUserId ?? "all" }, "[SSE] Broadcast");
@@ -125,6 +185,52 @@ export function createSSERouter() {
   // Stats endpoint for admin monitoring
   router.get("/api/sse/stats", (_req: Request, res: Response) => {
     res.json(sseStats());
+  });
+
+  // Event log endpoint for admin debugging
+  router.get("/api/sse/log", (req: Request, res: Response) => {
+    const limit = parseInt(req.query.limit as string) || 100;
+    const sinceId = parseInt(req.query.sinceId as string) || undefined;
+    const type = (req.query.type as string) || undefined;
+    res.json({
+      entries: getEventLog({ limit, sinceId, type }),
+      types: getEventTypes(),
+      stats: sseStats(),
+    });
+  });
+
+  // Live SSE stream of the event log itself (meta-stream)
+  router.get("/api/sse/log/stream", (req: Request, res: Response) => {
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    });
+    res.write(`event: connected\ndata: ${JSON.stringify({ ts: Date.now() })}\n\n`);
+
+    // Poll the log every 2 seconds for new entries
+    let lastId = logIdCounter;
+    const poll = setInterval(() => {
+      const newEntries = eventLog.filter(e => e.id > lastId);
+      for (const entry of newEntries) {
+        try {
+          res.write(`event: sse_log\ndata: ${JSON.stringify(entry)}\n\n`);
+        } catch {
+          clearInterval(poll);
+        }
+        lastId = entry.id;
+      }
+    }, 2000);
+
+    const heartbeat = setInterval(() => {
+      try { res.write(`: heartbeat ${Date.now()}\n\n`); } catch { clearInterval(heartbeat); }
+    }, 30000);
+
+    req.on("close", () => {
+      clearInterval(poll);
+      clearInterval(heartbeat);
+    });
   });
 
   return router;
