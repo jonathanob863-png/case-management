@@ -980,4 +980,47 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
       pendingRequests: pendingRequests[0]?.cnt ?? 0,
     };
   }),
+
+  // ── Discovery Scan Config ─────────────────────────────────────────────────
+  getDiscoveryConfig: protectedProcedure.query(async () => {
+    await rawExecute(`CREATE TABLE IF NOT EXISTS osint_discovery_config (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      enabled TINYINT DEFAULT 1,
+      frequency VARCHAR(20) DEFAULT 'weekly',
+      min_stars INT DEFAULT 50,
+      updated_at BIGINT DEFAULT 0
+    )` as any);
+    const rows = await rawQuery(`SELECT * FROM osint_discovery_config ORDER BY id DESC LIMIT 1`) as any[];
+    if (rows.length === 0) {
+      return { enabled: true, frequency: 'weekly' as string, minStars: 50 };
+    }
+    const r = rows[0];
+    return {
+      enabled: !!r.enabled,
+      frequency: r.frequency ?? 'weekly',
+      minStars: r.min_stars ?? 50,
+    };
+  }),
+
+  saveDiscoveryConfig: protectedProcedure
+    .input(z.object({
+      enabled: z.boolean(),
+      frequency: z.enum(['off', 'daily', 'weekly', 'biweekly', 'monthly']),
+      minStars: z.number().min(0).max(10000).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS osint_discovery_config (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        enabled TINYINT DEFAULT 1,
+        frequency VARCHAR(20) DEFAULT 'weekly',
+        min_stars INT DEFAULT 50,
+        updated_at BIGINT DEFAULT 0
+      )` as any);
+      await rawExecute(`DELETE FROM osint_discovery_config` as any);
+      await rawExecute(
+        `INSERT INTO osint_discovery_config (enabled, frequency, min_stars, updated_at) VALUES (?, ?, ?, ?)`,
+        [input.enabled ? 1 : 0, input.frequency, input.minStars ?? 50, Date.now()]
+      );
+      return { success: true };
+    }),
 });

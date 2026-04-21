@@ -4358,3 +4358,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Weekly GitHub discovery cron — managedInterval in index.ts runs GitHub OSINT scan every 7 days across 9 search queries, deduplicates against registry + discoveries, inserts new tools as pending, notifies owner with count
 - [x] Shift handover escalation — scheduler checks every minute for briefs 30-90min old with 0 acknowledgements, sends owner notification + SSE shift:escalation event, marks brief as escalated with ESCALATION_SENT sentinel row to prevent repeat alerts
 - [x] SSE event replay — POST /api/sse/replay endpoint accepts count/type/eventIds params, re-broadcasts historical events with _replay:true flag, capped at 50 events, logs replay action to event log ring buffer
+
+## Replay UI, Escalation Config, Discovery Frequency (April 2026)
+- [x] Replay UI button on SSE Event Log — collapsible replay panel with count (1-50) and event type selectors, calls POST /api/sse/replay, shows replayed/sentTo counts in toast, highlights replayed events with indigo badge in log
+- [x] Escalation threshold config — escalation_minutes column in razor_shift_handover_config (5-120 min dropdown), scheduler reads config from DB instead of hardcoded 30min, saves/loads with existing config
+- [x] Discovery scan frequency setting — osint_discovery_config table with enabled/frequency/min_stars, DiscoveryScanConfig UI in Discovery tab with off/daily/weekly/biweekly/monthly + min stars input, cron reads config hourly and gates actual runs by frequency

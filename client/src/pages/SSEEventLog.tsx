@@ -2,7 +2,9 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Activity, Pause, Play, Trash2, Wifi, WifiOff, RefreshCw, Filter } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Activity, Pause, Play, Trash2, Wifi, WifiOff, RefreshCw, Filter, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 
 interface LogEntry {
   id: number;
@@ -19,6 +21,13 @@ interface LogResponse {
   stats: { totalConnections: number; uniqueUsers: number; oldestConnection: number | null };
 }
 
+interface ReplayResponse {
+  replayed: number;
+  sentTo: number;
+  connectedClients: number;
+  events: Array<{ id: number; type: string; timestamp: number }>;
+}
+
 const EVENT_COLORS: Record<string, string> = {
   "case:created": "bg-blue-500/15 text-blue-400 border-blue-500/30",
   "case:statusChanged": "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
@@ -26,8 +35,10 @@ const EVENT_COLORS: Record<string, string> = {
   "razor:created": "bg-orange-500/15 text-orange-400 border-orange-500/30",
   "notification:created": "bg-purple-500/15 text-purple-400 border-purple-500/30",
   "shift:handover": "bg-amber-500/15 text-amber-400 border-amber-500/30",
+  "shift:escalation": "bg-red-500/15 text-red-400 border-red-500/30",
   "_client:connected": "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
   "_client:disconnected": "bg-zinc-500/15 text-zinc-400 border-zinc-500/30",
+  "_admin:replay": "bg-indigo-500/15 text-indigo-400 border-indigo-500/30",
 };
 
 export default function SSEEventLog() {
@@ -39,6 +50,12 @@ export default function SSEEventLog() {
   const [autoScroll, setAutoScroll] = useState(true);
   const logEndRef = useRef<HTMLDivElement>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
+
+  // Replay state
+  const [showReplay, setShowReplay] = useState(false);
+  const [replayCount, setReplayCount] = useState(10);
+  const [replayType, setReplayType] = useState<string>("all");
+  const [isReplaying, setIsReplaying] = useState(false);
 
   // Initial fetch
   useEffect(() => {
@@ -100,6 +117,31 @@ export default function SSEEventLog() {
 
   const clearLog = useCallback(() => setEntries([]), []);
 
+  const handleReplay = async () => {
+    setIsReplaying(true);
+    try {
+      const body: Record<string, unknown> = { count: replayCount };
+      if (replayType !== "all") body.type = replayType;
+
+      const resp = await fetch("/api/sse/replay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!resp.ok) throw new Error("Replay request failed");
+      const data: ReplayResponse = await resp.json();
+      toast.success(
+        `Replayed ${data.replayed} events to ${data.sentTo} client streams (${data.connectedClients} connected)`
+      );
+    } catch (err: any) {
+      toast.error(err?.message || "Replay failed");
+    }
+    setIsReplaying(false);
+  };
+
+  // Filter out system event types for replay (don't replay _client:connected etc.)
+  const replayableTypes = types.filter(t => !t.startsWith("_"));
+
   return (
     <div className="space-y-4">
       {/* Header */}
@@ -112,6 +154,10 @@ export default function SSEEventLog() {
           <p className="text-xs text-muted-foreground mt-0.5">Real-time stream of all server-sent events for debugging and audit</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowReplay(v => !v)}
+            className={`text-xs border-border ${showReplay ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30' : ''}`}>
+            <RotateCcw size={12} className="mr-1" /> Replay
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setIsLive(!isLive)} className="text-xs border-border">
             {isLive ? <Pause size={12} className="mr-1" /> : <Play size={12} className="mr-1" />}
             {isLive ? "Pause" : "Resume"}
@@ -121,6 +167,56 @@ export default function SSEEventLog() {
           </Button>
         </div>
       </div>
+
+      {/* Replay panel */}
+      {showReplay && (
+        <div className="bg-indigo-500/5 border border-indigo-500/20 rounded-lg px-4 py-3 space-y-3">
+          <div className="flex items-center gap-2">
+            <RotateCcw size={14} className="text-indigo-400" />
+            <span className="text-sm font-medium text-indigo-400">Event Replay</span>
+            <span className="text-xs text-muted-foreground ml-2">Re-broadcast historical events to all connected SSE clients for debugging</span>
+          </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Count:</span>
+              <Input
+                type="number"
+                min={1}
+                max={50}
+                value={replayCount}
+                onChange={e => setReplayCount(Math.min(50, Math.max(1, parseInt(e.target.value) || 1)))}
+                className="bg-background border-border text-foreground text-xs h-7 w-16"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Type:</span>
+              <Select value={replayType} onValueChange={setReplayType}>
+                <SelectTrigger className="bg-background border-border text-foreground text-xs h-7 w-[180px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border">
+                  <SelectItem value="all">All Event Types</SelectItem>
+                  {replayableTypes.map(t => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              size="sm"
+              onClick={handleReplay}
+              disabled={isReplaying || stats.totalConnections === 0}
+              className="bg-indigo-600 hover:bg-indigo-700 text-foreground text-xs h-7"
+            >
+              {isReplaying ? <RefreshCw size={12} className="animate-spin mr-1" /> : <RotateCcw size={12} className="mr-1" />}
+              {isReplaying ? "Replaying..." : `Replay Last ${replayCount}`}
+            </Button>
+            {stats.totalConnections === 0 && (
+              <span className="text-xs text-amber-400">No SSE clients connected — replay will have no effect</span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Stats bar */}
       <div className="flex items-center gap-4 bg-card border border-border rounded-lg px-4 py-2.5">
@@ -185,15 +281,21 @@ export default function SSEEventLog() {
             filtered.map(entry => {
               const colorClass = EVENT_COLORS[entry.type] || "bg-zinc-500/15 text-zinc-400 border-zinc-500/30";
               const isSystem = entry.type.startsWith("_");
+              const isReplay = typeof entry.data === "object" && entry.data !== null && "_replay" in (entry.data as Record<string, unknown>);
               return (
-                <div key={entry.id} className={`px-4 py-1.5 grid grid-cols-[100px_180px_60px_80px_1fr] gap-3 border-b border-border/50 hover:bg-muted/20 ${isSystem ? "opacity-60" : ""}`}>
+                <div key={entry.id} className={`px-4 py-1.5 grid grid-cols-[100px_180px_60px_80px_1fr] gap-3 border-b border-border/50 hover:bg-muted/20 ${isSystem ? "opacity-60" : ""} ${isReplay ? "bg-indigo-500/5" : ""}`}>
                   <span className="text-muted-foreground tabular-nums">
                     {new Date(entry.timestamp).toLocaleTimeString()}
                   </span>
-                  <span>
+                  <span className="flex items-center gap-1">
                     <Badge variant="outline" className={`${colorClass} text-[10px] px-1.5 py-0 font-mono border`}>
                       {entry.type}
                     </Badge>
+                    {isReplay && (
+                      <Badge variant="outline" className="bg-indigo-500/15 text-indigo-400 border-indigo-500/30 text-[9px] px-1 py-0">
+                        replay
+                      </Badge>
+                    )}
                   </span>
                   <span className="text-foreground tabular-nums">{entry.sentTo}</span>
                   <span className="text-muted-foreground">

@@ -430,6 +430,7 @@ function ShiftHandoverConfig() {
   const [notifyEmails, setNotifyEmails] = useState("");
   const [autoEmail, setAutoEmail] = useState(true);
   const [autoSse, setAutoSse] = useState(true);
+  const [escalationMinutes, setEscalationMinutes] = useState(30);
   const [newTime, setNewTime] = useState("");
   const [initialized, setInitialized] = useState(false);
 
@@ -440,6 +441,7 @@ function ShiftHandoverConfig() {
       setNotifyEmails(config.notifyEmails);
       setAutoEmail(config.autoEmail);
       setAutoSse(config.autoSse);
+      setEscalationMinutes(config.escalationMinutes ?? 30);
       setInitialized(true);
     }
   }, [config, initialized]);
@@ -456,7 +458,7 @@ function ShiftHandoverConfig() {
   const removeTime = (t: string) => setShiftTimes(prev => prev.filter(x => x !== t));
 
   const handleSave = () => {
-    saveMut.mutate({ enabled, shiftTimes, notifyEmails, autoGenerate: true, autoEmail, autoSse });
+    saveMut.mutate({ enabled, shiftTimes, notifyEmails, autoGenerate: true, autoEmail, autoSse, escalationMinutes });
   };
 
   return (
@@ -501,7 +503,7 @@ function ShiftHandoverConfig() {
           placeholder="analyst1@company.com, supervisor@company.com" />
       </div>
 
-      <div className="flex gap-4">
+      <div className="flex gap-4 flex-wrap">
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={autoEmail} onChange={e => setAutoEmail(e.target.checked)}
             className="rounded border-border" />
@@ -512,6 +514,26 @@ function ShiftHandoverConfig() {
             className="rounded border-border" />
           <span className="text-xs text-muted-foreground">Push SSE notification</span>
         </label>
+      </div>
+
+      <div>
+        <Label className="text-xs text-muted-foreground mb-1.5 block">Escalation Threshold</Label>
+        <div className="flex items-center gap-3">
+          <Select value={String(escalationMinutes)} onValueChange={v => setEscalationMinutes(Number(v))}>
+            <SelectTrigger className="bg-background border-border text-foreground text-xs h-7 w-[140px]"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-card border-border">
+              <SelectItem value="5">5 minutes</SelectItem>
+              <SelectItem value="10">10 minutes</SelectItem>
+              <SelectItem value="15">15 minutes</SelectItem>
+              <SelectItem value="30">30 minutes</SelectItem>
+              <SelectItem value="45">45 minutes</SelectItem>
+              <SelectItem value="60">60 minutes</SelectItem>
+              <SelectItem value="90">90 minutes</SelectItem>
+              <SelectItem value="120">120 minutes</SelectItem>
+            </SelectContent>
+          </Select>
+          <span className="text-xs text-muted-foreground">Notify owner if no analyst acknowledges the shift brief within this window</span>
+        </div>
       </div>
 
       <div className="flex gap-2 pt-2 border-t border-border">

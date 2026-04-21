@@ -61,6 +61,8 @@ import {
   Minus,
   Check,
   BarChart3,
+  Settings,
+  ChevronDown,
 } from "lucide-react";
 
 /* ── Category → icon mapping ─────────────────────────────────────────────── */
@@ -1387,6 +1389,111 @@ function DiscoveryTab() {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Discovery Scan Config */}
+      <div className="border-t border-border pt-4 mt-6">
+        <DiscoveryScanConfig />
+      </div>
+    </div>
+  );
+}
+
+function DiscoveryScanConfig() {
+  const { data: config, isLoading } = trpc.osintToolRegistry.getDiscoveryConfig.useQuery();
+  const saveMut = trpc.osintToolRegistry.saveDiscoveryConfig.useMutation({
+    onSuccess: () => toast.success("Discovery scan config saved"),
+    onError: () => toast.error("Failed to save config"),
+  });
+
+  const [showConfig, setShowConfig] = useState(false);
+  const [enabled, setEnabled] = useState(true);
+  const [frequency, setFrequency] = useState<string>("weekly");
+  const [minStars, setMinStars] = useState(50);
+  const [initialized, setInitialized] = useState(false);
+
+  useEffect(() => {
+    if (config && !initialized) {
+      setEnabled(config.enabled);
+      setFrequency(config.frequency);
+      setMinStars(config.minStars ?? 50);
+      setInitialized(true);
+    }
+  }, [config, initialized]);
+
+  if (isLoading) return <div className="text-xs text-muted-foreground py-2">Loading config...</div>;
+
+  const handleSave = () => {
+    saveMut.mutate({ enabled, frequency: frequency as any, minStars });
+  };
+
+  const FREQ_LABELS: Record<string, string> = {
+    off: "Disabled",
+    daily: "Every day",
+    weekly: "Every 7 days",
+    biweekly: "Every 14 days",
+    monthly: "Every 30 days",
+  };
+
+  return (
+    <div>
+      <button onClick={() => setShowConfig(v => !v)} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors">
+        <Settings className="h-3.5 w-3.5" />
+        <span>Auto-Discovery Scan Settings</span>
+        <ChevronDown className={`h-3 w-3 transition-transform ${showConfig ? 'rotate-180' : ''}`} />
+      </button>
+      {showConfig && (
+        <div className="mt-3 rounded-lg border border-border p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-medium">Automated GitHub Scan</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Automatically discover new OSINT tools on a recurring schedule</p>
+            </div>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}
+                className="rounded border-border" />
+              <span className="text-xs text-muted-foreground">{enabled ? "Enabled" : "Disabled"}</span>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Scan Frequency</Label>
+              <Select value={frequency} onValueChange={setFrequency}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="off">Off (manual only)</SelectItem>
+                  <SelectItem value="daily">Daily</SelectItem>
+                  <SelectItem value="weekly">Weekly (default)</SelectItem>
+                  <SelectItem value="biweekly">Biweekly</SelectItem>
+                  <SelectItem value="monthly">Monthly</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">{FREQ_LABELS[frequency] ?? frequency}</p>
+            </div>
+
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Minimum GitHub Stars</Label>
+              <Input
+                type="number"
+                min={0}
+                max={10000}
+                value={minStars}
+                onChange={e => setMinStars(Math.max(0, Math.min(10000, parseInt(e.target.value) || 0)))}
+                className="w-full"
+              />
+              <p className="text-xs text-muted-foreground mt-1">Only discover repos with at least this many stars</p>
+            </div>
+          </div>
+
+          <div className="flex gap-2 pt-2 border-t border-border">
+            <Button onClick={handleSave} disabled={saveMut.isPending} size="sm">
+              {saveMut.isPending ? "Saving..." : "Save Configuration"}
+            </Button>
+          </div>
         </div>
       )}
     </div>

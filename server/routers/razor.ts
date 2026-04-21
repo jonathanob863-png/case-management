@@ -1664,8 +1664,11 @@ export const razorRouter = router({
       auto_generate TINYINT DEFAULT 1,
       auto_email TINYINT DEFAULT 1,
       auto_sse TINYINT DEFAULT 1,
+      escalation_minutes INT DEFAULT 30,
       updated_at BIGINT DEFAULT 0
     )` as any);
+    // Ensure escalation_minutes column exists on older installs
+    try { await rawExecute(`ALTER TABLE razor_shift_handover_config ADD COLUMN escalation_minutes INT DEFAULT 30` as any); } catch { /* already exists */ }
     const rows = await rawQuery(`SELECT * FROM razor_shift_handover_config ORDER BY id DESC LIMIT 1`) as any[];
     if (rows.length === 0) {
       return {
@@ -1675,6 +1678,7 @@ export const razorRouter = router({
         autoGenerate: true,
         autoEmail: true,
         autoSse: true,
+        escalationMinutes: 30,
       };
     }
     const r = rows[0];
@@ -1685,6 +1689,7 @@ export const razorRouter = router({
       autoGenerate: !!r.auto_generate,
       autoEmail: !!r.auto_email,
       autoSse: !!r.auto_sse,
+      escalationMinutes: r.escalation_minutes ?? 30,
     };
   }),
 
@@ -1696,6 +1701,7 @@ export const razorRouter = router({
       autoGenerate: z.boolean(),
       autoEmail: z.boolean(),
       autoSse: z.boolean(),
+      escalationMinutes: z.number().min(5).max(120).optional(),
     }))
     .mutation(async ({ input }) => {
       await rawExecute(`CREATE TABLE IF NOT EXISTS razor_shift_handover_config (
@@ -1706,12 +1712,14 @@ export const razorRouter = router({
         auto_generate TINYINT DEFAULT 1,
         auto_email TINYINT DEFAULT 1,
         auto_sse TINYINT DEFAULT 1,
+        escalation_minutes INT DEFAULT 30,
         updated_at BIGINT DEFAULT 0
       )` as any);
+      try { await rawExecute(`ALTER TABLE razor_shift_handover_config ADD COLUMN escalation_minutes INT DEFAULT 30` as any); } catch { /* already exists */ }
       await rawExecute(`DELETE FROM razor_shift_handover_config` as any);
       await rawExecute(
-        `INSERT INTO razor_shift_handover_config (enabled, shift_times, notify_emails, auto_generate, auto_email, auto_sse, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [input.enabled ? 1 : 0, JSON.stringify(input.shiftTimes), input.notifyEmails, input.autoGenerate ? 1 : 0, input.autoEmail ? 1 : 0, input.autoSse ? 1 : 0, Date.now()]
+        `INSERT INTO razor_shift_handover_config (enabled, shift_times, notify_emails, auto_generate, auto_email, auto_sse, escalation_minutes, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [input.enabled ? 1 : 0, JSON.stringify(input.shiftTimes), input.notifyEmails, input.autoGenerate ? 1 : 0, input.autoEmail ? 1 : 0, input.autoSse ? 1 : 0, input.escalationMinutes ?? 30, Date.now()]
       );
       return { success: true };
     }),
@@ -1862,13 +1870,14 @@ export async function startShiftHandoverScheduler() {
         await executeShiftHandover(`Scheduled (${currentTime})`, "Automated Scheduler");
       }
 
-      // ── Escalation check: notify owner if briefs unacknowledged after 30 min ──
+      // ── Escalation check: notify owner if briefs unacknowledged after configured window ──
       try {
-        const ESCALATION_WINDOW_MS = 30 * 60 * 1000; // 30 minutes
+        const escalationMinutes = config.escalation_minutes ?? 30;
+        const ESCALATION_WINDOW_MS = escalationMinutes * 60 * 1000;
         const cutoff = Date.now() - ESCALATION_WINDOW_MS;
         const recentBriefs = await rawQuery(
           `SELECT id, title, createdAt FROM razor_shift_briefs WHERE createdAt >= ? AND createdAt <= ? ORDER BY createdAt DESC`,
-          [cutoff - 60 * 60 * 1000, cutoff] // Briefs created 30-90 min ago
+          [cutoff - 60 * 60 * 1000, cutoff] // Briefs created within escalation window
         ) as any[];
 
         for (const brief of recentBriefs) {
@@ -1895,7 +1904,7 @@ export async function startShiftHandoverScheduler() {
           const totalActive = activeUsers[0]?.cnt ?? 0;
 
           if (totalActive > 0 && ackCount === 0) {
-            // Zero acknowledgements after 30 min — escalate
+            // Zero acknowledgements after configured window — escalate
             const { notifyOwner } = await import('../_core/notification.js');
             const { broadcast } = await import('../sseEventBus.js');
             const briefAge = Math.round((Date.now() - Number(brief.createdAt)) / 60000);

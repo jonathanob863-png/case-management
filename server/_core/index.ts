@@ -723,11 +723,38 @@ managedInterval(async () => {
   }
 }, 24 * 60 * 60 * 1000); // Every 24 hours
 
-// ─── OSINT Auto-Discovery (weekly — GitHub scan for new OSINT tools) ────────────────────────
+// ─── OSINT Auto-Discovery (configurable frequency — GitHub scan for new OSINT tools) ───────────
+let lastDiscoveryRunAt = 0;
+const FREQUENCY_MS: Record<string, number> = {
+  daily: 24 * 60 * 60 * 1000,
+  weekly: 7 * 24 * 60 * 60 * 1000,
+  biweekly: 14 * 24 * 60 * 60 * 1000,
+  monthly: 30 * 24 * 60 * 60 * 1000,
+};
 managedInterval(async () => {
   try {
     const { rawQuery } = await import('../routers/rawDb.js');
     const { notifyOwner } = await import('./notification.js');
+
+    // Read discovery config from DB
+    let enabled = true, frequency = 'weekly', minStars = 50;
+    try {
+      const cfgRows = await rawQuery(`SELECT * FROM osint_discovery_config ORDER BY id DESC LIMIT 1`) as any[];
+      if (cfgRows.length > 0) {
+        enabled = !!cfgRows[0].enabled;
+        frequency = cfgRows[0].frequency ?? 'weekly';
+        minStars = cfgRows[0].min_stars ?? 50;
+      }
+    } catch { /* table may not exist yet — use defaults */ }
+
+    // Skip if disabled or frequency is 'off'
+    if (!enabled || frequency === 'off') return;
+
+    // Check if enough time has elapsed since last run
+    const intervalMs = FREQUENCY_MS[frequency] ?? FREQUENCY_MS.weekly;
+    if (lastDiscoveryRunAt > 0 && Date.now() - lastDiscoveryRunAt < intervalMs) return;
+    lastDiscoveryRunAt = Date.now();
+
     // Run the same GitHub search queries as the manual trigger
     const queries = [
       'osint tools', 'osint framework', 'open source intelligence',
@@ -747,7 +774,7 @@ managedInterval(async () => {
         if (!resp.ok) continue;
         const data = await resp.json() as any;
         for (const repo of (data.items || [])) {
-          if (!repo.html_url || repo.stargazers_count < 50) continue;
+          if (!repo.html_url || repo.stargazers_count < minStars) continue;
           const slug = repo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
           if (knownSlugs.has(slug)) { duplicates++; continue; }
           knownSlugs.add(slug);
@@ -763,18 +790,18 @@ managedInterval(async () => {
     }
 
     if (discovered > 0) {
-      console.log(`[AutoDiscovery] Weekly scan: ${discovered} new tools found, ${duplicates} duplicates skipped`);
+      console.log(`[AutoDiscovery] ${frequency} scan: ${discovered} new tools found, ${duplicates} duplicates skipped`);
       await notifyOwner({
         title: `OSINT Auto-Discovery: ${discovered} new tools found`,
-        content: `The weekly GitHub scan discovered ${discovered} new OSINT tools. ${duplicates} duplicates were skipped. Review them in the OSINT Tool Registry > Discovery tab.`
+        content: `The ${frequency} GitHub scan discovered ${discovered} new OSINT tools (min ${minStars} stars). ${duplicates} duplicates were skipped. Review them in the OSINT Tool Registry > Discovery tab.`
       });
     } else {
-      console.log(`[AutoDiscovery] Weekly scan: no new tools (${duplicates} duplicates)`);
+      console.log(`[AutoDiscovery] ${frequency} scan: no new tools (${duplicates} duplicates)`);
     }
   } catch (e: any) {
-    console.error('[AutoDiscovery] Weekly scan error:', e?.message);
+    console.error('[AutoDiscovery] Scan error:', e?.message);
   }
-}, 7 * 24 * 60 * 60 * 1000); // Every 7 days
+}, 60 * 60 * 1000); // Check every hour, actual run gated by frequency config
 
 // ─── Compliance Webhook Retry Job (every 5 min) ─────────────────────────────────────────────
 managedInterval(async () => {
