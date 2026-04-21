@@ -4353,3 +4353,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Shift handover acknowledgement — incoming analysts click "Acknowledged" on shift brief, tracker shows who has/hasn't confirmed receipt
 - [x] SSE event log — admin-only page showing live stream of all SSE events with timestamps, types, and payloads for debugging/audit
 - [x] OSINT tool auto-discovery — GitHub API search for OSINT repos + curated list scraping, deduplicate against registry, create pending suggestions for admin approval with Discovery tab in registry UI
+
+## Discovery Cron, Handover Escalation, SSE Replay (April 2026)
+- [x] Weekly GitHub discovery cron — managedInterval in index.ts runs GitHub OSINT scan every 7 days across 9 search queries, deduplicates against registry + discoveries, inserts new tools as pending, notifies owner with count
+- [x] Shift handover escalation — scheduler checks every minute for briefs 30-90min old with 0 acknowledgements, sends owner notification + SSE shift:escalation event, marks brief as escalated with ESCALATION_SENT sentinel row to prevent repeat alerts
+- [x] SSE event replay — POST /api/sse/replay endpoint accepts count/type/eventIds params, re-broadcasts historical events with _replay:true flag, capped at 50 events, logs replay action to event log ring buffer

@@ -723,6 +723,59 @@ managedInterval(async () => {
   }
 }, 24 * 60 * 60 * 1000); // Every 24 hours
 
+// ─── OSINT Auto-Discovery (weekly — GitHub scan for new OSINT tools) ────────────────────────
+managedInterval(async () => {
+  try {
+    const { rawQuery } = await import('../routers/rawDb.js');
+    const { notifyOwner } = await import('./notification.js');
+    // Run the same GitHub search queries as the manual trigger
+    const queries = [
+      'osint tools', 'osint framework', 'open source intelligence',
+      'osint reconnaissance', 'social media intelligence socmint',
+      'threat intelligence tools', 'digital forensics tools',
+      'geolocation osint', 'dark web monitoring'
+    ];
+    let discovered = 0, duplicates = 0;
+    const existingSlugs = (await rawQuery(`SELECT slug FROM osint_tool_registry`) as any[]).map((r: any) => r.slug);
+    const existingDiscoveries = (await rawQuery(`SELECT slug FROM osint_tool_discoveries`) as any[]).map((r: any) => r.slug);
+    const knownSlugs = new Set([...existingSlugs, ...existingDiscoveries]);
+
+    for (const query of queries) {
+      try {
+        const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=20`;
+        const resp = await fetch(url, { headers: { "Accept": "application/vnd.github.v3+json", "User-Agent": "TriveraCore-OSINT-Discovery" } });
+        if (!resp.ok) continue;
+        const data = await resp.json() as any;
+        for (const repo of (data.items || [])) {
+          if (!repo.html_url || repo.stargazers_count < 50) continue;
+          const slug = repo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          if (knownSlugs.has(slug)) { duplicates++; continue; }
+          knownSlugs.add(slug);
+          const now = Date.now();
+          await rawQuery(
+            `INSERT IGNORE INTO osint_tool_discoveries (source, sourceUrl, name, slug, description, url, category, subcategory, tags, accessType, platform, githubStars, githubLanguage, githubLastUpdated, status, discoveredAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+            ['github', repo.html_url, repo.name, slug, (repo.description || '').slice(0, 500), repo.html_url, 'Uncategorised', '', JSON.stringify(repo.topics?.slice(0, 10) || []), 'free', repo.language === 'Python' ? 'cli' : 'web', repo.stargazers_count, repo.language || 'unknown', repo.pushed_at ? new Date(repo.pushed_at).getTime() : now, now, now]
+          );
+          discovered++;
+        }
+        await new Promise(r => setTimeout(r, 2000)); // Rate limit
+      } catch { /* skip query */ }
+    }
+
+    if (discovered > 0) {
+      console.log(`[AutoDiscovery] Weekly scan: ${discovered} new tools found, ${duplicates} duplicates skipped`);
+      await notifyOwner({
+        title: `OSINT Auto-Discovery: ${discovered} new tools found`,
+        content: `The weekly GitHub scan discovered ${discovered} new OSINT tools. ${duplicates} duplicates were skipped. Review them in the OSINT Tool Registry > Discovery tab.`
+      });
+    } else {
+      console.log(`[AutoDiscovery] Weekly scan: no new tools (${duplicates} duplicates)`);
+    }
+  } catch (e: any) {
+    console.error('[AutoDiscovery] Weekly scan error:', e?.message);
+  }
+}, 7 * 24 * 60 * 60 * 1000); // Every 7 days
+
 // ─── Compliance Webhook Retry Job (every 5 min) ─────────────────────────────────────────────
 managedInterval(async () => {
   try {

@@ -1861,11 +1861,71 @@ export async function startShiftHandoverScheduler() {
         console.log(`[ShiftHandover] Scheduled trigger at ${currentTime}`);
         await executeShiftHandover(`Scheduled (${currentTime})`, "Automated Scheduler");
       }
+
+      // ── Escalation check: notify owner if briefs unacknowledged after 30 min ──
+      try {
+        const ESCALATION_WINDOW_MS = 30 * 60 * 1000; // 30 minutes
+        const cutoff = Date.now() - ESCALATION_WINDOW_MS;
+        const recentBriefs = await rawQuery(
+          `SELECT id, title, createdAt FROM razor_shift_briefs WHERE createdAt >= ? AND createdAt <= ? ORDER BY createdAt DESC`,
+          [cutoff - 60 * 60 * 1000, cutoff] // Briefs created 30-90 min ago
+        ) as any[];
+
+        for (const brief of recentBriefs) {
+          // Check if we already escalated this brief
+          const escalatedKey = `shift_esc_${brief.id}`;
+          const alreadyEscalated = await rawQuery(
+            `SELECT id FROM razor_shift_acks WHERE brief_id = ? AND user_name = 'ESCALATION_SENT'`,
+            [brief.id]
+          ) as any[];
+          if (alreadyEscalated.length > 0) continue;
+
+          // Count acknowledgements
+          const acks = await rawQuery(
+            `SELECT COUNT(*) as cnt FROM razor_shift_acks WHERE brief_id = ? AND user_name != 'ESCALATION_SENT'`,
+            [brief.id]
+          ) as any[];
+          const ackCount = acks[0]?.cnt ?? 0;
+
+          // Get active team members (logged in within 7 days)
+          const activeUsers = await rawQuery(
+            `SELECT COUNT(*) as cnt FROM users WHERE lastLoginAt >= ?`,
+            [Date.now() - 7 * 24 * 60 * 60 * 1000]
+          ) as any[];
+          const totalActive = activeUsers[0]?.cnt ?? 0;
+
+          if (totalActive > 0 && ackCount === 0) {
+            // Zero acknowledgements after 30 min — escalate
+            const { notifyOwner } = await import('../_core/notification.js');
+            const { broadcast } = await import('../sseEventBus.js');
+            const briefAge = Math.round((Date.now() - Number(brief.createdAt)) / 60000);
+            await notifyOwner({
+              title: `⚠️ Shift Handover Unacknowledged (${briefAge}min)`,
+              content: `Shift brief "${brief.title || 'Shift Brief #' + brief.id}" was generated ${briefAge} minutes ago but has 0 acknowledgements from ${totalActive} active team members. Please follow up with the incoming shift team.`
+            });
+            broadcast('shift:escalation', {
+              briefId: brief.id,
+              title: brief.title,
+              minutesElapsed: briefAge,
+              pendingCount: totalActive
+            });
+            // Mark as escalated to prevent repeat notifications
+            await rawQuery(
+              `INSERT IGNORE INTO razor_shift_acks (brief_id, user_id, user_name, acknowledged_at) VALUES (?, 0, 'ESCALATION_SENT', ?)`,
+              [brief.id, Date.now()]
+            );
+            console.log(`[ShiftHandover] Escalation sent for brief #${brief.id} — 0/${totalActive} acks after ${briefAge}min`);
+          }
+        }
+      } catch (escErr: any) {
+        // Non-fatal — don't break the main scheduler loop
+        console.error('[ShiftHandover] Escalation check error:', escErr?.message);
+      }
     } catch (e: any) {
       console.error("[ShiftHandover] Scheduler error:", e?.message);
     }
   }, 60 * 1000); // Check every minute
-  console.log("[ShiftHandover] Scheduler started — checking every minute for configured shift times");
+  console.log("[ShiftHandover] Scheduler started — checking every minute for configured shift times + escalation");
 }
 
 export function stopShiftHandoverScheduler() {

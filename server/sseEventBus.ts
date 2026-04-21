@@ -199,6 +199,47 @@ export function createSSERouter() {
     });
   });
 
+  // Replay last N events — re-broadcasts historical events to all connected clients
+  router.post("/api/sse/replay", (req: Request, res: Response) => {
+    const { count, type, eventIds } = req.body ?? {};
+    let toReplay: SSELogEntry[] = [];
+
+    if (eventIds && Array.isArray(eventIds)) {
+      // Replay specific events by ID
+      const idSet = new Set(eventIds as number[]);
+      toReplay = eventLog.filter(e => idSet.has(e.id));
+    } else {
+      // Replay last N events, optionally filtered by type
+      let entries = eventLog.filter(e => !e.type.startsWith('_client:'));
+      if (type) entries = entries.filter(e => e.type === type);
+      const limit = Math.min(count ?? 10, 50); // Cap at 50
+      toReplay = entries.slice(-limit);
+    }
+
+    let totalSent = 0;
+    for (const entry of toReplay) {
+      const replayData = { ...entry.data as object, _replay: true, _originalTimestamp: entry.timestamp };
+      const payload = `event: ${entry.type}\ndata: ${JSON.stringify(replayData)}\n\n`;
+      for (const [, client] of clients) {
+        if (entry.targetUserId !== 'all' && client.userId !== entry.targetUserId) continue;
+        try {
+          client.res.write(payload);
+          totalSent++;
+        } catch { /* disconnected */ }
+      }
+    }
+
+    // Log the replay action
+    addLogEntry('_admin:replay', { replayed: toReplay.length, sentTo: totalSent, type: type ?? 'all' }, totalSent);
+
+    res.json({
+      replayed: toReplay.length,
+      sentTo: totalSent,
+      connectedClients: clients.size,
+      events: toReplay.map(e => ({ id: e.id, type: e.type, timestamp: e.timestamp })),
+    });
+  });
+
   // Live SSE stream of the event log itself (meta-stream)
   router.get("/api/sse/log/stream", (req: Request, res: Response) => {
     res.writeHead(200, {
