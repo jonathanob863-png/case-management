@@ -16,6 +16,7 @@ import {
   FileText, ExternalLink, ChevronRight
 } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const RISK_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   Low: { bg: "bg-emerald-500/10", text: "text-emerald-400", border: "border-emerald-500/30" },
@@ -315,10 +316,10 @@ export default function CountryRiskProfile() {
 /* ─── Country API Enrichment Panel ──────────────────────────────────────── */
 function CountryApiPanel({ countryCode }: { countryCode: string }) {
   const enabled = !!countryCode && countryCode.length === 2;
-  const countryQ = trpc.publicApis.getCountryByCode.useQuery({ code: countryCode }, { enabled });
-  const quakeQ = trpc.publicApis.getRecentEarthquakes.useQuery({ minMagnitude: 4.5, maxResults: 5 }, { enabled });
-  const weatherQ = trpc.publicApis.getWeather.useQuery({ lat: 0, lon: 0 }, { enabled: false }); // Weather requires lat/lon — disabled until coordinates available
-  const treasuryQ = trpc.publicApis.getFedTreasuryDebt.useQuery(undefined as any, { enabled });
+  const countryQ = trpc.publicApis.getCountryByCode.useQuery({ code: countryCode }, { staleTime: STALE_STANDARD, enabled });
+  const quakeQ = trpc.publicApis.getRecentEarthquakes.useQuery({ minMagnitude: 4.5, maxResults: 5 }, { staleTime: STALE_STANDARD, enabled });
+  const weatherQ = trpc.publicApis.getWeather.useQuery({ lat: 0, lon: 0 }, { staleTime: STALE_STANDARD, enabled: false }); // Weather requires lat/lon — disabled until coordinates available
+  const treasuryQ = trpc.publicApis.getFedTreasuryDebt.useQuery(undefined as any, { staleTime: STALE_STANDARD, enabled });
 
   if (!enabled) return null;
 

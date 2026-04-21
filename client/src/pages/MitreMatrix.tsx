@@ -11,6 +11,7 @@ import {
   Shield, Loader2, Download, Target, CheckCircle2,
   AlertCircle, XCircle, ChevronRight, Crosshair, Layers
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const COVERAGE_COLORS: Record<string, { bg: string; text: string; label: string }> = {
   full: { bg: "bg-green-600", text: "text-white", label: "Full" },
@@ -28,8 +29,8 @@ export default function MitreMatrix() {
   const [editTech, setEditTech] = useState<any>(null);
   const [editForm, setEditForm] = useState({ coverageStatus: "none" as string, detectionRuleIds: "", kqlQueryIds: "", notes: "" });
 
-  const { data: matrix, isLoading, refetch } = trpc.securityInvestigator.mitreGetMatrix.useQuery();
-  const { data: stats } = trpc.securityInvestigator.mitreGetStats.useQuery();
+  const { data: matrix, isLoading, refetch } = trpc.securityInvestigator.mitreGetMatrix.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: stats } = trpc.securityInvestigator.mitreGetStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.securityInvestigator.mitreSeedMatrix.useMutation({
     onSuccess: (d) => { toast.success(`Seeded ${d.seeded} techniques into the matrix`); refetch(); },
     onError: (e) => toast.error(e.message),

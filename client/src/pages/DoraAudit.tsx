@@ -7,6 +7,7 @@ import {
   CheckCircle, AlertTriangle, XCircle, Clock, BarChart2, FileSearch, BookOpen
 } from "lucide-react";
 import { Streamdown } from "streamdown";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const S = {
   bg: "#0a0e14", surface: "#0d1117", card: "rgba(22,27,34,0.95)",
@@ -127,8 +128,8 @@ function ControlRow({ ctrl, onSave }: { ctrl: any; onSave: (id: number, data: an
 
 export default function DoraAudit() {
   const utils = trpc.useUtils();
-  const { data: controls, isLoading } = trpc.auditFrameworks.doraList.useQuery();
-  const { data: stats } = trpc.auditFrameworks.doraStats.useQuery();
+  const { data: controls, isLoading } = trpc.auditFrameworks.doraList.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: stats } = trpc.auditFrameworks.doraStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.auditFrameworks.doraSeed.useMutation({ onSuccess: () => { utils.auditFrameworks.doraList.invalidate(); utils.auditFrameworks.doraStats.invalidate(); toast.success("DORA controls seeded"); } });
   const updateMut = trpc.auditFrameworks.doraUpdate.useMutation({ onSuccess: () => { utils.auditFrameworks.doraList.invalidate(); utils.auditFrameworks.doraStats.invalidate(); toast.success("Control updated"); } });
   const gapMut = trpc.auditFrameworks.doraAiGapAssessment.useMutation();

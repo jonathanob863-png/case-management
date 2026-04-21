@@ -14,6 +14,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import DOMPurify from "dompurify";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 interface FAQItem {
   q: string;
@@ -379,7 +380,7 @@ export default function HelpCentre() {
     search: cmsSearch || undefined,
     includeUnpublished: isAdmin && showAllArticles,
   });
-  const { data: cmsCategories = [] } = trpc.helpCentre.getCategories.useQuery();
+  const { data: cmsCategories = [] } = trpc.helpCentre.getCategories.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.helpCentre.seedDefaults.useMutation({
     onSuccess: (r: any) => { toast.success(`Seeded ${r.created} default articles`); refetchCms(); }
   });

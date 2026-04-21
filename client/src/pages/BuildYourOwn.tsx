@@ -17,6 +17,7 @@ import {
   MessageSquare, Calendar, Clock, Download, Star, ArrowRight,
   Building2, Sparkles, Check, Info, Users2, Loader2
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── Module catalogue ──────────────────────────────────────────────────────────
 const MODULE_CATEGORIES = [
@@ -144,8 +145,8 @@ export default function BuildYourOwn() {
     onError: (e) => toast.error(e.message),
   });
 
-  const { data: orgConfig, isLoading } = trpc.razor.getOrgPlatformConfig.useQuery();
-  const { data: remoteConfigs } = trpc.razor.getPlatformConfigs.useQuery();
+  const { data: orgConfig, isLoading } = trpc.razor.getOrgPlatformConfig.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: remoteConfigs } = trpc.razor.getPlatformConfigs.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   useEffect(() => {
     if (remoteConfigs && remoteConfigs.length > 0) {

@@ -17,6 +17,7 @@ import {
   Loader2, Sparkles, Save, BookOpen, FileSearch
 } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── Category config ──────────────────────────────────────────────────────────
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
@@ -37,8 +38,8 @@ const STATUS_COLORS: Record<string, { bg: string; text: string; border: string }
 
 export default function Soc2Audit() {
   const utils = trpc.useUtils();
-  const { data: controls, isLoading } = trpc.auditFrameworks.soc2List.useQuery();
-  const { data: stats } = trpc.auditFrameworks.soc2Stats.useQuery();
+  const { data: controls, isLoading } = trpc.auditFrameworks.soc2List.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: stats } = trpc.auditFrameworks.soc2Stats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.auditFrameworks.soc2Seed.useMutation({
     onSuccess: () => { utils.auditFrameworks.soc2List.invalidate(); utils.auditFrameworks.soc2Stats.invalidate(); toast.success("SOC 2 controls seeded"); },
   });
@@ -48,9 +49,9 @@ export default function Soc2Audit() {
   const gapMut = trpc.auditFrameworks.soc2AiGapAssessment.useMutation();
 
   // Live evidence data
-  const siemStats = trpc.siemEvents.stats.useQuery();
-  const accessReviews = trpc.iam.listAccessReviews.useQuery();
-  const exportCsvQuery = trpc.siemEvents.exportCsv.useQuery(undefined, { enabled: false });
+  const siemStats = trpc.siemEvents.stats.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const accessReviews = trpc.iam.listAccessReviews.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const exportCsvQuery = trpc.siemEvents.exportCsv.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: false });
 
   const [catFilter, setCatFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");

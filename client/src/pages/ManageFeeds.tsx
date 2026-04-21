@@ -19,6 +19,7 @@ import {
   Flame, DollarSign, Anchor, CloudLightning, Globe, Check,
   AlertTriangle, Settings, ToggleLeft, ToggleRight, Download, Upload, FileText, CheckCircle2, XCircle
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 interface MonitorTile {
@@ -68,7 +69,7 @@ export default function ManageFeeds() {
   const utils = trpc.useUtils();
   const { regions: REGION_OPTIONS } = useRegions();
 
-  const { data: tiles = [], isLoading, refetch } = trpc.razor.getMonitorTiles.useQuery();
+  const { data: tiles = [], isLoading, refetch } = trpc.razor.getMonitorTiles.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const [showCreate, setShowCreate] = useState(false);
   const [editTile, setEditTile] = useState<MonitorTile | null>(null);

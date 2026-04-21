@@ -11,6 +11,7 @@ import {
 import { useState, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const S = {
   bg: "#0a0e14",
@@ -235,12 +236,10 @@ function FindingEvidencePanel({ findingId, onUpload, onDelete }: { findingId: nu
 function FindingsRegisterTab() {
   const { user } = useAuth();
   const isAdmin = ['admin', 'manager'].includes((user as any)?.role ?? '');
-  const { data: audits } = trpc.isoAudit.listAudits.useQuery();
+  const { data: audits } = trpc.isoAudit.listAudits.useQuery(undefined, { staleTime: STALE_STANDARD });
   const [selectedAuditId, setSelectedAuditId] = useState<number | null>(null);
   const { data: findings, refetch } = trpc.isoAudit.listFindings.useQuery(
-    { auditId: selectedAuditId! },
-    { enabled: selectedAuditId !== null }
-  );
+    { auditId: selectedAuditId! }, { staleTime: STALE_STANDARD, enabled: selectedAuditId !== null });
   const createMut = trpc.isoAudit.createFinding.useMutation({ onSuccess: () => { toast.success("Finding added"); refetch(); setShowCreate(false); resetForm(); } });
   const updateMut = trpc.isoAudit.updateFinding.useMutation({ onSuccess: () => { toast.success("Finding updated"); refetch(); setEditId(null); } });
   const deleteMut = trpc.isoAudit.deleteFinding.useMutation({ onSuccess: () => { toast.success("Finding deleted"); refetch(); } });
@@ -482,7 +481,7 @@ function FindingsRegisterTab() {
 
 // ─── AUDIT CALENDAR TAB ───────────────────────────────────────────────────────
 function AuditCalendarTab() {
-  const { data: audits } = trpc.isoAudit.listAudits.useQuery();
+  const { data: audits } = trpc.isoAudit.listAudits.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: allCAs } = trpc.isoAudit.listCorrectiveActions.useQuery({});
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
@@ -806,7 +805,7 @@ function AuditCalendarTab() {
 
 // ─── DORA TAB ─────────────────────────────────────────────────────────────────
 function DoraTab() {
-  const { data: controls, refetch } = trpc.isoAudit.listDoraControls.useQuery();
+  const { data: controls, refetch } = trpc.isoAudit.listDoraControls.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.isoAudit.seedDoraControls.useMutation({ onSuccess: () => { toast.success("DORA controls seeded"); refetch(); } });
   const upsertMut = trpc.isoAudit.upsertDoraControl.useMutation({ onSuccess: () => { toast.success("Control updated"); refetch(); } });
   const [editing, setEditing] = useState<number | null>(null);
@@ -925,7 +924,7 @@ const SECTORS = ["All", "General", "Financial Services", "Healthcare", "Cloud Se
 const ISO27009_COLOR = "#8b5cf6";
 
 function Iso27009Tab() {
-  const { data: controls, refetch } = trpc.isoAudit.listIso27009Controls.useQuery();
+  const { data: controls, refetch } = trpc.isoAudit.listIso27009Controls.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.isoAudit.seedIso27009Controls.useMutation({ onSuccess: () => { toast.success("ISO 27009 controls seeded"); refetch(); } });
   const upsertMut = trpc.isoAudit.upsertIso27009Control.useMutation({ onSuccess: () => { toast.success("Control updated"); refetch(); } });
   const aiMut = trpc.isoAudit.aiAssessIso27009.useMutation({ onSuccess: (d) => setAiResult(String(d.assessment)) });
@@ -1117,7 +1116,7 @@ function Iso27009Tab() {
 
 // ─── GDPR TAB ─────────────────────────────────────────────────────────────────
 function GdprTab() {
-  const { data: controls, refetch } = trpc.isoAudit.listGdprControls.useQuery();
+  const { data: controls, refetch } = trpc.isoAudit.listGdprControls.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.isoAudit.seedGdprControls.useMutation({ onSuccess: () => { toast.success("GDPR controls seeded"); refetch(); } });
   const upsertMut = trpc.isoAudit.upsertGdprControl.useMutation({ onSuccess: () => { toast.success("Control updated"); refetch(); } });
   const [editing, setEditing] = useState<number | null>(null);
@@ -1233,7 +1232,7 @@ function GdprTab() {
 function AuditsTab() {
   const { user } = useAuth();
   const isAdmin = ['admin', 'manager'].includes((user as any)?.role ?? '');
-  const { data: audits, refetch } = trpc.isoAudit.listAudits.useQuery();
+  const { data: audits, refetch } = trpc.isoAudit.listAudits.useQuery(undefined, { staleTime: STALE_STANDARD });
   const createMut = trpc.isoAudit.createAudit.useMutation({ onSuccess: () => { toast.success("Audit created"); refetch(); setShowCreate(false); resetForm(); } });
   const updateStatusMut = trpc.isoAudit.updateAuditStatus.useMutation({ onSuccess: () => { toast.success("Status updated"); refetch(); } });
   const deleteMut = trpc.isoAudit.deleteAudit.useMutation({ onSuccess: () => { toast.success("Audit deleted"); refetch(); } });
@@ -1418,7 +1417,7 @@ function CaEvidencePanel({ caId, onUpload, onDelete }: { caId: number; onUpload:
 function CorrectiveActionsTab() {
   const { user } = useAuth();
   const isAdmin = ['admin', 'manager'].includes((user as any)?.role ?? '');
-  const { data: audits } = trpc.isoAudit.listAudits.useQuery(); const { data: cas, refetch } = trpc.isoAudit.listCorrectiveActions.useQuery({});
+  const { data: audits } = trpc.isoAudit.listAudits.useQuery(undefined, { staleTime: STALE_STANDARD }); const { data: cas, refetch } = trpc.isoAudit.listCorrectiveActions.useQuery({});
   const createMut = trpc.isoAudit.createCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Corrective action created"); refetch(); setShowCreate(false); } });
   const updateMut = trpc.isoAudit.updateCorrectiveAction.useMutation({ onSuccess: () => { toast.success("Updated"); refetch(); } });
   const scanMut = trpc.isoAudit.scanOverdueActions.useMutation({ onSuccess: (r: any) => { toast.success(r.marked > 0 ? `${r.marked} action${r.marked !== 1 ? 's' : ''} marked overdue` : 'No new overdue actions found'); refetch(); } });
@@ -1811,7 +1810,7 @@ export default function IsoAuditTracker() {
       setExportingPack(false);
     }
   };
-  const { data: stats, refetch: refetchStats } = trpc.isoAudit.getDashboardStats.useQuery();
+  const { data: stats, refetch: refetchStats } = trpc.isoAudit.getDashboardStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const [aiAuditId, setAiAuditId] = useState("");
   const [aiStandard, setAiStandard] = useState<"ISO 27001" | "ISO 27009" | "DORA" | "GDPR">("ISO 27001");
   const [aiAssessment, setAiAssessment] = useState("");
@@ -1819,7 +1818,7 @@ export default function IsoAuditTracker() {
     onSuccess: (data) => setAiAssessment(typeof data.assessment === 'string' ? data.assessment : String(data.assessment ?? '')),
     onError: () => toast.error("AI assessment failed"),
   });
-  const { data: audits } = trpc.isoAudit.listAudits.useQuery();
+  const { data: audits } = trpc.isoAudit.listAudits.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const tabs = [
     { id: "overview", label: "Overview", icon: BarChart2 },

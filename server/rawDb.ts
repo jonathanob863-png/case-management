@@ -116,13 +116,96 @@ function sleep(ms: number): Promise<void> {
 
 // ─── Public query helpers ─────────────────────────────────────────────────────
 
+// ─── Slow-query logger ──────────────────────────────────────────────────────
+// Logs queries exceeding SLOW_QUERY_THRESHOLD_MS to an in-memory ring buffer
+// and persists them to the slow_query_log table for admin review.
+const SLOW_QUERY_THRESHOLD_MS = 500;
+const SLOW_QUERY_RING_SIZE = 200;
+interface SlowQueryEntry {
+  sql: string;
+  durationMs: number;
+  timestamp: Date;
+  caller: string;
+}
+const slowQueryRing: SlowQueryEntry[] = [];
+let slowQueryTableReady = false;
+
+async function ensureSlowQueryTable(): Promise<void> {
+  if (slowQueryTableReady) return;
+  try {
+    const p = await getRawDb();
+    await p.execute(`
+      CREATE TABLE IF NOT EXISTS slow_query_log (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        sql_text TEXT NOT NULL,
+        duration_ms INT NOT NULL,
+        caller VARCHAR(255) DEFAULT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_slow_duration (duration_ms),
+        INDEX idx_slow_created (created_at)
+      )
+    `);
+    slowQueryTableReady = true;
+  } catch {
+    // Table creation failed — log to ring only
+  }
+}
+
+function getCallerInfo(): string {
+  const stack = new Error().stack || '';
+  const lines = stack.split('\n');
+  // Skip Error, logSlowQuery, rawQuery/rawExecute — find the actual caller
+  for (let i = 3; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line.includes('rawDb') || line.includes('node_modules')) continue;
+    const match = line.match(/at\s+(?:async\s+)?([^\s(]+)/);
+    if (match) return match[1].slice(0, 255);
+  }
+  return 'unknown';
+}
+
+async function logSlowQuery(sql: string, durationMs: number): Promise<void> {
+  const caller = getCallerInfo();
+  const entry: SlowQueryEntry = { sql: sql.slice(0, 2000), durationMs, timestamp: new Date(), caller };
+  
+  // Ring buffer
+  slowQueryRing.push(entry);
+  if (slowQueryRing.length > SLOW_QUERY_RING_SIZE) slowQueryRing.shift();
+  
+  dbLog.warn({ durationMs, caller, sql: sql.slice(0, 120) }, '[SlowQuery] Query exceeded threshold');
+  
+  // Persist to DB (fire-and-forget)
+  try {
+    await ensureSlowQueryTable();
+    if (slowQueryTableReady) {
+      const p = await getRawDb();
+      await p.execute(
+        'INSERT INTO slow_query_log (sql_text, duration_ms, caller) VALUES (?, ?, ?)',
+        [sql.slice(0, 2000), Math.round(durationMs), caller]
+      );
+    }
+  } catch {
+    // Don't let logging failures affect the actual query
+  }
+}
+
+/** Get recent slow queries from the in-memory ring buffer */
+export function getSlowQueryRing(): SlowQueryEntry[] {
+  return [...slowQueryRing];
+}
+
 /** Run a SELECT — returns rows array */
 export async function rawQuery<T = any>(sql: string, params: any[] = []): Promise<T[]> {
   const p = await getRawDb();
+  const start = performance.now();
   try {
     const [rows] = await p.query(sql, params);
+    const elapsed = performance.now() - start;
+    if (elapsed > SLOW_QUERY_THRESHOLD_MS) logSlowQuery(sql, elapsed);
     return rows as T[];
   } catch (err) {
+    const elapsed = performance.now() - start;
+    if (elapsed > SLOW_QUERY_THRESHOLD_MS) logSlowQuery(sql, elapsed);
     // Mark pool as needing re-check on next call
     poolHealthy = false;
     throw err;
@@ -191,10 +274,15 @@ export async function rawExecuteScoped(sql: string, params: any[], tenantId: num
 /** Run an INSERT/UPDATE/DELETE — returns the ResultSetHeader */
 export async function rawExecute(sql: string, params: any[] = []): Promise<mysql.ResultSetHeader> {
   const p = await getRawDb();
+  const start = performance.now();
   try {
     const [result] = await p.execute(sql, params);
+    const elapsed = performance.now() - start;
+    if (elapsed > SLOW_QUERY_THRESHOLD_MS) logSlowQuery(sql, elapsed);
     return result as mysql.ResultSetHeader;
   } catch (err) {
+    const elapsed = performance.now() - start;
+    if (elapsed > SLOW_QUERY_THRESHOLD_MS) logSlowQuery(sql, elapsed);
     poolHealthy = false;
     throw err;
   }

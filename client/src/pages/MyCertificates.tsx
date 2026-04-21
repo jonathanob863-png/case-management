@@ -20,12 +20,13 @@ import {
   Shield,
   Loader2,
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 export default function MyCertificates() {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
 
-  const { data: certificates, isLoading } = trpc.trainingQuiz.myCertificates.useQuery();
+  const { data: certificates, isLoading } = trpc.trainingQuiz.myCertificates.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const filtered = (certificates || []).filter((cert: any) =>
     !search ||

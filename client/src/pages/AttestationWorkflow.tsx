@@ -14,6 +14,7 @@ import {
   ChevronRight, BarChart2, ListChecks, Eye
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // Pre-built control templates for MCA/RCSA
 const CONTROL_TEMPLATES: Record<string, Array<{ controlId: string; controlName: string; category: string; riskLevel: string }>> = {
@@ -78,8 +79,8 @@ export default function AttestationWorkflow() {
   const [newControl, setNewControl] = useState({ controlId: "", controlName: "", category: "Operational Risk", riskLevel: "Medium", assessor: "" });
   const [assessment, setAssessment] = useState({ effectivenessRating: "Effective", findings: "", remediationPlan: "", evidence: "" });
 
-  const summaryQuery = trpc.attestation.getSummary.useQuery();
-  const cycleQuery = trpc.attestation.getCycle.useQuery({ id: selectedCycleId! }, { enabled: !!selectedCycleId });
+  const summaryQuery = trpc.attestation.getSummary.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const cycleQuery = trpc.attestation.getCycle.useQuery({ id: selectedCycleId! }, { staleTime: STALE_STANDARD, enabled: !!selectedCycleId });
   const utils = trpc.useUtils();
 
   const createCycleMut = trpc.attestation.createCycle.useMutation({

@@ -15,6 +15,7 @@ import {
   ChevronDown, ChevronUp, Filter, BarChart2, Eye, Clock,
   Wrench, Lightbulb, Heart,
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const CATEGORY_ICONS: Record<string, any> = {
   "Google": Globe, "Bing": Globe, "Google News": Globe, "Bing News": Globe,
@@ -349,7 +350,7 @@ function SuggestedTools({ searchGroups }: { searchGroups: string[] }) {
     { searchCategory },
     { staleTime: 60_000 }
   );
-  const favourites = trpc.osintToolRegistry.myFavourites.useQuery();
+  const favourites = trpc.osintToolRegistry.myFavourites.useQuery(undefined, { staleTime: STALE_STANDARD });
   const utils = trpc.useUtils();
   const toggleFav = trpc.osintToolRegistry.toggleFavourite.useMutation({
     onSuccess: () => utils.osintToolRegistry.myFavourites.invalidate(),

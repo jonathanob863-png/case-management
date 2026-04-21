@@ -20,6 +20,7 @@ import {
   AlertTriangle, Trash2
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const CASE_TYPES = [
   "Court Investigation", "Insurance Fraud", "Employment Background",
@@ -83,8 +84,8 @@ export default function BackgroundInvestigations() {
     priority: filterPriority && filterPriority !== "all" ? filterPriority : undefined,
     search: searchQuery || undefined,
   });
-  const statsQuery = trpc.backgroundInvestigations.getStats.useQuery();
-  const templatesQuery = trpc.backgroundInvestigations.getSearchTemplates.useQuery();
+  const statsQuery = trpc.backgroundInvestigations.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const templatesQuery = trpc.backgroundInvestigations.getSearchTemplates.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   // ── Mutations ──
   const saveMut = trpc.backgroundInvestigations.save.useMutation({
@@ -121,9 +122,7 @@ export default function BackgroundInvestigations() {
   // ── Case Detail State ──
   const [editFields, setEditFields] = useState<Record<string, any>>({});
   const caseDetailQuery = trpc.backgroundInvestigations.get.useQuery(
-    { id: selectedCase?.id },
-    { enabled: !!selectedCase?.id }
-  );
+    { id: selectedCase?.id }, { staleTime: STALE_STANDARD, enabled: !!selectedCase?.id });
   const detail = caseDetailQuery.data;
 
   return (

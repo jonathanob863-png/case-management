@@ -14,6 +14,7 @@ import {
   ChevronLeft, Clock, MapPin, CheckCircle2, AlertCircle, Info,
   Download, Zap
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const CATEGORIES = [
   { key:"idc", name:"IDC Threat & Anti-DC", emoji:"\uD83C\uDFE2", color:"#e91e63", desc:"Monitor threats and protests targeting data centers worldwide", regions:["NORAM","EMEA","APAC","LATAM"] },
@@ -352,7 +353,7 @@ export default function MonitoringEscalation() {
   const [view, setView] = useState<"dashboard"|"global"|"flights"|"actors">("dashboard");
   const [quickEscalateCategory, setQuickEscalateCategory] = useState<typeof CATEGORIES[0]|null>(null);
   const [quickEscalateOpen, setQuickEscalateOpen] = useState(false);
-  const {data:stats=[],isLoading,refetch} = trpc.monitorEscalation.categoryStats.useQuery();
+  const {data:stats=[],isLoading,refetch} = trpc.monitorEscalation.categoryStats.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const totalAlerts = stats.reduce((s,c)=>s+c.total,0);
   const totalPending = stats.reduce((s,c)=>s+c.pending,0);

@@ -60,6 +60,7 @@ import {
   Lock,
   Sparkles,
 } from "lucide-react";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 // ── Old library category config ──────────────────────────────────────
 const CATEGORY_CONFIG: Record<
@@ -270,8 +271,8 @@ function TemplateGallery({
   });
 
   const { data: templates, isLoading } =
-    trpc.playbooks.listTemplates.useQuery();
-  const statsQ = trpc.playbooks.getStats.useQuery();
+    trpc.playbooks.listTemplates.useQuery(undefined, { staleTime: STALE_STATIC });
+  const statsQ = trpc.playbooks.getStats.useQuery(undefined, { staleTime: STALE_STATIC });
   const startMut = trpc.playbooks.startSession.useMutation({
     onSuccess: (d) => {
       toast.success(`Session started with ${d.totalSteps} steps`);

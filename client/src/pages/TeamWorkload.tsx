@@ -4,6 +4,7 @@ import { Users, TrendingUp, Clock, AlertCircle, CheckCircle2, ArrowRight, Refres
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 export default function TeamWorkload() {
   const { user } = useAuth();
@@ -18,10 +19,10 @@ export default function TeamWorkload() {
   const utils = trpc.useUtils();
 
   // Real analyst workload from DB
-  const { data: analysts = [], isLoading: loadingAnalysts, refetch } = trpc.hub.getAnalystWorkload.useQuery();
+  const { data: analysts = [], isLoading: loadingAnalysts, refetch } = trpc.hub.getAnalystWorkload.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   // Reassignment history from DB
-  const { data: reassignmentHistory = [] } = trpc.hub.listReassignments.useQuery();
+  const { data: reassignmentHistory = [] } = trpc.hub.listReassignments.useQuery(undefined, { staleTime: STALE_STANDARD });
   const logReassignMutation = trpc.hub.logReassignment.useMutation({
     onSuccess: () => {
       utils.hub.listReassignments.invalidate();

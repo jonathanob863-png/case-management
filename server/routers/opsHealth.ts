@@ -9,7 +9,7 @@ import { logger } from "../logger";
  */
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
-import { rawQuery, rawExecute } from "../rawDb";
+import { rawQuery, rawExecute, getSlowQueryRing } from "../rawDb";
 import {
   ensureOpsHealthTables,
   computeHealthScore,
@@ -299,5 +299,87 @@ export const opsHealthRouter = router({
       sql += " ORDER BY createdAt DESC LIMIT ?";
       params.push(input.limit);
       return rawQuery(sql, params);
+    }),
+
+  // ─── Slow Query Monitor ─────────────────────────────────────────────────────
+
+  /** Get recent slow queries from in-memory ring buffer (last 200) */
+  getSlowQueriesLive: protectedProcedure.query(async () => {
+    const ring = getSlowQueryRing();
+    return ring.map(e => ({
+      sql: e.sql,
+      durationMs: Math.round(e.durationMs),
+      timestamp: e.timestamp.toISOString(),
+      caller: e.caller,
+    })).reverse(); // newest first
+  }),
+
+  /** Get persisted slow queries from DB with pagination */
+  getSlowQueriesHistory: protectedProcedure
+    .input(z.object({
+      limit: z.number().min(1).max(200).default(50),
+      offset: z.number().min(0).default(0),
+      minDuration: z.number().min(0).default(500),
+      caller: z.string().optional(),
+    }))
+    .query(async ({ input }) => {
+      let sql = 'SELECT * FROM slow_query_log WHERE duration_ms >= ?';
+      const params: any[] = [input.minDuration];
+      if (input.caller) {
+        sql += ' AND caller LIKE ?';
+        params.push(`%${input.caller}%`);
+      }
+      sql += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
+      params.push(input.limit, input.offset);
+
+      const [rows, countResult] = await Promise.all([
+        rawQuery(sql, params),
+        rawQuery(
+          'SELECT COUNT(*) as total FROM slow_query_log WHERE duration_ms >= ?',
+          [input.minDuration]
+        ),
+      ]);
+      return { rows, total: (countResult[0] as any)?.total ?? 0 };
+    }),
+
+  /** Get slow query stats summary */
+  getSlowQueryStats: protectedProcedure.query(async () => {
+    const [stats] = await rawQuery(`
+      SELECT
+        COUNT(*) as totalCount,
+        ROUND(AVG(duration_ms)) as avgDuration,
+        MAX(duration_ms) as maxDuration,
+        COUNT(DISTINCT caller) as uniqueCallers,
+        (
+          SELECT caller FROM slow_query_log
+          GROUP BY caller ORDER BY COUNT(*) DESC LIMIT 1
+        ) as topCaller,
+        (
+          SELECT COUNT(*) FROM slow_query_log
+          WHERE created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+        ) as lastHourCount,
+        (
+          SELECT COUNT(*) FROM slow_query_log
+          WHERE created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+        ) as last24hCount
+      FROM slow_query_log
+    `);
+    return stats || {
+      totalCount: 0, avgDuration: 0, maxDuration: 0,
+      uniqueCallers: 0, topCaller: null, lastHourCount: 0, last24hCount: 0,
+    };
+  }),
+
+  /** Purge old slow query logs */
+  purgeSlowQueries: protectedProcedure
+    .input(z.object({
+      olderThanDays: z.number().min(1).max(365).default(30),
+    }))
+    .mutation(async ({ input }) => {
+      const result = await rawExecute(
+        'DELETE FROM slow_query_log WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)',
+        [input.olderThanDays]
+      );
+      return { deleted: result.affectedRows };
     }),
 });

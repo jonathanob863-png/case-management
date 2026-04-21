@@ -11,11 +11,13 @@ import {
   Activity, Shield, AlertTriangle, TrendingUp, TrendingDown,
   Minus, Heart, Zap, FileText, Users, Radio, CheckCircle,
   XCircle, Clock, RefreshCw, Play, UserCheck, RotateCcw, Save,
-  Plus, Trash2, ToggleLeft, ToggleRight, Pencil, History, Code2, TestTube2, Layers
+  Plus, Trash2, ToggleLeft, ToggleRight, Pencil, History, Code2, TestTube2, Layers,
+  Database, Search, Download
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_REALTIME } from "../lib/queryConfig";
 
 // ─── Score Colour Helpers ────────────────────────────────────────────────────
 
@@ -83,15 +85,13 @@ export default function OpsHealthDashboard() {
   const [canaryDesc, setCanaryDesc] = useState("");
   const [canaryHours, setCanaryHours] = useState(24);
 
-  const health = trpc.opsHealth.getCurrentHealth.useQuery(undefined, { refetchInterval: 60000 });
+  const health = trpc.opsHealth.getCurrentHealth.useQuery(undefined, { staleTime: STALE_REALTIME, refetchInterval: 60000 });
   const history = trpc.opsHealth.getHealthHistory.useQuery({ days: 30 });
   const guardrailHistory = trpc.opsHealth.getGuardrailHistory.useQuery({ limit: 50 });
   const canaries = trpc.opsHealth.listCanaries.useQuery({ status: "all", limit: 20 });
 
   const checkGuardrail = trpc.opsHealth.checkGuardrail.useQuery(
-    { actionDescription: guardrailTest },
-    { enabled: guardrailTest.length > 5 }
-  );
+    { actionDescription: guardrailTest }, { staleTime: STALE_REALTIME, enabled: guardrailTest.length > 5 });
 
   const createCanary = trpc.opsHealth.createCanary.useMutation({
     onSuccess: () => { canaries.refetch(); toast.success("Canary baseline created"); setCanaryDesc(""); },
@@ -127,6 +127,7 @@ export default function OpsHealthDashboard() {
           <TabsTrigger value="thresholds"><UserCheck className="w-4 h-4 mr-1" /> Role Thresholds</TabsTrigger>
           <TabsTrigger value="customrules"><Code2 className="w-4 h-4 mr-1" /> Custom Rules</TabsTrigger>
           <TabsTrigger value="syshealth"><Activity className="w-4 h-4 mr-1" /> System Health</TabsTrigger>
+          <TabsTrigger value="slowqueries"><Database className="w-4 h-4 mr-1" /> Slow Queries</TabsTrigger>
         </TabsList>
 
         {/* ─── HEALTH SCORE TAB ─────────────────────────────────────────── */}
@@ -435,10 +436,15 @@ export default function OpsHealthDashboard() {
           <CustomRulesPanel />
         </TabsContent>
 
-        {/* ─── SYSTEM HEALTH TAB ──────────────────────────────────────── */}
+        {/* ─── SYSTEM HEALTH TAB ────────────────────────────────────── */}
         <TabsContent value="syshealth" className="space-y-6">
           <SystemHealthPanel />
         </TabsContent>
+
+        {/* ─── SLOW QUERIES TAB ─────────────────────────────────────── */}
+        <TabsContent value="slowqueries" className="space-y-6">
+          <SlowQueryPanel />
+        </TabsContent>t>
       </Tabs>
     </div>
     </PageLoadingState>
@@ -469,10 +475,10 @@ const RISK_COLORS: Record<string, string> = {
 function RoleThresholdsPanel() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const { data: thresholds, isLoading, refetch } = trpc.opsHealth.listThresholds.useQuery(undefined, { enabled: isAdmin });
+  const { data: thresholds, isLoading, refetch } = trpc.opsHealth.listThresholds.useQuery(undefined, { staleTime: STALE_REALTIME, enabled: isAdmin });
   const updateMut = trpc.opsHealth.updateThreshold.useMutation({ onSuccess: () => { refetch(); auditLog.refetch(); toast.success("Threshold updated"); } });
   const resetMut = trpc.opsHealth.resetThreshold.useMutation({ onSuccess: () => { refetch(); auditLog.refetch(); toast.success("Reset to default"); } });
-  const auditLog = trpc.opsHealth.getThresholdAuditLog.useQuery({ limit: 50 }, { enabled: isAdmin });
+  const auditLog = trpc.opsHealth.getThresholdAuditLog.useQuery({ limit: 50 }, { staleTime: STALE_REALTIME, enabled: isAdmin });
 
   const [edits, setEdits] = useState<Record<string, { bypassBelow: string; requireTypedConfirm: string }>>({});
   const [showAuditFor, setShowAuditFor] = useState<string | null>(null);
@@ -686,7 +692,7 @@ function RoleThresholdsPanel() {
 function CustomRulesPanel() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const { data: rules, isLoading, refetch } = trpc.opsHealth.listCustomRules.useQuery(undefined, { enabled: isAdmin });
+  const { data: rules, isLoading, refetch } = trpc.opsHealth.listCustomRules.useQuery(undefined, { staleTime: STALE_REALTIME, enabled: isAdmin });
   const createMut = trpc.opsHealth.createCustomRule.useMutation({ onSuccess: () => { refetch(); toast.success("Rule created"); setNewPattern(""); setNewReason(""); } });
   const updateMut = trpc.opsHealth.updateCustomRule.useMutation({ onSuccess: () => { refetch(); toast.success("Rule updated"); setEditingId(null); } });
   const deleteMut = trpc.opsHealth.deleteCustomRule.useMutation({ onSuccess: () => { refetch(); toast.success("Rule deleted"); } });
@@ -702,9 +708,7 @@ function CustomRulesPanel() {
 
   // Live regex tester
   const testResult = trpc.opsHealth.testCustomRulePattern.useQuery(
-    { pattern: newPattern, testAction },
-    { enabled: newPattern.length > 1 && testAction.length > 2 }
-  );
+    { pattern: newPattern, testAction }, { staleTime: STALE_REALTIME, enabled: newPattern.length > 1 && testAction.length > 2 });
 
   if (!isAdmin) {
     return (
@@ -1181,6 +1185,235 @@ function SystemHealthPanel() {
             </div>
           </CardContent>
         </Card>
+      )}
+    </div>
+  );
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Slow Query Panel — real-time + persisted slow query monitoring
+   ═══════════════════════════════════════════════════════════════════════ */
+
+function SlowQueryPanel() {
+  const [view, setView] = useState<"live" | "history">("live");
+  const [minDuration, setMinDuration] = useState(500);
+  const [callerFilter, setCallerFilter] = useState("");
+  const [page, setPage] = useState(0);
+  const [purging, setPurging] = useState(false);
+
+  const liveQ = trpc.opsHealth.getSlowQueriesLive.useQuery(undefined, {
+    staleTime: STALE_REALTIME,
+    refetchInterval: 15000,
+    enabled: view === "live",
+  });
+
+  const historyQ = trpc.opsHealth.getSlowQueriesHistory.useQuery(
+    { limit: 50, offset: page * 50, minDuration, caller: callerFilter || undefined },
+    { staleTime: STALE_REALTIME, enabled: view === "history" }
+  );
+
+  const statsQ = trpc.opsHealth.getSlowQueryStats.useQuery(undefined, {
+    staleTime: 60_000,
+  });
+
+  const purgeMut = trpc.opsHealth.purgeSlowQueries.useMutation({
+    onSuccess: (d) => {
+      toast.success(`Purged ${d.deleted} old slow query logs`);
+      historyQ.refetch();
+      statsQ.refetch();
+    },
+  });
+
+  const stats: any = statsQ.data || {};
+  const liveData: any[] = liveQ.data || [];
+  const historyData: any[] = historyQ.data?.rows || [];
+  const historyTotal = historyQ.data?.total || 0;
+
+  function durationColor(ms: number) {
+    if (ms >= 5000) return "text-red-400";
+    if (ms >= 2000) return "text-orange-400";
+    if (ms >= 1000) return "text-yellow-400";
+    return "text-amber-400";
+  }
+
+  function exportCsv() {
+    const rows = view === "live" ? liveData : historyData;
+    if (!rows.length) return toast.error("No data to export");
+    const header = "Timestamp,Duration (ms),Caller,SQL\n";
+    const csv = rows.map((r: any) =>
+      `"${r.timestamp || r.created_at}",${r.durationMs || r.duration_ms},"${r.caller || ""}","${(r.sql || r.sql_text || "").replace(/"/g, '""')}"`
+    ).join("\n");
+    const blob = new Blob([header + csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `slow-queries-${view}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("CSV exported");
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-3xl font-bold text-amber-400">{stats.totalCount ?? 0}</div>
+            <div className="text-xs text-muted-foreground mt-1">Total Logged</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-3xl font-bold text-orange-400">{stats.last24hCount ?? 0}</div>
+            <div className="text-xs text-muted-foreground mt-1">Last 24h</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-3xl font-bold text-red-400">{stats.maxDuration ?? 0}ms</div>
+            <div className="text-xs text-muted-foreground mt-1">Slowest Query</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-3xl font-bold text-yellow-400">{stats.avgDuration ?? 0}ms</div>
+            <div className="text-xs text-muted-foreground mt-1">Avg Duration</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {stats.topCaller && (
+        <div className="text-sm text-muted-foreground">
+          Top offender: <code className="text-amber-400">{stats.topCaller}</code> &middot;{" "}
+          {stats.lastHourCount ?? 0} slow queries in the last hour
+        </div>
+      )}
+
+      {/* View Toggle + Actions */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant={view === "live" ? "default" : "outline"}
+            onClick={() => setView("live")}
+          >
+            <Zap className="w-3 h-3 mr-1" /> Live (In-Memory)
+          </Button>
+          <Button
+            size="sm"
+            variant={view === "history" ? "default" : "outline"}
+            onClick={() => { setView("history"); setPage(0); }}
+          >
+            <History className="w-3 h-3 mr-1" /> Persisted History
+          </Button>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={exportCsv}>
+            <Download className="w-3 h-3 mr-1" /> Export CSV
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="text-red-400 border-red-400/30"
+            onClick={() => {
+              if (!purging) { setPurging(true); return; }
+              purgeMut.mutate({ olderThanDays: 30 });
+              setPurging(false);
+            }}
+          >
+            <Trash2 className="w-3 h-3 mr-1" /> {purging ? "Confirm Purge 30d+" : "Purge Old"}
+          </Button>
+        </div>
+      </div>
+
+      {/* Filters for history view */}
+      {view === "history" && (
+        <div className="flex gap-3 items-center">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">Min ms:</span>
+            <Input
+              type="number"
+              className="w-24 h-8"
+              value={minDuration}
+              onChange={(e) => { setMinDuration(Number(e.target.value) || 500); setPage(0); }}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Search className="w-3 h-3 text-muted-foreground" />
+            <Input
+              className="w-48 h-8"
+              placeholder="Filter by caller..."
+              value={callerFilter}
+              onChange={(e) => { setCallerFilter(e.target.value); setPage(0); }}
+            />
+          </div>
+          <span className="text-xs text-muted-foreground ml-auto">
+            {historyTotal} total results
+          </span>
+        </div>
+      )}
+
+      {/* Query Table */}
+      <Card>
+        <CardContent className="pt-4 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-muted-foreground">
+                <th className="pb-2 pr-3 w-40">Time</th>
+                <th className="pb-2 pr-3 w-24 text-right">Duration</th>
+                <th className="pb-2 pr-3 w-48">Caller</th>
+                <th className="pb-2">SQL</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(view === "live" ? liveData : historyData).map((row: any, i: number) => (
+                <tr key={i} className="border-b border-border/50 hover:bg-muted/30">
+                  <td className="py-2 pr-3 text-xs text-muted-foreground whitespace-nowrap">
+                    {new Date(row.timestamp || row.created_at).toLocaleString()}
+                  </td>
+                  <td className={`py-2 pr-3 text-right font-mono font-bold ${durationColor(row.durationMs || row.duration_ms)}`}>
+                    {(row.durationMs || row.duration_ms)}ms
+                  </td>
+                  <td className="py-2 pr-3">
+                    <code className="text-xs bg-muted px-1 py-0.5 rounded">{row.caller || "—"}</code>
+                  </td>
+                  <td className="py-2">
+                    <code className="text-xs text-muted-foreground break-all line-clamp-2">
+                      {(row.sql || row.sql_text || "").slice(0, 200)}
+                    </code>
+                  </td>
+                </tr>
+              ))}
+              {(view === "live" ? liveData : historyData).length === 0 && (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-muted-foreground">
+                    <Database className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                    {view === "live"
+                      ? "No slow queries detected in current session (threshold: 500ms)"
+                      : "No slow queries matching filters"}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      {/* Pagination for history */}
+      {view === "history" && historyTotal > 50 && (
+        <div className="flex items-center justify-center gap-3">
+          <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page + 1} of {Math.ceil(historyTotal / 50)}
+          </span>
+          <Button size="sm" variant="outline" disabled={(page + 1) * 50 >= historyTotal} onClick={() => setPage(p => p + 1)}>
+            Next
+          </Button>
+        </div>
       )}
     </div>
   );

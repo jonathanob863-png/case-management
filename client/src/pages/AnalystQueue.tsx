@@ -17,6 +17,7 @@ import {
   FileSearch, Shield, Globe, Building2, Scale, Bitcoin, Zap
 } from "lucide-react";
 import { useLocation } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "bg-blue-500/20 text-primary border-blue-500/30",
@@ -51,7 +52,7 @@ export default function AnalystQueue() {
   const [aiPreDraft, setAiPreDraft] = useState(true);
   const [, navigate] = useLocation();
 
-  const myCases = trpc.caseWorkflow.analystQueue.myCases.useQuery();
+  const myCases = trpc.caseWorkflow.analystQueue.myCases.useQuery(undefined, { staleTime: STALE_STANDARD });
   const allCases = trpc.caseWorkflow.analystQueue.allCases.useQuery(
     statusFilter !== "all" ? { status: statusFilter } : undefined
   );
@@ -74,9 +75,7 @@ export default function AnalystQueue() {
   });
 
   const linkedReports = trpc.caseToReport.getLinkedReports.useQuery(
-    { caseId: showLinkedReports! },
-    { enabled: !!showLinkedReports }
-  );
+    { caseId: showLinkedReports! }, { staleTime: STALE_STANDARD, enabled: !!showLinkedReports });
 
   const createSearchBuilder = trpc.caseWorkflow.searchBuilder.createFromCase.useMutation({
     onSuccess: () => {

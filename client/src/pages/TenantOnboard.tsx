@@ -9,6 +9,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Building2, CheckCircle2, Shield, Users, Zap, ArrowRight, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 type Step = "loading" | "invalid" | "verify" | "signin" | "setup" | "done";
 
@@ -19,9 +20,7 @@ export default function TenantOnboard() {
   const [workspaceName, setWorkspaceName] = useState("");
 
   const { data: invite, isLoading: inviteLoading } = trpc.saas.getInvite.useQuery(
-    { token },
-    { enabled: !!token, retry: false }
-  );
+    { token }, { staleTime: STALE_STANDARD, enabled: !!token, retry: false });
 
   const acceptInvite = trpc.saas.acceptInvite.useMutation({
     onSuccess: () => setStep("done"),

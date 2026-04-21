@@ -64,6 +64,7 @@ import {
   Settings,
   ChevronDown,
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 /* ── Category → icon mapping ─────────────────────────────────────────────── */
 const CATEGORY_ICONS: Record<string, any> = {
@@ -139,18 +140,16 @@ export default function OsintToolRegistry() {
     return compareIds.map(id => tools.data!.tools.find((t: any) => t.id === id)).filter(Boolean);
   }, [tools.data, compareIds]);
 
-  const categories = trpc.osintToolRegistry.categories.useQuery();
-  const stats = trpc.osintToolRegistry.stats.useQuery();
-  const favourites = trpc.osintToolRegistry.myFavourites.useQuery();
+  const categories = trpc.osintToolRegistry.categories.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const stats = trpc.osintToolRegistry.stats.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const favourites = trpc.osintToolRegistry.myFavourites.useQuery(undefined, { staleTime: STALE_STANDARD });
   const popularTools = trpc.osintToolRegistry.popularTools.useQuery({ days: 30, limit: 10 });
   const recentLaunches = trpc.osintToolRegistry.myRecentLaunches.useQuery({ limit: 15 });
   const analytics = trpc.osintToolRegistry.launchAnalytics.useQuery({ days: 30 });
   const utils = trpc.useUtils();
 
   const toolRequests = trpc.osintToolRegistry.listRequests.useQuery(
-    { status: "all", limit: 50, offset: 0 },
-    { enabled: activeTab === "requests" }
-  );
+    { status: "all", limit: 50, offset: 0 }, { staleTime: STALE_STANDARD, enabled: activeTab === "requests" });
 
   const submitRequest = trpc.osintToolRegistry.submitRequest.useMutation({
     onSuccess: () => {
@@ -1537,7 +1536,7 @@ function DiscoveryTab() {
 }
 
 function DiscoveryScanConfig() {
-  const { data: config, isLoading } = trpc.osintToolRegistry.getDiscoveryConfig.useQuery();
+  const { data: config, isLoading } = trpc.osintToolRegistry.getDiscoveryConfig.useQuery(undefined, { staleTime: STALE_STANDARD });
   const saveMut = trpc.osintToolRegistry.saveDiscoveryConfig.useMutation({
     onSuccess: () => toast.success("Discovery scan config saved"),
     onError: () => toast.error("Failed to save config"),

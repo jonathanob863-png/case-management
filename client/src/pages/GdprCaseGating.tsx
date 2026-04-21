@@ -16,6 +16,7 @@ import {
 import {
   Shield, AlertTriangle, UserCheck, FileCheck, Plus, CheckCircle, XCircle, Clock, Eye
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 export default function GdprCaseGating() {
   const [tab, setTab] = useState("dashboard");
@@ -50,7 +51,7 @@ export default function GdprCaseGating() {
 
 /* ─── Dashboard Tab ─── */
 function DashboardTab() {
-  const { data } = trpc.gdprGating.getDashboard.useQuery();
+  const { data } = trpc.gdprGating.getDashboard.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const stats = [
     { label: "Self-Reports", value: data?.selfReports ?? 0, icon: AlertTriangle, color: "text-amber-400" },
@@ -77,7 +78,7 @@ function DashboardTab() {
 /* ─── Self-Reports Tab ─── */
 function SelfReportsTab() {
   const utils = trpc.useUtils();
-  const { data: reports, isLoading } = trpc.gdprGating.listSelfReports.useQuery();
+  const { data: reports, isLoading } = trpc.gdprGating.listSelfReports.useQuery(undefined, { staleTime: STALE_STANDARD });
   const submitMut = trpc.gdprGating.submitSelfReport.useMutation({
     onSuccess: () => { utils.gdprGating.listSelfReports.invalidate(); utils.gdprGating.getDashboard.invalidate(); toast.success("Self-report submitted"); setOpen(false); },
   });
@@ -186,7 +187,7 @@ function SelfReportsTab() {
 /* ─── Approved Analysts Tab ─── */
 function ApprovedAnalystsTab() {
   const utils = trpc.useUtils();
-  const { data: analysts, isLoading } = trpc.gdprGating.listApprovedAnalysts.useQuery();
+  const { data: analysts, isLoading } = trpc.gdprGating.listApprovedAnalysts.useQuery(undefined, { staleTime: STALE_STANDARD });
   const addMut = trpc.gdprGating.addApprovedAnalyst.useMutation({
     onSuccess: () => { utils.gdprGating.listApprovedAnalysts.invalidate(); utils.gdprGating.getDashboard.invalidate(); toast.success("Analyst approved"); setOpen(false); },
   });
@@ -260,7 +261,7 @@ function ApprovedAnalystsTab() {
 /* ─── Case Approvals Tab ─── */
 function CaseApprovalsTab() {
   const utils = trpc.useUtils();
-  const { data: approvals, isLoading } = trpc.gdprGating.listCaseApprovals.useQuery();
+  const { data: approvals, isLoading } = trpc.gdprGating.listCaseApprovals.useQuery(undefined, { staleTime: STALE_STANDARD });
   const approveMut = trpc.gdprGating.approveCaseGdpr.useMutation({
     onSuccess: () => { utils.gdprGating.listCaseApprovals.invalidate(); utils.gdprGating.getDashboard.invalidate(); toast.success("Case approved"); },
   });

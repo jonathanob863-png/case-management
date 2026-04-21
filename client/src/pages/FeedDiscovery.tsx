@@ -14,6 +14,7 @@ import {
   Newspaper, Radio, Shield, Users, Anchor, Cpu, Flame, TrendingUp,
   Upload, FileText, X, Loader2, AlertTriangle, Sparkles
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── RSSHub Route Catalogue (curated subset of popular routes) ─────────────────
 const RSSHUB_ROUTES = [
@@ -363,7 +364,7 @@ export default function FeedDiscovery() {
   const [customName, setCustomName] = useState("");
 
   // Existing feeds to check for duplicates
-  const existingFeeds = trpc.rssFeeds.list.useQuery();
+  const existingFeeds = trpc.rssFeeds.list.useQuery(undefined, { staleTime: STALE_STANDARD });
   const addFeed = trpc.rssFeeds.create.useMutation({
     onSuccess: () => {
       existingFeeds.refetch();

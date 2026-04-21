@@ -17,6 +17,7 @@ import {
   ChevronRight, FileText, ShieldCheck, Loader2, RotateCcw, Filter,
   BarChart3, BookOpen, Eye, UserPlus, Users, X
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const s = {
   base: "oklch(0.095 0.010 250)",
@@ -144,9 +145,7 @@ export default function ReviewSchedule() {
     onError: (err) => toast.error(err.message),
   });
 
-  const { data: delegationSummary } = trpc.sop.getDelegationSummary.useQuery(undefined, {
-    enabled: showDelegationSummary,
-  });
+  const { data: delegationSummary } = trpc.sop.getDelegationSummary.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: showDelegationSummary, });
 
   // Compute stats
   const stats = useMemo(() => {

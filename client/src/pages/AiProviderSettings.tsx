@@ -10,6 +10,7 @@ import {
   Zap, Shield, Globe, Server, Key, Settings2
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const PROVIDERS = [
   { id: "builtin", name: "Built-in (Platform)", desc: "Platform-provided LLM — no API key required", icon: Zap, color: "text-emerald-400" },
@@ -56,7 +57,7 @@ export default function AiProviderSettings() {
   const [testing, setTesting] = useState(false);
 
   // Load existing config
-  const { data: savedConfig, isLoading: configLoading, error: configError } = trpc.aiWriting.getConfig.useQuery();
+  const { data: savedConfig, isLoading: configLoading, error: configError } = trpc.aiWriting.getConfig.useQuery(undefined, { staleTime: STALE_STANDARD });
   const saveMut = trpc.aiWriting.saveConfig.useMutation({
     onSuccess: () => toast.success("AI provider configuration saved"),
     onError: (e) => toast.error(e.message),

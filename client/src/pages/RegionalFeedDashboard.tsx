@@ -13,6 +13,7 @@ import {
   AlertTriangle, CheckCircle, TrendingUp, Filter, Plus, Shield, X, Download, FileText
 } from "lucide-react";
 import WorldChoroplethMap from "@/components/WorldChoroplethMap";
+import { STALE_REALTIME } from "../lib/queryConfig";
 
 // ── Country → Region mapping (matches awesomeRssFeeds.ts) ─────────────────────
 const COUNTRY_DATA: { name: string; code: string; region: string; flag: string }[] = [
@@ -69,7 +70,7 @@ export default function RegionalFeedDashboard() {
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
 
   // Fetch all feed sources from DB
-  const feedSources = trpc.rssFeeds.list.useQuery();
+  const feedSources = trpc.rssFeeds.list.useQuery(undefined, { staleTime: STALE_REALTIME });
   const feeds = feedSources.data ?? [];
 
   // ── Computed stats ──────────────────────────────────────────────────────────
@@ -557,9 +558,7 @@ function RegionalUkPolicePanel() {
 function RegionalHolidaysPanel({ country }: { country: string }) {
   const year = new Date().getFullYear();
   const holidaysQ = trpc.publicApis.getPublicHolidays.useQuery(
-    { country, year },
-    { enabled: !!country }
-  );
+    { country, year }, { staleTime: STALE_REALTIME, enabled: !!country });
 
   return (
     <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: 14, marginTop: 12 }}>

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Search, Plus, Trash2, ExternalLink, Eye, Shield, User, BookOpen, Activity, ChevronDown, ChevronUp, Wrench, Briefcase, Lock, Users, BarChart2, Copy, RefreshCw, Sparkles, Radar, AlertTriangle, CheckCircle } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const BUILTIN_CATEGORIES = [
   {
@@ -374,9 +375,9 @@ export default function MonitoringSearches() {
   const [searchHistory, setSearchHistory] = useState<{ platform: string; query: string; ts: number }[]>([]);
 
   const savedSearches = trpc.monitoringSearch.list.useQuery({ category: undefined });
-  const poiList = trpc.poi.list.useQuery();
-  const watchlistData = trpc.watchlistRouter.list.useQuery();
-  const auditData = trpc.auditLog.list.useQuery();
+  const poiList = trpc.poi.list.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const watchlistData = trpc.watchlistRouter.list.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const auditData = trpc.auditLog.list.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const createSearch = trpc.monitoringSearch.create.useMutation({ onSuccess: () => { savedSearches.refetch(); setShowSaveForm(false); setSaveForm({ name: "", query: "", category: "", description: "" }); toast.success("Search saved"); } });
   const deleteSearch = trpc.monitoringSearch.delete.useMutation({ onSuccess: () => savedSearches.refetch() });
@@ -384,7 +385,7 @@ export default function MonitoringSearches() {
   const deletePoi = trpc.poi.delete.useMutation({ onSuccess: () => { poiList.refetch(); toast.success('Profile moved to Recycle Bin'); } });
   const [showPoiRecycleBin, setShowPoiRecycleBin] = useState(false);
   const poiUtils = trpc.useUtils();
-  const { data: deletedPois = [] } = trpc.poi.listDeleted.useQuery(undefined, { enabled: showPoiRecycleBin });
+  const { data: deletedPois = [] } = trpc.poi.listDeleted.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: showPoiRecycleBin });
   const restorePoiMut = trpc.poi.restore.useMutation({ onSuccess: () => { poiList.refetch(); poiUtils.poi.listDeleted.invalidate(); toast.success('POI profile restored'); } });
   const createWatch = trpc.watchlistRouter.create.useMutation({ onSuccess: () => { watchlistData.refetch(); setShowWatchForm(false); setWatchForm({ name: "", company: "", reason: "" }); toast.success("Added to watchlist"); } });
   const updateSentiment = trpc.watchlistRouter.updateSentiment.useMutation({ onSuccess: () => watchlistData.refetch() });
@@ -407,20 +408,16 @@ export default function MonitoringSearches() {
   const [validatorSearch, setValidatorSearch] = useState("");
   const [validatorSearchTrigger, setValidatorSearchTrigger] = useState(0);
   const validatorQuery = trpc.razor.checkNewsOutlet.useQuery(
-    { domain: validatorDomain },
-    { enabled: validatorTrigger > 0 && validatorDomain.length >= 2 }
-  );
+    { domain: validatorDomain }, { staleTime: STALE_STANDARD, enabled: validatorTrigger > 0 && validatorDomain.length >= 2 });
   const validatorResult = validatorQuery.data ?? null;
   const searchNewsQuery = trpc.razor.searchNewsOutlets.useQuery(
-    { query: validatorSearch, limit: 25 },
-    { enabled: validatorSearchTrigger > 0 && validatorSearch.length >= 2 }
-  );
+    { query: validatorSearch, limit: 25 }, { staleTime: STALE_STANDARD, enabled: validatorSearchTrigger > 0 && validatorSearch.length >= 2 });
   const searchResults = searchNewsQuery.data ?? null;
 
   // Watchlist Scanner state
   const scanOsint = trpc.watchlistScanner.scanOsintEntries.useMutation({ onSuccess: (d) => { scanResults.refetch(); toast.success(`Scanned ${d.scanned} entries, found ${d.matches} matches`); } });
   const scanCases = trpc.watchlistScanner.scanCaseNotes.useMutation({ onSuccess: (d) => { scanResults.refetch(); toast.success(`Scanned ${d.scanned} notes, found ${d.matches} matches`); } });
-  const scanResults = trpc.watchlistScanner.listResults.useQuery();
+  const scanResults = trpc.watchlistScanner.listResults.useQuery(undefined, { staleTime: STALE_STANDARD });
   const updateScanStatus = trpc.watchlistScanner.updateResultStatus.useMutation({ onSuccess: () => scanResults.refetch() });
   const handleAiSuggest = async () => {
     if (!aiTopic) { toast.error("Enter a topic first"); return; }

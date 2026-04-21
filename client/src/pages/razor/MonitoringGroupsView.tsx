@@ -13,6 +13,7 @@ import {
   Layers, X, CheckCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../../lib/queryConfig";
 
 const MONITOR_OPTIONS = [
   { id: "cyber", label: "Cyber" }, { id: "financial", label: "Financial" },
@@ -45,15 +46,11 @@ export default function MonitoringGroupsView() {
   const { data: groups = [], refetch: refetchGroups } = trpc.monitoringGroups.list.useQuery(
     { ...(filterStatus ? { status: filterStatus as any } : {}), ...(filterMonitor ? { monitorId: filterMonitor } : {}) },
   );
-  const { data: statsData } = trpc.monitoringGroups.stats.useQuery();
+  const { data: statsData } = trpc.monitoringGroups.stats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: analyticsData, isLoading: analyticsLoading } = trpc.monitoringGroups.getGroupAnalytics.useQuery(
-    { days: analyticsDays },
-    { enabled: viewTab === "analytics" }
-  );
+    { days: analyticsDays }, { staleTime: STALE_STANDARD, enabled: viewTab === "analytics" });
   const { data: selectedGroup, refetch: refetchSelected } = trpc.monitoringGroups.get.useQuery(
-    { id: selectedGroupId! },
-    { enabled: !!selectedGroupId }
-  );
+    { id: selectedGroupId! }, { staleTime: STALE_STANDARD, enabled: !!selectedGroupId });
 
   const createMut = trpc.monitoringGroups.create.useMutation({ onSuccess: () => { refetchGroups(); setShowCreate(false); toast.success("Monitoring group created"); } });
   const updateMut = trpc.monitoringGroups.update.useMutation({ onSuccess: () => { refetchGroups(); refetchSelected(); setEditingGroup(null); toast.success("Updated"); } });

@@ -32,6 +32,7 @@ import {
   Legend,
   Filler,
 } from "chart.js";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
 
@@ -108,9 +109,7 @@ const chartBaseOpts = {
 
 function TrendCharts({ weekStart }: { weekStart: string }) {
   const { data, isLoading } = trpc.performanceReports.getWeeklyTrend.useQuery(
-    { weekStart },
-    { retry: false }
-  );
+    { weekStart }, { staleTime: STALE_STANDARD, retry: false });
 
   if (isLoading || !data?.trend?.length) return null;
 
@@ -244,9 +243,7 @@ export default function WeeklyReport() {
   const { regions: REGIONS, getRegionColor } = useRegions();
 
   const { data, isLoading, refetch } = trpc.performanceReports.getWeeklyReportData.useQuery(
-    { weekStart },
-    { retry: false }
-  );
+    { weekStart }, { staleTime: STALE_STANDARD, retry: false });
 
   const weekEnd = useMemo(() => {
     const d = new Date(weekStart);

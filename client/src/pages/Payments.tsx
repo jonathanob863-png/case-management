@@ -9,6 +9,7 @@ import {
   ArrowRight, Loader2, Receipt, AlertCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 function StatusBadge({ status }: { status: string }) {
   const config: Record<string, { bg: string; color: string; icon: React.ReactNode }> = {
@@ -31,13 +32,9 @@ function StatusBadge({ status }: { status: string }) {
 export default function Payments() {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const { data: history, isLoading } = trpc.stripe.getPaymentHistory.useQuery(
-    undefined,
-    { enabled: isAuthenticated }
-  );
+    undefined, { staleTime: STALE_STANDARD, enabled: isAuthenticated });
   const { data: subscription } = trpc.stripe.getSubscriptionStatus.useQuery(
-    undefined,
-    { enabled: isAuthenticated }
-  );
+    undefined, { staleTime: STALE_STANDARD, enabled: isAuthenticated });
 
   if (authLoading) {
     return (

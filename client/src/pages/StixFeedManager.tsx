@@ -12,6 +12,7 @@ import {
   Loader2, Plus, RefreshCw, Trash2, Rss, Globe, AlertTriangle,
   CheckCircle2, XCircle, Database, Clock, Zap
 } from "lucide-react";
+import { STALE_REALTIME } from "../lib/queryConfig";
 
 const FEED_TYPE_LABELS: Record<string, { label: string; color: string }> = {
   taxii2: { label: "TAXII 2.x", color: "bg-blue-500/10 text-blue-400 border-blue-500/30" },
@@ -27,7 +28,7 @@ export default function StixFeedManager() {
     collectionId: "", apiKey: "", pollIntervalMinutes: 60, autoImport: true,
   });
 
-  const { data: feeds, isLoading, refetch } = trpc.securityInvestigator.stixFeedList.useQuery();
+  const { data: feeds, isLoading, refetch } = trpc.securityInvestigator.stixFeedList.useQuery(undefined, { staleTime: STALE_REALTIME });
   const addMut = trpc.securityInvestigator.stixFeedAdd.useMutation({
     onSuccess: () => { toast.success("Feed added"); setShowAdd(false); setNewFeed({ name: "", feedUrl: "", feedType: "stix_bundle", collectionId: "", apiKey: "", pollIntervalMinutes: 60, autoImport: true }); refetch(); },
     onError: (e) => toast.error(e.message),

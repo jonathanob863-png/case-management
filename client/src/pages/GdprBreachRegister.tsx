@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertTriangle, Clock, Shield, Plus, FileText, CheckCircle, Bell, Loader2, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SEVERITY_COLORS: Record<string, string> = {
   low: "bg-blue-500/20 text-primary border-blue-500/30",
@@ -334,7 +335,7 @@ function BreachCard({ breach, onUpdate }: { breach: any; onUpdate: () => void })
 
 export default function GdprBreachRegister() {
   const [, navigate] = useLocation();
-  const { data: dashboard } = trpc.gdprBreach.getDashboard.useQuery();
+  const { data: dashboard } = trpc.gdprBreach.getDashboard.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: breaches, refetch } = trpc.gdprBreach.list.useQuery({});
 
   const activeBreaches = breaches?.filter((b: any) => !["closed"].includes(b.status)) ?? [];

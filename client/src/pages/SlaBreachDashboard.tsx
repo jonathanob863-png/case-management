@@ -12,6 +12,7 @@ import {
   TrendingDown, Minus, RefreshCw, ArrowRight, Timer
 } from "lucide-react";
 import { Link } from "wouter";
+import { STALE_REALTIME } from "../lib/queryConfig";
 
 
 const SEVERITY_COLORS: Record<string, { bg: string; text: string; border: string; accent: string }> = {
@@ -28,10 +29,8 @@ function formatMinutes(min: number): string {
 }
 
 export default function SlaBreachDashboard() {
-  const dashboardQuery = trpc.aiTimeline.getSlaBreachDashboard.useQuery(undefined, {
-    refetchInterval: 30000, // Auto-refresh every 30s
-  });
-  const roleQuery = trpc.aiTimeline.checkUserRole.useQuery();
+  const dashboardQuery = trpc.aiTimeline.getSlaBreachDashboard.useQuery(undefined, { staleTime: STALE_REALTIME, refetchInterval: 30000, // Auto-refresh every 30s });
+  const roleQuery = trpc.aiTimeline.checkUserRole.useQuery(undefined, { staleTime: STALE_REALTIME });
   const userRole = roleQuery.data?.role ?? "user";
   const canEditSla = roleQuery.data?.canEditSlaConfig ?? false;
 

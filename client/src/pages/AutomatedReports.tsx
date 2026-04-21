@@ -15,6 +15,7 @@ import {
   Loader2, Send, Trash2, CheckCircle, XCircle, Clock, ShieldCheck, AlertTriangle, RefreshCw
 } from "lucide-react";
 import { Streamdown } from "streamdown";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const REPORT_TYPES = [
   { key: "daily_brief", label: "Daily Brief", icon: FileText, color: "text-primary", desc: "Daily operations summary with cases, alerts, and compliance status" },
@@ -65,9 +66,7 @@ export default function AutomatedReports() {
   });
 
   const { data: fullReport } = trpc.automatedReports.getById.useQuery(
-    { id: viewReport?.id },
-    { enabled: !!viewReport?.id }
-  );
+    { id: viewReport?.id }, { staleTime: STALE_STANDARD, enabled: !!viewReport?.id });
 
   const dailyMutation = trpc.automatedReports.generateDailyBrief.useMutation({
     onSuccess: () => { toast.success("Daily Brief generated as draft"); setShowGenerateDialog(false); setIsGenerating(false); refetch(); },

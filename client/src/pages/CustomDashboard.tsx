@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from "@/components/ui/dialog";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── Colour theme ──────────────────────────────────────────────────────────────
 const S = {
@@ -262,11 +263,10 @@ export default function CustomDashboard() {
   const [editingWidget, setEditingWidget] = useState<any | null>(null);
 
   // ── Queries ────────────────────────────────────────────────────────────────
-  const { data: dashboards = [], refetch: refetchDashboards } = trpc.customDashboard.listDashboards.useQuery();
-  const { data: catalogue = [] } = trpc.customDashboard.getCatalogue.useQuery();
+  const { data: dashboards = [], refetch: refetchDashboards } = trpc.customDashboard.listDashboards.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: catalogue = [] } = trpc.customDashboard.getCatalogue.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: activeDash, refetch: refetchDash } = trpc.customDashboard.getDashboard.useQuery(
-    { id: activeDashId! }, { enabled: !!activeDashId }
-  );
+    { id: activeDashId! }, { staleTime: STALE_STANDARD, enabled: !!activeDashId });
 
   // Auto-select first dashboard
   useEffect(() => {

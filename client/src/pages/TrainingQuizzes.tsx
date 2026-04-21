@@ -15,6 +15,7 @@ import {
   Archive, ArchiveRestore, Download, Upload, ArrowLeft,
   ChevronRight, FileText, Tag, Trophy, Medal
 } from "lucide-react";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 const CATEGORIES = [
   { value: "sop_knowledge", label: "SOP Knowledge", icon: BookOpen, color: "text-blue-400" },
@@ -110,9 +111,9 @@ export default function TrainingQuizzes() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showImport, setShowImport] = useState(false);
 
-  const { data: quizzes = [], refetch } = trpc.trainingQuiz.list.useQuery(undefined);
-  const { data: globalStats } = trpc.trainingQuiz.globalStats.useQuery(undefined);
-  const { data: exportData } = trpc.trainingQuiz.exportQuiz.useQuery({}, { enabled: false });
+  const { data: quizzes = [], refetch } = trpc.trainingQuiz.list.useQuery(undefined, { staleTime: STALE_STATIC });
+  const { data: globalStats } = trpc.trainingQuiz.globalStats.useQuery(undefined, { staleTime: STALE_STATIC });
+  const { data: exportData } = trpc.trainingQuiz.exportQuiz.useQuery({}, { staleTime: STALE_STATIC, enabled: false });
 
   const utils = trpc.useUtils();
 
@@ -459,8 +460,8 @@ function TrendChart() {
   const [weeks, setWeeks] = useState(12);
   const [drillQuiz, setDrillQuiz] = useState<number | null>(null);
   const { data: trendData = [], isLoading } = trpc.trainingQuiz.trendData.useQuery({ weeks });
-  const { data: quizList = [] } = trpc.trainingQuiz.list.useQuery(undefined);
-  const { data: globalStats } = trpc.trainingQuiz.globalStats.useQuery(undefined);
+  const { data: quizList = [] } = trpc.trainingQuiz.list.useQuery(undefined, { staleTime: STALE_STATIC });
+  const { data: globalStats } = trpc.trainingQuiz.globalStats.useQuery(undefined, { staleTime: STALE_STATIC });
 
   if (isLoading) {
     return (
@@ -915,7 +916,7 @@ function CsvImportDialog({ open, onClose, onSuccess }: { open: boolean; onClose:
 
 // ─── Trainee Progress Panel ─────────────────────────────────────────────────
 function TraineeProgressPanel({ onDrillDown }: { onDrillDown: (userId: number) => void }) {
-  const { data: trainees = [], isLoading } = trpc.trainingQuiz.traineeProgress.useQuery(undefined);
+  const { data: trainees = [], isLoading } = trpc.trainingQuiz.traineeProgress.useQuery(undefined, { staleTime: STALE_STATIC });
   const [search, setSearch] = useState("");
 
   const filtered = useMemo(() => {
@@ -1145,7 +1146,7 @@ function TraineeDetail({ userId, onBack }: { userId: number; onBack: () => void 
 
 // ─── Quiz Builder ────────────────────────────────────────────────────────────
 function QuizBuilder({ quizId, onBack }: { quizId: number | null; onBack: () => void }) {
-  const { data: existing } = trpc.trainingQuiz.get.useQuery({ id: quizId! }, { enabled: !!quizId });
+  const { data: existing } = trpc.trainingQuiz.get.useQuery({ id: quizId! }, { staleTime: STALE_STATIC, enabled: !!quizId });
   const createMut = trpc.trainingQuiz.create.useMutation();
   const updateMut = trpc.trainingQuiz.update.useMutation();
   const deleteMut = trpc.trainingQuiz.delete.useMutation();

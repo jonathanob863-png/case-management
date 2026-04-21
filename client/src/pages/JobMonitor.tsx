@@ -12,6 +12,7 @@ import {
   ExternalLink, Timer, CircleDot
 } from "lucide-react";
 import { useState, useMemo } from "react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Category metadata ──────────────────────────────────────────────────────
 
@@ -70,9 +71,9 @@ export default function JobMonitor() {
   const [selectedJob, setSelectedJob] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "running" | "error" | "idle">("all");
 
-  const summaryQ = trpc.xyops.summary.useQuery(undefined, { refetchInterval: 30000 });
-  const jobsQ = trpc.xyops.listJobs.useQuery(undefined, { refetchInterval: 15000 });
-  const statusQ = trpc.xyops.status.useQuery();
+  const summaryQ = trpc.xyops.summary.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 30000 });
+  const jobsQ = trpc.xyops.listJobs.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 15000 });
+  const statusQ = trpc.xyops.status.useQuery(undefined, { staleTime: STALE_STANDARD });
   const triggerMut = trpc.xyops.triggerRun.useMutation({
     onSuccess: (data) => {
       if (data.triggered) {

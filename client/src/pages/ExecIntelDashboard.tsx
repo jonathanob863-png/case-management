@@ -18,6 +18,7 @@ import {
   Plus, Send, BarChart3, Globe, Calendar, Filter, RefreshCw,
   ChevronRight, ExternalLink, Trash2, Play, Pause,
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
 const riskColor: Record<string, string> = {
@@ -102,7 +103,7 @@ export default function ExecIntelDashboard() {
 
 /* ── OVERVIEW TAB ──────────────────────────────────────────────────── */
 function OverviewTab() {
-  const { data: stats, isLoading } = trpc.execIntel.getDashboard.useQuery();
+  const { data: stats, isLoading } = trpc.execIntel.getDashboard.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   if (isLoading) return <div className="text-muted-foreground py-8 text-center">Loading dashboard...</div>;
   if (!stats) return <div className="text-muted-foreground py-8 text-center">No data available</div>;
@@ -187,7 +188,7 @@ function OverviewTab() {
 /* ── COMPANIES TAB ─────────────────────────────────────────────────── */
 function CompaniesTab({ onSelectCompany }: { onSelectCompany: (id: number) => void }) {
   const { regions: REGIONS } = useRegions();
-  const { data: companies, isLoading } = trpc.execIntel.listCompanies.useQuery();
+  const { data: companies, isLoading } = trpc.execIntel.listCompanies.useQuery(undefined, { staleTime: STALE_STANDARD });
   const utils = trpc.useUtils();
   const createMut = trpc.execIntel.createCompany.useMutation({
     onSuccess: () => { utils.execIntel.listCompanies.invalidate(); toast.success("Company added"); setShowAdd(false); },
@@ -269,9 +270,9 @@ function CompaniesTab({ onSelectCompany }: { onSelectCompany: (id: number) => vo
 function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSelectExec: (id: number) => void }) {
   const { regions: REGIONS } = useRegions();
   const { data: execs, isLoading } = trpc.execIntel.listExecs.useQuery(companyId ? { companyId } : undefined);
-  const { data: companies } = trpc.execIntel.listCompanies.useQuery();
+  const { data: companies } = trpc.execIntel.listCompanies.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: orpProfiles } = trpc.orp.list.useQuery({ search: "" });
-  const { data: cadenceConfigs } = trpc.execIntel.listCadenceConfigs.useQuery();
+  const { data: cadenceConfigs } = trpc.execIntel.listCadenceConfigs.useQuery(undefined, { staleTime: STALE_STANDARD });
   const utils = trpc.useUtils();
   const createMut = trpc.execIntel.createExec.useMutation({
     onSuccess: () => { utils.execIntel.listExecs.invalidate(); toast.success("Executive added"); setShowAdd(false); },
@@ -480,8 +481,8 @@ function MonitoringTab({ execId }: { execId?: number }) {
     execId, cadenceType: filters.cadenceType || undefined, sentiment: filters.sentiment || undefined,
     dateFrom: filters.dateFrom || undefined, dateTo: filters.dateTo || undefined,
   });
-  const { data: execs } = trpc.execIntel.listExecs.useQuery();
-  const { data: companies } = trpc.execIntel.listCompanies.useQuery();
+  const { data: execs } = trpc.execIntel.listExecs.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: companies } = trpc.execIntel.listCompanies.useQuery(undefined, { staleTime: STALE_STANDARD });
   const utils = trpc.useUtils();
   const createMut = trpc.execIntel.createMonitoringEntry.useMutation({
     onSuccess: () => { utils.execIntel.listMonitoringEntries.invalidate(); utils.execIntel.getDashboard.invalidate(); toast.success("Entry logged"); setShowAdd(false); },
@@ -629,7 +630,7 @@ function MonitoringTab({ execId }: { execId?: number }) {
 /* ── PII GAP ANALYSIS TAB ─────────────────────────────────────────── */
 function PiiTab({ execId }: { execId?: number }) {
   const { data: gaps, isLoading } = trpc.execIntel.listPiiGaps.useQuery(execId ? { execId } : undefined);
-  const { data: execs } = trpc.execIntel.listExecs.useQuery();
+  const { data: execs } = trpc.execIntel.listExecs.useQuery(undefined, { staleTime: STALE_STANDARD });
   const utils = trpc.useUtils();
   const createMut = trpc.execIntel.createPiiGap.useMutation({
     onSuccess: () => { utils.execIntel.listPiiGaps.invalidate(); toast.success("PII gap logged"); setShowAdd(false); },
@@ -748,7 +749,7 @@ function PiiTab({ execId }: { execId?: number }) {
 /* ── SEARCHES TAB ──────────────────────────────────────────────────── */
 function SearchesTab({ execId }: { execId?: number }) {
   const { data: schedules, isLoading } = trpc.execIntel.listSearchSchedules.useQuery(execId ? { execId } : undefined);
-  const { data: execs } = trpc.execIntel.listExecs.useQuery();
+  const { data: execs } = trpc.execIntel.listExecs.useQuery(undefined, { staleTime: STALE_STANDARD });
   const utils = trpc.useUtils();
   const createMut = trpc.execIntel.createSearchSchedule.useMutation({
     onSuccess: () => { utils.execIntel.listSearchSchedules.invalidate(); toast.success("Search schedule created"); setShowAdd(false); },
@@ -848,8 +849,8 @@ function ApprovalsTab() {
   const { data: approvals, isLoading } = trpc.execIntel.listApprovalRequests.useQuery(
     statusFilter ? { status: statusFilter } : undefined
   );
-  const { data: execs } = trpc.execIntel.listExecs.useQuery();
-  const { data: companies } = trpc.execIntel.listCompanies.useQuery();
+  const { data: execs } = trpc.execIntel.listExecs.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: companies } = trpc.execIntel.listCompanies.useQuery(undefined, { staleTime: STALE_STANDARD });
   const utils = trpc.useUtils();
   const createMut = trpc.execIntel.createApprovalRequest.useMutation({
     onSuccess: () => { utils.execIntel.listApprovalRequests.invalidate(); toast.success("Approval request sent"); setShowAdd(false); },
@@ -957,9 +958,9 @@ function ApprovalsTab() {
 
 /* ── REPORTS TAB ───────────────────────────────────────────────────── */
 function ReportsTab() {
-  const { data: reports, isLoading } = trpc.execIntel.listSentimentReports.useQuery();
-  const { data: execs } = trpc.execIntel.listExecs.useQuery();
-  const { data: companies } = trpc.execIntel.listCompanies.useQuery();
+  const { data: reports, isLoading } = trpc.execIntel.listSentimentReports.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: execs } = trpc.execIntel.listExecs.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: companies } = trpc.execIntel.listCompanies.useQuery(undefined, { staleTime: STALE_STANDARD });
   const utils = trpc.useUtils();
   const genMut = trpc.execIntel.generateSentimentReport.useMutation({
     onSuccess: (data) => {

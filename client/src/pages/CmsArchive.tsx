@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Search, BarChart2, TrendingUp, Users, Archive } from "lucide-react";
 import { Link } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const REGION_COLORS: Record<string, string> = {
   EMEA: "#1e90ff", APAC: "#2ed573", AMER: "#ffa502",
@@ -29,7 +30,7 @@ export default function CmsArchive() {
     region: regionFilter !== "all" ? regionFilter as any : undefined,
   });
 
-  const { data: filterOptions } = trpc.cms.archive.filterOptions.useQuery();
+  const { data: filterOptions } = trpc.cms.archive.filterOptions.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const { data: archiveList = [], isLoading: listLoading } = trpc.cms.archive.list.useQuery({
     region: regionFilter !== "all" ? regionFilter as any : undefined,

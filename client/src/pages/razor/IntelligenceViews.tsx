@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { SEVERITY_COLORS, REGION_COLORS, timeAgo } from "./constants";
 import { useRegions } from "@/hooks/useRegions";
+import { STALE_STANDARD } from "../../lib/queryConfig";
 
 // ── Search Builder ──────────────────────────────────────────────────────────
 export function SearchBuilder() {
@@ -31,7 +32,7 @@ export function SearchBuilder() {
   const [searching, setSearching] = useState(false);
   const { regions: REGIONS } = useRegions();
 
-  const { data: savedSearches = [], refetch: refetchSearches } = trpc.razor.listSavedSearches.useQuery();
+  const { data: savedSearches = [], refetch: refetchSearches } = trpc.razor.listSavedSearches.useQuery(undefined, { staleTime: STALE_STANDARD });
   const saveSearchMut = trpc.razor.createSavedSearch.useMutation({
     onSuccess: () => { refetchSearches(); toast.success("Search saved"); },
   });
@@ -317,7 +318,7 @@ export function ShiftBriefView() {
 }
 
 function RecentBriefsAckTracker() {
-  const { data: briefs = [], isLoading } = trpc.razor.getShiftBriefs.useQuery();
+  const { data: briefs = [], isLoading } = trpc.razor.getShiftBriefs.useQuery(undefined, { staleTime: STALE_STANDARD });
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
   if (isLoading) return <div className="text-xs text-muted-foreground py-2">Loading recent briefs...</div>;
@@ -341,7 +342,7 @@ function RecentBriefsAckTracker() {
 
 function BriefAckRow({ brief, expanded, onToggle }: { brief: any; expanded: boolean; onToggle: () => void }) {
   const utils = trpc.useUtils();
-  const { data: summary } = trpc.razor.getAckSummary.useQuery({ briefId: brief.id }, { enabled: expanded });
+  const { data: summary } = trpc.razor.getAckSummary.useQuery({ briefId: brief.id }, { staleTime: STALE_STANDARD, enabled: expanded });
   const ackMut = trpc.razor.acknowledgeBrief.useMutation({
     onSuccess: () => { utils.razor.getAckSummary.invalidate({ briefId: brief.id }); toast.success("Brief acknowledged"); },
   });
@@ -416,7 +417,7 @@ function BriefAckRow({ brief, expanded, onToggle }: { brief: any; expanded: bool
 }
 
 function ShiftHandoverConfig() {
-  const { data: config, isLoading } = trpc.razor.getShiftHandoverConfig.useQuery();
+  const { data: config, isLoading } = trpc.razor.getShiftHandoverConfig.useQuery(undefined, { staleTime: STALE_STANDARD });
   const saveMut = trpc.razor.saveShiftHandoverConfig.useMutation({
     onSuccess: () => toast.success("Shift handover config saved"),
     onError: () => toast.error("Failed to save config"),

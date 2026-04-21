@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── KPI Tile ─────────────────────────────────────────────────────────────────
 function KpiTile({
@@ -201,13 +202,9 @@ const WORKSPACE_CARDS: Array<{
 // ── Reviews Due Widget ───────────────────────────────────────────────────────────
 function ReviewsDueWidget({ navigate }: { navigate: (path: string) => void }) {
   const { data: schedule = [], isLoading } = trpc.sop.getReviewSchedule.useQuery(
-    { months: 3 },
-    { refetchInterval: 120000 }
-  );
+    { months: 3 }, { staleTime: STALE_STANDARD, refetchInterval: 120000 });
   const { data: trainingLinks = [] } = trpc.sop.getTrainingLinks.useQuery(
-    undefined,
-    { refetchInterval: 120000 }
-  );
+    undefined, { staleTime: STALE_STANDARD, refetchInterval: 120000 });
 
   // Compute global training coverage
   const coverageTotal = trainingLinks.length;
@@ -347,12 +344,12 @@ export default function Hub() {const [, navigate] = useLocation();
   const isManager = user?.role === "admin" || (user as any)?.role === "manager";
 
   // Data queries
-  const { data: razorStats, isLoading: isLoadingStats } = trpc.razor.getDashboardStats.useQuery(undefined, { refetchInterval: 60000 });
-  const { data: liveMetrics } = trpc.hub.getLiveMetrics.useQuery(undefined, { refetchInterval: 30000 });
-  const { data: managerMetrics } = trpc.hub.getManagerMetrics.useQuery(undefined, { refetchInterval: 30000, enabled: isManager });
-  const { data: srStats } = trpc.serviceRequests.getStats.useQuery(undefined, { refetchInterval: 60000 });
-  const { data: slaData } = trpc.serviceRequests.getSlaStatus.useQuery(undefined, { refetchInterval: 60000 });
-  const { data: finInvStats } = trpc.finInvestigations.getDashboardStats.useQuery(undefined, { refetchInterval: 120000 });
+  const { data: razorStats, isLoading: isLoadingStats } = trpc.razor.getDashboardStats.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 60000 });
+  const { data: liveMetrics } = trpc.hub.getLiveMetrics.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 30000 });
+  const { data: managerMetrics } = trpc.hub.getManagerMetrics.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 30000, enabled: isManager });
+  const { data: srStats } = trpc.serviceRequests.getStats.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 60000 });
+  const { data: slaData } = trpc.serviceRequests.getSlaStatus.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 60000 });
+  const { data: finInvStats } = trpc.finInvestigations.getDashboardStats.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 120000 });
 
   const openEscalationCount = razorStats?.criticalAlerts24h ?? 0;
   const srPendingCount = Number(srStats?.pendingApproval ?? 0) + Number(srStats?.pendingGdpr ?? 0);

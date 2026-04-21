@@ -21,6 +21,7 @@ import {
   AlertTriangle, Plus, Trash2, Edit, Zap, Shield, Clock,
   Activity, ChevronDown, ChevronUp, Settings2,
 } from "lucide-react";
+import { STALE_STABLE } from "../../lib/queryConfig";
 
 const SEV_COLORS: Record<string, string> = {
   low: "bg-blue-900/60 text-blue-300",
@@ -47,8 +48,8 @@ export default function EscalationRulesView() {
   const [expandedRule, setExpandedRule] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
-  const { data: rules = [], isLoading } = trpc.escalationRules.listRules.useQuery();
-  const { data: stats } = trpc.escalationRules.getStats.useQuery();
+  const { data: rules = [], isLoading } = trpc.escalationRules.listRules.useQuery(undefined, { staleTime: STALE_STABLE });
+  const { data: stats } = trpc.escalationRules.getStats.useQuery(undefined, { staleTime: STALE_STABLE });
   const { data: recentEvents = [] } = trpc.escalationRules.recentEvents.useQuery({ limit: 10 });
 
   const createMut = trpc.escalationRules.createRule.useMutation({

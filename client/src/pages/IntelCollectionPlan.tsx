@@ -8,6 +8,7 @@ import {
   ArrowRight, Loader2, X, Check, Edit2, Radio, LayoutGrid, List
 } from "lucide-react";
 import { useLocation } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 type Classification = "UNCLASSIFIED" | "RESTRICTED" | "CONFIDENTIAL" | "SECRET";
 
@@ -61,11 +62,11 @@ export default function IntelCollectionPlan() {
   const [newEEI, setNewEEI] = useState({ eei_ref: "", data_point: "", answer_type: "text" as any });
 
   // Queries
-  const plansQ = trpc.icp.listPlans.useQuery();
-  const planQ = trpc.icp.getPlan.useQuery({ planId: selectedPlanId! }, { enabled: !!selectedPlanId });
-  const ccirQ = trpc.icp.getCCIR.useQuery({ ccirId: selectedCCIRId! }, { enabled: !!selectedCCIRId });
-  const pirQ = trpc.icp.getPIR.useQuery({ pirId: selectedPIRId! }, { enabled: !!selectedPIRId });
-  const sirQ = trpc.icp.getSIR.useQuery({ sirId: selectedSIRId! }, { enabled: !!selectedSIRId });
+  const plansQ = trpc.icp.listPlans.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const planQ = trpc.icp.getPlan.useQuery({ planId: selectedPlanId! }, { staleTime: STALE_STANDARD, enabled: !!selectedPlanId });
+  const ccirQ = trpc.icp.getCCIR.useQuery({ ccirId: selectedCCIRId! }, { staleTime: STALE_STANDARD, enabled: !!selectedCCIRId });
+  const pirQ = trpc.icp.getPIR.useQuery({ pirId: selectedPIRId! }, { staleTime: STALE_STANDARD, enabled: !!selectedPIRId });
+  const sirQ = trpc.icp.getSIR.useQuery({ sirId: selectedSIRId! }, { staleTime: STALE_STANDARD, enabled: !!selectedSIRId });
 
   const utils = trpc.useUtils();
 

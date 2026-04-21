@@ -16,6 +16,7 @@ import {
   HardDrive, Archive, AlertTriangle, CheckCircle2,
   FileJson, FileSpreadsheet
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 function downloadBlob(data: string, filename: string, mimeType: string) {
   const blob = new Blob([data], { type: mimeType });
@@ -33,8 +34,8 @@ export default function DataExport() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
-  const { data: modules = [] } = trpc.dataExport.listModules.useQuery(undefined, { enabled: isAdmin });
-  const { data: stats = [] } = trpc.dataExport.stats.useQuery(undefined, { enabled: isAdmin });
+  const { data: modules = [] } = trpc.dataExport.listModules.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: isAdmin });
+  const { data: stats = [] } = trpc.dataExport.stats.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: isAdmin });
 
   const exportMut = trpc.dataExport.exportModule.useMutation();
   const backupMut = trpc.dataExport.fullBackup.useMutation();

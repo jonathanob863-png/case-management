@@ -13,6 +13,7 @@ import {
   Search, Shield, Zap, Power, RotateCcw, Filter, ExternalLink,
   Rss, TrendingDown, Pause, Play
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const S = {
   muted: "var(--muted-foreground)",
@@ -34,7 +35,7 @@ export default function FeedHealthMonitor() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [errorThreshold, setErrorThreshold] = useState(5);
 
-  const health = trpc.rssFeeds.healthStatus.useQuery(undefined, { refetchInterval: 30000 });
+  const health = trpc.rssFeeds.healthStatus.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 30000 });
   const autoDisable = trpc.rssFeeds.autoDisableUnhealthy.useMutation({
     onSuccess: (data) => {
       toast.success(`Auto-disabled ${data.disabled} unhealthy feeds. Owner notified.`);

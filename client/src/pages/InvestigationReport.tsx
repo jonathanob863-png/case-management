@@ -16,6 +16,7 @@ import {
   RefreshCw, X, CheckCircle, Info, Loader2, ArrowRight, ArrowLeft,
   ClipboardList, ListChecks, Star, Recycle, RotateCcw, Download, ArrowDownToLine, Zap
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type WorkflowStage = "analyst_draft" | "sme_review_1" | "rtl_review" | "finalized";
@@ -105,9 +106,7 @@ export default function InvestigationReport() {
   // Queries
   const listQuery = trpc.ir.list.useQuery({ search });
   const getQuery = trpc.ir.get.useQuery(
-    { id: selectedId! },
-    { enabled: !!selectedId }
-  );
+    { id: selectedId! }, { staleTime: STALE_STANDARD, enabled: !!selectedId });
 
   // Mutations
   const saveMut = trpc.ir.save.useMutation({
@@ -138,7 +137,7 @@ export default function InvestigationReport() {
   const [showIrRecycleBin, setShowIrRecycleBin] = useState(false);
   const [showDdrsImport, setShowDdrsImport] = useState(false);
   const [selectedDdrsId, setSelectedDdrsId] = useState<number | null>(null);
-  const { data: deletedIrReports = [] } = trpc.ir.listDeleted.useQuery(undefined, { enabled: showIrRecycleBin });
+  const { data: deletedIrReports = [] } = trpc.ir.listDeleted.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: showIrRecycleBin });
   const restoreIrMut = trpc.ir.restore.useMutation({
     onSuccess: () => {
       utils.ir.list.invalidate();
@@ -147,7 +146,7 @@ export default function InvestigationReport() {
     },
   });
 
-  const { data: ddrsReports = [] } = trpc.ddrs.list.useQuery({}, { enabled: showDdrsImport });
+  const { data: ddrsReports = [] } = trpc.ddrs.list.useQuery({}, { staleTime: STALE_STANDARD, enabled: showDdrsImport });
   const importDdrsMut = trpc.ir.importFromDdrs.useMutation({
     onSuccess: (data) => {
       if (data) {

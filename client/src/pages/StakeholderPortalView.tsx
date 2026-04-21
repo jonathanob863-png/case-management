@@ -2,6 +2,7 @@ import { useParams } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Globe, AlertTriangle, BookOpen, Shield } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SEV_COLORS: Record<string, string> = {
   CRITICAL: "bg-red-500/20 text-red-400 border-red-500/30",
@@ -24,9 +25,7 @@ export default function StakeholderPortalView() {
   const token = params.token ?? "";
 
   const { data, isLoading } = trpc.stakeholderPortal.getPortalByToken.useQuery(
-    { token },
-    { enabled: !!token }
-  );
+    { token }, { staleTime: STALE_STANDARD, enabled: !!token });
 
   if (isLoading) {
     return (

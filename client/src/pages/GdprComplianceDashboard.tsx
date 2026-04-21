@@ -15,6 +15,7 @@ import {
   Plus, Trash2, Eye, RefreshCw, Lock, Globe, Users
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const REGION_LABELS: Record<string, string> = {
   EU_EEA: "EU/EEA (GDPR)", UK: "UK (UK GDPR)", US: "United States",
@@ -216,7 +217,7 @@ function CreateDsarDialog({ onSuccess }: { onSuccess: () => void }) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function GdprComplianceDashboard() {
-  const { data: dashboard, isLoading: dashboardLoading, error: dashboardError } = trpc.gdpr.getDashboard.useQuery();
+  const { data: dashboard, isLoading: dashboardLoading, error: dashboardError } = trpc.gdpr.getDashboard.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: records, isLoading: recordsLoading, error: recordsError, refetch: refetchRecords } = trpc.gdpr.listRecords.useQuery({});
   const { data: dsars, refetch: refetchDsars } = trpc.gdpr.listDsars.useQuery({});
   // Access log requires a specific record ID — show general records instead

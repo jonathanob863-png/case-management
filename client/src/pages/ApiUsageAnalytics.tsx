@@ -8,6 +8,7 @@ import {
   BarChart3, Activity, Clock, AlertTriangle, Database, Zap,
   TrendingUp, RefreshCw, ArrowUpRight, ArrowDownRight, Minus,
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const TIME_RANGES = [
   { label: "Last 1h", hours: 1 },
@@ -21,11 +22,9 @@ export default function ApiUsageAnalytics() {
   const [hours, setHours] = useState(24);
 
   const { data: analytics, isLoading, refetch } = trpc.publicApis.getUsageAnalytics.useQuery(
-    { hours },
-    { refetchInterval: 30_000 }
-  );
-  const { data: cacheStats } = trpc.publicApis.getCacheStats.useQuery(undefined, { refetchInterval: 30_000 });
-  const { data: l2Size } = trpc.publicApis.getL2CacheSize.useQuery(undefined, { refetchInterval: 60_000 });
+    { hours }, { staleTime: STALE_STANDARD, refetchInterval: 30_000 });
+  const { data: cacheStats } = trpc.publicApis.getCacheStats.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 30_000 });
+  const { data: l2Size } = trpc.publicApis.getL2CacheSize.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 60_000 });
 
   const cacheHitRate = useMemo(() => {
     if (!cacheStats) return 0;

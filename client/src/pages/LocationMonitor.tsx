@@ -17,6 +17,7 @@ import {
   RefreshCw, Eye, Trash2, Shield
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -448,9 +449,9 @@ function BulkUploadDialog({ onSuccess }: { onSuccess: () => void }) {
 export default function LocationMonitor() {
   const utils = trpc.useUtils();
 
-  const { data: stats , isLoading: _mainLoading, error: _mainError } = trpc.locationMonitor.getStats.useQuery();
-  const { data: locations, refetch: refetchLocations } = trpc.locationMonitor.getLocations.useQuery();
-  const { data: personnel, refetch: refetchPersonnel } = trpc.locationMonitor.getPersonnel.useQuery();
+  const { data: stats , isLoading: _mainLoading, error: _mainError } = trpc.locationMonitor.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: locations, refetch: refetchLocations } = trpc.locationMonitor.getLocations.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: personnel, refetch: refetchPersonnel } = trpc.locationMonitor.getPersonnel.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: alerts, refetch: refetchAlerts } = trpc.locationMonitor.getAlerts.useQuery({ limit: 100 });
 
   const deleteLocationMutation = trpc.locationMonitor.deleteLocation.useMutation({

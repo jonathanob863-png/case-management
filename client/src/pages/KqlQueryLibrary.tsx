@@ -14,6 +14,7 @@ import {
   Shield, AlertTriangle, Info, ChevronDown, ChevronUp,
   BookOpen, Sparkles, Download
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const DOMAIN_CONFIG: Record<string, { label: string; icon: any; color: string }> = {
   cloud: { label: "Cloud", icon: Cloud, color: "#3b82f6" },
@@ -49,7 +50,7 @@ export default function KqlQueryLibrary() {
     severity: severity !== "all" ? severity : undefined,
     limit: 200,
   });
-  const { data: stats } = trpc.securityInvestigator.kqlGetStats.useQuery();
+  const { data: stats } = trpc.securityInvestigator.kqlGetStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.securityInvestigator.kqlSeedLibrary.useMutation({
     onSuccess: (d) => { toast.success(`Seeded ${d.seeded} queries from security-investigator repo`); refetch(); },
     onError: (e) => toast.error(e.message),

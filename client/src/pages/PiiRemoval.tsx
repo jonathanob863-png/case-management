@@ -8,6 +8,7 @@ import {
   AlertCircle, RefreshCw, Loader2, ChevronDown, ChevronUp,
   User, Globe, Shield, Eye
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const ITEM_STATUS_COLOR: Record<string, string> = {
   pending: "bg-yellow-900/20 text-yellow-400 border-yellow-900",
@@ -90,7 +91,7 @@ function AnalysisDetail({ analysisId, onClose }: { analysisId: number; onClose: 
 }
 
 function PlatformOptOuts() {
-  const { data: platforms = [] } = trpc.piiRemoval.getPlatformOptOuts.useQuery();
+  const { data: platforms = [] } = trpc.piiRemoval.getPlatformOptOuts.useQuery(undefined, { staleTime: STALE_STANDARD });
   const [expanded, setExpanded] = useState<string | null>(null);
 
   return (
@@ -129,7 +130,7 @@ function PlatformOptOuts() {
 }
 
 export default function PiiRemoval() {
-  const { data: analyses = [], isLoading, refetch } = trpc.piiRemoval.list.useQuery();
+  const { data: analyses = [], isLoading, refetch } = trpc.piiRemoval.list.useQuery(undefined, { staleTime: STALE_STANDARD });
   const createMut = trpc.piiRemoval.create.useMutation({
     onSuccess: () => { toast.success("PII analysis created — AI is scanning for data exposure"); refetch(); setShowCreate(false); resetForm(); },
     onError: (e) => toast.error(e.message),

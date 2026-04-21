@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, Users, Plus, Search, Sparkles, Link2, FileText, Shield, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const RISK_COLORS: Record<string, string> = {
   UNASSESSED: "bg-muted/20 text-muted-foreground border-border/30",
@@ -41,9 +42,7 @@ export default function EntityRegister() {
   });
 
   const { data: selectedEntity, isLoading: loadingDetail } = trpc.entityRegister.get.useQuery(
-    { id: selectedId! },
-    { enabled: !!selectedId }
-  );
+    { id: selectedId! }, { staleTime: STALE_STANDARD, enabled: !!selectedId });
 
   const createMutation = trpc.entityRegister.create.useMutation({
     onSuccess: (data) => {
@@ -61,7 +60,7 @@ export default function EntityRegister() {
     onError: (e) => toast.error(`AI synthesis failed: ${e.message}`),
   });
 
-  const { data: stats = [] } = trpc.entityRegister.stats.useQuery();
+  const { data: stats = [] } = trpc.entityRegister.stats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const totalByRisk = { UNASSESSED: 0, LOW: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 0 };
   (stats as any[]).forEach((s: any) => {
     if (s.risk_rating in totalByRisk) totalByRisk[s.risk_rating as keyof typeof totalByRisk] += Number(s.cnt);

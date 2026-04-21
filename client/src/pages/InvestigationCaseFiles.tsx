@@ -20,6 +20,7 @@ import {
   AlertTriangle, Target, Lightbulb, BookOpen, Globe, Trash2
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const CASE_TYPES = [
@@ -218,9 +219,7 @@ function CaseDetail({ caseFile, onClose, onSave }: { caseFile: any; onClose: () 
   try { checklist = JSON.parse(form.checklist || "[]"); } catch { checklist = []; }
 
   const { data: defaultChecklist } = trpc.investigationCaseFiles.generateChecklist.useQuery(
-    { caseType: form.caseType },
-    { enabled: checklist.length === 0 }
-  );
+    { caseType: form.caseType }, { staleTime: STALE_STANDARD, enabled: checklist.length === 0 });
 
   const activeChecklist = checklist.length > 0 ? checklist : (defaultChecklist || []);
 
@@ -555,11 +554,9 @@ export default function InvestigationCaseFiles() {
   const { data: cases = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.investigationCaseFiles.list.useQuery({
     search, status: (statusFilter && statusFilter !== "all") ? statusFilter : undefined, caseType: (caseTypeFilter && caseTypeFilter !== "all") ? caseTypeFilter : undefined
   });
-  const { data: stats } = trpc.investigationCaseFiles.getStats.useQuery();
+  const { data: stats } = trpc.investigationCaseFiles.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: caseDetail, refetch: refetchDetail } = trpc.investigationCaseFiles.get.useQuery(
-    { id: selectedCase?.id ?? 0 },
-    { enabled: !!selectedCase?.id }
-  );
+    { id: selectedCase?.id ?? 0 }, { staleTime: STALE_STANDARD, enabled: !!selectedCase?.id });
 
   const saveMutation = trpc.investigationCaseFiles.save.useMutation({
     onSuccess: () => { toast.success("Case file saved"); refetch(); setShowNew(false); if (selectedCase) refetchDetail(); },

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, User, Briefcase, Clock, TrendingUp, Calendar, CheckCircle2, AlertCircle, ExternalLink, Timer } from "lucide-react";
 import { Link } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "#8b949e", in_progress: "#1e90ff", in_review: "#ffa502",
@@ -32,7 +33,7 @@ export default function CmsAnalystPortal() {
 
   const { data: portal, isLoading } = trpc.cms.team.myPortal.useQuery({
     targetEmail: resolvedEmail || undefined,
-  }, { enabled: !!resolvedEmail || teamList.length > 0 });
+  }, { staleTime: STALE_STANDARD, enabled: !!resolvedEmail || teamList.length > 0 });
 
   const effectiveEmail = resolvedEmail;
 

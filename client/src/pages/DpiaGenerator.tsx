@@ -14,6 +14,7 @@ import {
   Building2, ArrowRight, MessageSquare, Camera, UserCog, Fingerprint, Globe, LayoutTemplate,
   Plus, Pencil, Trash2, History, RotateCcw, ArrowLeftRight
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -91,17 +92,13 @@ export default function DpiaGenerator() {
   const [diffSelection, setDiffSelection] = useState<{ templateId: number; versionIdA: number | null; versionIdB: number | null }>({ templateId: 0, versionIdA: null, versionIdB: null });
   const [showDiffViewer, setShowDiffViewer] = useState(false);
 
-  const templatesQuery = trpc.aiTimeline.getDpiaTemplates.useQuery();
+  const templatesQuery = trpc.aiTimeline.getDpiaTemplates.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const versionHistoryQuery = trpc.aiTimeline.getTemplateVersions.useQuery(
-    { templateId: showVersionHistory! },
-    { enabled: showVersionHistory !== null }
-  );
+    { templateId: showVersionHistory! }, { staleTime: STALE_STANDARD, enabled: showVersionHistory !== null });
 
   const diffQuery = trpc.aiTimeline.compareTemplateVersions.useQuery(
-    { templateId: diffSelection.templateId, versionIdA: diffSelection.versionIdA!, versionIdB: diffSelection.versionIdB! },
-    { enabled: showDiffViewer && diffSelection.versionIdA !== null && diffSelection.versionIdB !== null }
-  );
+    { templateId: diffSelection.templateId, versionIdA: diffSelection.versionIdA!, versionIdB: diffSelection.versionIdB! }, { staleTime: STALE_STANDARD, enabled: showDiffViewer && diffSelection.versionIdA !== null && diffSelection.versionIdB !== null });
 
   const restoreVersionMut = trpc.aiTimeline.restoreTemplateVersion.useMutation({
     onSuccess: (data) => {
@@ -111,7 +108,7 @@ export default function DpiaGenerator() {
     },
     onError: () => toast.error("Failed to restore version"),
   });
-  const customTemplatesQuery = trpc.aiTimeline.listCustomDpiaTemplates.useQuery();
+  const customTemplatesQuery = trpc.aiTimeline.listCustomDpiaTemplates.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const createTemplateMut = trpc.aiTimeline.createDpiaTemplate.useMutation({
     onSuccess: () => {
@@ -200,9 +197,7 @@ export default function DpiaGenerator() {
   });
 
   const approvalsQuery = trpc.aiTimeline.getDpiaApprovals.useQuery(
-    { dpiaId: report?.dpiaId || "" },
-    { enabled: !!report?.dpiaId && showApprovalPanel }
-  );
+    { dpiaId: report?.dpiaId || "" }, { staleTime: STALE_STANDARD, enabled: !!report?.dpiaId && showApprovalPanel });
 
   const processStep = trpc.aiTimeline.reviewDpia.useMutation({
     onSuccess: () => {

@@ -19,6 +19,7 @@ import { Streamdown } from "streamdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 type RiskCategory = "UNASSESSED" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
@@ -1006,9 +1007,9 @@ function CyberRiskApiPanel({ email, domain }: { email: string; domain: string })
   const hasEmail = !!email && email.includes("@");
   const hasDomain = !!domain;
 
-  const hibpQ = trpc.publicApis.checkHibpBreaches.useQuery({ email }, { enabled: hasEmail });
-  const secTrailsQ = trpc.publicApis.getSecurityTrailsDns.useQuery({ domain }, { enabled: hasDomain });
-  const intelXQ = trpc.publicApis.searchIntelligenceX.useQuery({ query: email || domain }, { enabled: hasEmail || hasDomain });
+  const hibpQ = trpc.publicApis.checkHibpBreaches.useQuery({ email }, { staleTime: STALE_STANDARD, enabled: hasEmail });
+  const secTrailsQ = trpc.publicApis.getSecurityTrailsDns.useQuery({ domain }, { staleTime: STALE_STANDARD, enabled: hasDomain });
+  const intelXQ = trpc.publicApis.searchIntelligenceX.useQuery({ query: email || domain }, { staleTime: STALE_STANDARD, enabled: hasEmail || hasDomain });
 
   if (!hasEmail && !hasDomain) return null;
 

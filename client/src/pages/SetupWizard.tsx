@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 /* ── Step Definitions ─────────────────────────────────────────────────── */
 
@@ -238,7 +239,7 @@ function StepDetail({ step, configured }: { step: SetupStep; configured: boolean
   const testMutation = trpc.system.testConnection.useMutation();
   const setEnvMutation = trpc.system.setEnvConfig.useMutation();
   const deleteEnvMutation = trpc.system.deleteEnvConfig.useMutation();
-  const { data: envData } = trpc.system.getEnvConfig.useQuery();
+  const { data: envData } = trpc.system.getEnvConfig.useQuery(undefined, { staleTime: STALE_STABLE });
   const utils = trpc.useUtils();
 
   const [testResult, setTestResult] = useState<{
@@ -676,16 +677,14 @@ function TestAllGrid({
 /* ── Main Wizard ──────────────────────────────────────────────────────── */
 
 export default function SetupWizard() {
-  const { data, isLoading, error } = trpc.system.setupStatus.useQuery();
+  const { data, isLoading, error } = trpc.system.setupStatus.useQuery(undefined, { staleTime: STALE_STABLE });
   const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [activeStep, setActiveStep] = useState(0);
 
   // Step progress tracking
   const userId = user?.id;
   const { data: stepProgressData } = trpc.system.getStepProgress.useQuery(
-    { userId: userId! },
-    { enabled: !!userId }
-  );
+    { userId: userId! }, { staleTime: STALE_STABLE, enabled: !!userId });
   const markStepMutation = trpc.system.markStepReviewed.useMutation();
   const markedRef = useRef<Set<string>>(new Set());
 

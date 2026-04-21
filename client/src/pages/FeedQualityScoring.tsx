@@ -10,6 +10,7 @@ import {
   Star, TrendingUp, Clock, Shield, RefreshCw, ChevronDown,
   ChevronUp, BarChart3, Award, AlertTriangle, Filter
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const GRADE_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   A: { bg: "rgba(46,213,115,0.12)", text: "#2ed573", border: "rgba(46,213,115,0.3)" },
@@ -30,7 +31,7 @@ const MONITOR_LABELS: Record<string, string> = {
 type SortField = "totalScore" | "frequencyScore" | "freshnessScore" | "reliabilityScore" | "name";
 
 export default function FeedQualityScoring() {
-  const { data, isLoading, refetch } = trpc.rssFeeds.qualityScores.useQuery();
+  const { data, isLoading, refetch } = trpc.rssFeeds.qualityScores.useQuery(undefined, { staleTime: STALE_STANDARD });
   const [sortField, setSortField] = useState<SortField>("totalScore");
   const [sortAsc, setSortAsc] = useState(false);
   const [filterGrade, setFilterGrade] = useState<string>("ALL");

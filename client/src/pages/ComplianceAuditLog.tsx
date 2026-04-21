@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const EVENT_TYPE_CONFIG = {
   integrity_check: {
@@ -105,7 +106,7 @@ export default function ComplianceAuditLog() {
     pageSize,
   }), [selectedTypes, selectedSeverity, activeSearch, dateFrom, dateTo, page, pageSize]);
 
-  const auditLogQuery = trpc.aiTimeline.getComplianceAuditLog.useQuery(queryInput);
+  const auditLogQuery = trpc.aiTimeline.getComplianceAuditLog.useQuery(queryInput, { staleTime: STALE_STANDARD });
 
   const archiveInput = useMemo(() => ({
     search: archiveActiveSearch,
@@ -113,21 +114,13 @@ export default function ComplianceAuditLog() {
     pageSize: 25,
   }), [archiveActiveSearch, archivePage]);
 
-  const archiveQuery = trpc.aiTimeline.getArchivedAuditLog.useQuery(archiveInput, {
-    enabled: activeTab === "archive",
-  });
+  const archiveQuery = trpc.aiTimeline.getArchivedAuditLog.useQuery(archiveInput, { staleTime: STALE_STANDARD, enabled: activeTab === "archive", });
 
-  const digestConfigQuery = trpc.aiTimeline.getDigestConfig.useQuery(undefined, {
-    enabled: activeTab === "settings",
-  });
-  const retentionConfigQuery = trpc.aiTimeline.getRetentionConfig.useQuery(undefined, {
-    enabled: activeTab === "settings",
-  });
+  const digestConfigQuery = trpc.aiTimeline.getDigestConfig.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: activeTab === "settings", });
+  const retentionConfigQuery = trpc.aiTimeline.getRetentionConfig.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: activeTab === "settings", });
 
   const detailQuery = trpc.aiTimeline.getAuditEventDetail.useQuery(
-    { eventId: detailEvent?.id ?? "", eventType: detailEvent?.eventType ?? "integrity_check" },
-    { enabled: !!detailEvent && showDetail }
-  );
+    { eventId: detailEvent?.id ?? "", eventType: detailEvent?.eventType ?? "integrity_check" }, { staleTime: STALE_STANDARD, enabled: !!detailEvent && showDetail });
 
   // Mutations
   const saveDigest = trpc.aiTimeline.saveDigestConfig.useMutation({
@@ -821,11 +814,9 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
   const [editTemplateId, setEditTemplateId] = useState<number | null>(null);
   const [templateText, setTemplateText] = useState("");
 
-  const webhooksQuery = trpc.aiTimeline.listComplianceWebhooks.useQuery();
+  const webhooksQuery = trpc.aiTimeline.listComplianceWebhooks.useQuery(undefined, { staleTime: STALE_STANDARD });
   const deliveriesQuery = trpc.aiTimeline.getWebhookDeliveries.useQuery(
-    { webhookId: deliveryWebhookId!, limit: 20 },
-    { enabled: deliveryWebhookId !== null }
-  );
+    { webhookId: deliveryWebhookId!, limit: 20 }, { staleTime: STALE_STANDARD, enabled: deliveryWebhookId !== null });
 
   const createWebhook = trpc.aiTimeline.createComplianceWebhook.useMutation({
     onSuccess: () => { toast.success("Webhook created"); webhooksQuery.refetch(); setShowCreate(false); resetForm(); },
@@ -910,9 +901,7 @@ function WebhookManagementPanel({ isAdmin }: { isAdmin: boolean }) {
   const previewTemplate = trpc.aiTimeline.previewWebhookPayloadTemplate.useMutation();
 
   const alertHistoryQuery = trpc.aiTimeline.getWebhookAlertHistory.useQuery(
-    { limit: 20 },
-    { enabled: false }
-  );
+    { limit: 20 }, { staleTime: STALE_STANDARD, enabled: false });
 
   const toggleEvent = (ev: string) => {
     setSelectedEvents(prev => prev.includes(ev) ? prev.filter(e => e !== ev) : [...prev, ev]);
@@ -1359,9 +1348,7 @@ function ComplianceScorecardPanel() {
   const [dateTo, setDateTo] = useState("");
 
   const scorecardQuery = trpc.aiTimeline.getComplianceScorecard.useQuery(
-    { dateFrom: dateFrom || undefined, dateTo: dateTo || undefined },
-    { enabled: true }
-  );
+    { dateFrom: dateFrom || undefined, dateTo: dateTo || undefined }, { staleTime: STALE_STANDARD, enabled: true });
 
   const data = scorecardQuery.data;
 

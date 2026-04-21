@@ -23,6 +23,7 @@ import {
   AlertOctagon, Info, Lock, Unlock
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const RISK_COLORS: Record<string, string> = {
@@ -402,11 +403,9 @@ export default function KycAmlHub() {
   });
 
   const { data: profiles = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.kycAml.listProfiles.useQuery({ search, status: (statusFilter && statusFilter !== "all") ? statusFilter : undefined });
-  const { data: stats } = trpc.kycAml.getStats.useQuery();
+  const { data: stats } = trpc.kycAml.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: profileDetail, refetch: refetchDetail } = trpc.kycAml.getProfile.useQuery(
-    { id: selectedProfile?.id ?? 0 },
-    { enabled: !!selectedProfile?.id }
-  );
+    { id: selectedProfile?.id ?? 0 }, { staleTime: STALE_STANDARD, enabled: !!selectedProfile?.id });
 
   const saveMutation = trpc.kycAml.saveProfile.useMutation({
     onSuccess: () => { toast.success("Profile saved"); refetch(); setShowNewProfile(false); if (selectedProfile) refetchDetail(); },

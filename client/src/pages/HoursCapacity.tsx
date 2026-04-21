@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Users, Clock, TrendingUp, Plus, RefreshCw, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 function getWeekStart(date: Date): string {
   const d = new Date(date);
@@ -64,7 +65,7 @@ export default function HoursCapacity() {
   });
 
   const { data: capacity = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.hoursCapacity.getWeeklyCapacity.useQuery({ weekStart: currentWeek });
-  const { data: utilization } = trpc.hoursCapacity.getCurrentWeekUtilization.useQuery();
+  const { data: utilization } = trpc.hoursCapacity.getCurrentWeekUtilization.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: scheduledHours = [] } = trpc.hoursCapacity.getScheduledHours.useQuery({ weekStart: currentWeek });
 
   const upsertMutation = trpc.hoursCapacity.upsertCapacity.useMutation({

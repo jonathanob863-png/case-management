@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Streamdown } from "streamdown";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 const CATEGORIES = ["Monitoring","Investigation","Onboarding","Case Management","Reporting","Tools","Compliance","General"];
 
@@ -593,7 +594,7 @@ export default function SopBot() {
     onSuccess: () => { refetch(); toast.success("SOP sent back to draft"); },
     onError: (e) => toast.error(e.message),
   });
-  const { data: deletedSops = [] } = trpc.sop.listDeleted.useQuery(undefined, { enabled: showRecycleBin });
+  const { data: deletedSops = [] } = trpc.sop.listDeleted.useQuery(undefined, { staleTime: STALE_STATIC, enabled: showRecycleBin });
   const restoreSopMut = trpc.sop.restore.useMutation({
     onSuccess: () => { toast.success('SOP restored'); utils.sop.listDeleted.invalidate(); refetch(); },
   });
@@ -601,9 +602,7 @@ export default function SopBot() {
   // Expiry
   const [showExpiring, setShowExpiring] = useState(false);
   const { data: expiringSops, refetch: refetchExpiring } = trpc.sop.getExpiring.useQuery(
-    { days: 30 },
-    { enabled: showExpiring }
-  );
+    { days: 30 }, { staleTime: STALE_STATIC, enabled: showExpiring });
   const setExpiryMut = trpc.sop.setExpiry.useMutation({
     onSuccess: () => { refetch(); refetchExpiring(); toast.success('Expiry date updated'); },
     onError: (e) => toast.error(e.message),

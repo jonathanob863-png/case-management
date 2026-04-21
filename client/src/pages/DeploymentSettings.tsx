@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useState, useCallback, useEffect } from "react";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 /* ── Helpers ─────────────────────────────────────────────────────────────── */
 
@@ -94,9 +95,7 @@ function Section({ icon, title, status, children }: {
 /* ── Deploy Status Panel ─────────────────────────────────────────────────── */
 
 function DeployStatusPanel() {
-  const deployStatus = trpc.system.deployStatus.useQuery(undefined, {
-    refetchInterval: 30_000,
-  });
+  const deployStatus = trpc.system.deployStatus.useQuery(undefined, { staleTime: STALE_STABLE, refetchInterval: 30_000, });
   const [lastRefresh, setLastRefresh] = useState(new Date());
 
   useEffect(() => {
@@ -251,10 +250,8 @@ function ProbeStatusDot({ status }: { status: string }) {
 
 function ServiceProbesPanel() {
   const [probing, setProbing] = useState(false);
-  const probes = trpc.system.serviceProbes.useQuery(undefined, {
-    enabled: false, // manual trigger only
-    retry: false,
-  });
+  const probes = trpc.system.serviceProbes.useQuery(undefined, { staleTime: STALE_STABLE, enabled: false, // manual trigger only
+    retry: false, });
 
   const handleRunProbes = useCallback(async () => {
     setProbing(true);
@@ -373,7 +370,7 @@ function ServiceProbesPanel() {
 /* ── Main Page ───────────────────────────────────────────────────────────── */
 
 export default function DeploymentSettings() {
-  const config = trpc.system.deploymentConfig.useQuery();
+  const config = trpc.system.deploymentConfig.useQuery(undefined, { staleTime: STALE_STABLE });
 
   if (config.isLoading) {
     return (

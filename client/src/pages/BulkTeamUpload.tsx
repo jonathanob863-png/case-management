@@ -13,6 +13,7 @@ import {
   Upload, Users, UserPlus, Download, Trash2, Edit2, Search,
   FileSpreadsheet, CheckCircle2, AlertTriangle, Loader2, Globe, DollarSign
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // Regions derived dynamically via useRegions()
 const DEFAULT_ROLES = ["Analyst", "Senior Analyst", "Team Lead", "Manager", "Reviewer", "Admin"];
@@ -35,7 +36,7 @@ export default function BulkTeamUpload() {
     team: "", hourlyRate: "0", startDate: "",
   });
 
-  const members = trpc.caseWorkflow.team.list.useQuery();
+  const members = trpc.caseWorkflow.team.list.useQuery(undefined, { staleTime: STALE_STANDARD });
   const addMember = trpc.caseWorkflow.team.add.useMutation({
     onSuccess: () => {
       toast.success("Team member added");

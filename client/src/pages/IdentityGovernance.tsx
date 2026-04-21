@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -65,7 +66,7 @@ function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; l
 // ─── IAM Roles Tab ───────────────────────────────────────────────────────────
 
 function RolesTab() {
-  const { data: roles = [], refetch, isLoading } = trpc.iam.listRoles.useQuery();
+  const { data: roles = [], refetch, isLoading } = trpc.iam.listRoles.useQuery(undefined, { staleTime: STALE_STANDARD });
   const createRole = trpc.iam.createRole.useMutation({ onSuccess: () => { refetch(); toast.success("Role created"); setShowCreate(false); } });
   const deleteRole = trpc.iam.deleteRole.useMutation({ onSuccess: () => { refetch(); toast.success("Role deleted"); } });
 
@@ -155,9 +156,9 @@ function RolesTab() {
 // ─── User Assignments Tab ─────────────────────────────────────────────────────
 
 function AssignmentsTab() {
-  const { data: allAssignments = [], refetch } = trpc.iam.getAllUserRoles.useQuery();
-  const { data: roles = [] } = trpc.iam.listRoles.useQuery();
-  const { data: users = [] } = trpc.admin.listUsers.useQuery();
+  const { data: allAssignments = [], refetch } = trpc.iam.getAllUserRoles.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: roles = [] } = trpc.iam.listRoles.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: users = [] } = trpc.admin.listUsers.useQuery(undefined, { staleTime: STALE_STANDARD });
   const assignRole = trpc.iam.assignRole.useMutation({ onSuccess: () => { refetch(); toast.success("Role assigned"); setShowAssign(false); } });
   const revokeRole = trpc.iam.revokeRole.useMutation({ onSuccess: () => { refetch(); toast.success("Role revoked"); } });
 
@@ -259,7 +260,7 @@ function AssignmentsTab() {
 // ─── Access Reviews Tab ───────────────────────────────────────────────────────
 
 function AccessReviewsTab() {
-  const { data: reviews = [], refetch } = trpc.iam.listAccessReviews.useQuery();
+  const { data: reviews = [], refetch } = trpc.iam.listAccessReviews.useQuery(undefined, { staleTime: STALE_STANDARD });
   const createReview = trpc.iam.createAccessReview.useMutation({ onSuccess: () => { refetch(); toast.success("Access review created and populated"); setShowCreate(false); } });
   const startReview = trpc.iam.startAccessReview.useMutation({ onSuccess: () => { refetch(); toast.success("Review started"); } });
   const completeReview = trpc.iam.completeAccessReview.useMutation({ onSuccess: () => { refetch(); toast.success("Review completed"); } });
@@ -269,9 +270,7 @@ function AccessReviewsTab() {
   const [form, setForm] = useState({ name: "", description: "" });
 
   const { data: decisions = [] } = trpc.iam.getReviewDecisions.useQuery(
-    { reviewId: selectedReview! },
-    { enabled: !!selectedReview }
-  );
+    { reviewId: selectedReview! }, { staleTime: STALE_STANDARD, enabled: !!selectedReview });
   const submitDecision = trpc.iam.submitDecision.useMutation({ onSuccess: () => { toast.success("Decision recorded"); } });
 
   return (
@@ -385,7 +384,7 @@ function AccessReviewsTab() {
 
 function JmlTab() {
   const { data: events = [], refetch } = trpc.jml.list.useQuery({ type: "all" });
-  const { data: stats } = trpc.jml.getStats.useQuery();
+  const { data: stats } = trpc.jml.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const createEvent = trpc.jml.create.useMutation({ onSuccess: () => { refetch(); toast.success("JML event created with checklist"); setShowCreate(false); } });
   const updateStatus = trpc.jml.updateStatus.useMutation({ onSuccess: () => refetch() });
   const updateItem = trpc.jml.updateChecklistItem.useMutation({ onSuccess: () => refetch() });
@@ -407,9 +406,7 @@ function JmlTab() {
   });
 
   const { data: eventDetail } = trpc.jml.getById.useQuery(
-    { id: expandedId! },
-    { enabled: !!expandedId }
-  );
+    { id: expandedId! }, { staleTime: STALE_STANDARD, enabled: !!expandedId });
 
   const filtered = (events as any[]).filter((e: any) => filterType === "all" || e.event_type === filterType);
 
@@ -582,7 +579,7 @@ const TABS = [
 
 export default function IdentityGovernance() {
   const [activeTab, setActiveTab] = useState("jml");
-  const { data: iamStats } = trpc.iam.getStats.useQuery();
+  const { data: iamStats } = trpc.iam.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   return (
     <div className="min-h-screen bg-background text-foreground p-6">

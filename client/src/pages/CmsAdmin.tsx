@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Link } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 export default function CmsAdmin() {
   const { regions: REGIONS } = useRegions();
@@ -64,7 +65,7 @@ export default function CmsAdmin() {
     estimatedDays: "",
   });
 
-  const { data: templates = [], isLoading: tplLoading } = trpc.cms.templates.list.useQuery();
+  const { data: templates = [], isLoading: tplLoading } = trpc.cms.templates.list.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: auditLog = [], isLoading: auditLoading } = trpc.cms.admin.auditLog.useQuery({ limit: 100 });
 
   const createTplMut = trpc.cms.templates.create.useMutation({
@@ -123,13 +124,9 @@ export default function CmsAdmin() {
   });
 
   const { data: stageAnalytics } = trpc.cms.admin.getStageDurationAnalytics.useQuery(
-    undefined,
-    { enabled: activeTab === "analytics" }
-  );
+    undefined, { staleTime: STALE_STANDARD, enabled: activeTab === "analytics" });
   const { data: costAnalytics } = trpc.cms.admin.getCostAnalytics.useQuery(
-    undefined,
-    { enabled: activeTab === "analytics" }
-  );
+    undefined, { staleTime: STALE_STANDARD, enabled: activeTab === "analytics" });
 
   // ─── Cadence Schedules ─────────────────────────────────────────────
   const [addScheduleOpen, setAddScheduleOpen] = useState(false);
@@ -138,8 +135,7 @@ export default function CmsAdmin() {
     assignee: "", assigneeEmail: "", priority: "regular", startDate: "",
   });
   const { data: schedules = [] } = trpc.cms.schedules.list.useQuery(
-    undefined, { enabled: activeTab === "schedules" }
-  );
+    undefined, { staleTime: STALE_STANDARD, enabled: activeTab === "schedules" });
   const createSchedMut = trpc.cms.schedules.create.useMutation({
     onSuccess: () => { toast.success("Schedule created"); setAddScheduleOpen(false); utils.cms.schedules.list.invalidate(); },
     onError: (e: any) => toast.error(e.message),

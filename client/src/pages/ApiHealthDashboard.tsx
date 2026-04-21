@@ -13,6 +13,7 @@ import {
   Zap, Lock, Unlock, Filter, BarChart2, Server,
 } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 /* ─── Types ─────────────────────────────────────────────────────────────── */
 
@@ -70,9 +71,9 @@ export default function ApiHealthDashboard() {
   const [isChecking, setIsChecking] = useState(false);
 
   // Fetch registry from server
-  const registryQuery = trpc.publicApis.getRegistry.useQuery();
+  const registryQuery = trpc.publicApis.getRegistry.useQuery(undefined, { staleTime: STALE_STANDARD });
   const healthCheckMut = trpc.publicApis.healthCheck.useMutation();
-  const cacheStatsQ = trpc.publicApis.getCacheStats.useQuery(undefined, { refetchInterval: 15_000 });
+  const cacheStatsQ = trpc.publicApis.getCacheStats.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 15_000 });
   const invalidateCacheMut = trpc.publicApis.invalidateCache.useMutation({
     onSuccess: (r) => { toast.success(`Cleared ${r.cleared} cache entries`); cacheStatsQ.refetch(); },
   });

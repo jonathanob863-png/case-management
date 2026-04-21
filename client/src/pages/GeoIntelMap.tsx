@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SEV_CONFIG: Record<string, { color: string; label: string; level: number; bg: string; border: string }> = {
   critical: { color: "#ef4444", label: "S1", level: 1, bg: "rgba(239,68,68,0.15)", border: "rgba(239,68,68,0.4)" },
@@ -94,9 +95,7 @@ export default function GeoIntelMap() {
 
   // WorldMonitor data for enhanced map layers
   const { data: normalisedFeed } = trpc.worldMonitor.getNormalisedFeed.useQuery(
-    { limit: 200, sinceHours: 72 },
-    { refetchInterval: 120000 }
-  );
+    { limit: 200, sinceHours: 72 }, { staleTime: STALE_STANDARD, refetchInterval: 120000 });
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
@@ -987,9 +986,7 @@ function CountryRiskPanel({ country, open, onClose, onNavigate }: { country: any
 // ── Intel Index Drill-Down Sub-Panel ──────────────────────────────
 function IntelIndexDrillDown({ countryCode }: { countryCode: string }) {
   const { data: intelData, isLoading } = trpc.worldMonitor.getCountryIndex.useQuery(
-    { countryCode },
-    { enabled: !!countryCode }
-  );
+    { countryCode }, { staleTime: STALE_STANDARD, enabled: !!countryCode });
 
   if (isLoading) {
     return (
@@ -1068,9 +1065,7 @@ function IntelIndexDrillDown({ countryCode }: { countryCode: string }) {
 // ── Finance Drill-Down Sub-Panel ──────────────────────────────────
 function FinanceDrillDown({ countryCode }: { countryCode: string }) {
   const { data: finData, isLoading } = trpc.worldMonitor.getMarketComposite.useQuery(
-    { countryCode },
-    { enabled: !!countryCode }
-  );
+    { countryCode }, { staleTime: STALE_STANDARD, enabled: !!countryCode });
 
   if (isLoading) {
     return (
@@ -1175,9 +1170,7 @@ function ActivityDrillDown({ countryCode, countryName, region }: { countryCode: 
   const [, navigate] = useLocation();
 
   const { data, isLoading } = trpc.countryRisk.getCountryActivity.useQuery(
-    { countryCode, countryName, region, limit: 20 },
-    { enabled: !!countryCode && !!countryName }
-  );
+    { countryCode, countryName, region, limit: 20 }, { staleTime: STALE_STANDARD, enabled: !!countryCode && !!countryName });
 
   if (isLoading) {
     return (

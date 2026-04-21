@@ -19,6 +19,7 @@ import {
   Plus, Filter, X, Shield, Tag
 } from "lucide-react";
 import { DropZone, createDropZoneFile, type DropZoneFile } from "@/components/DropZone";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const CATEGORIES = [
   "Policies & Procedures", "Audit Reports", "Certifications",
@@ -104,7 +105,7 @@ export default function ComplianceVault() {
     search: search || undefined,
   });
 
-  const statsQuery = trpc.complianceVault.stats.useQuery();
+  const statsQuery = trpc.complianceVault.stats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const expiringQuery = trpc.complianceVault.getExpiringSoon.useQuery({ days: 30 });
 
   const uploadMut = trpc.complianceVault.upload.useMutation({

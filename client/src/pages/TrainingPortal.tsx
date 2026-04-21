@@ -13,6 +13,7 @@ import {
   Layers, Target, Users, Zap, FileText, Send, AlertCircle,
   Star, Loader2
 } from "lucide-react";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 type TrackId = "4-week" | "8-week" | "12-week";
 
@@ -101,9 +102,7 @@ export default function TrainingPortal() {
 
   // ─── Training queries ───────────────────────────────────────────────────────
   const { data: curriculum, isLoading: curriculumLoading } = trpc.lms.getCurriculum.useQuery(
-    { trackId: selectedTrack! },
-    { enabled: !!selectedTrack }
-  );
+    { trackId: selectedTrack! }, { staleTime: STALE_STATIC, enabled: !!selectedTrack });
 
   const selectedModule = curriculum?.weeks
     ?.flatMap((w: any) => w.modules)
@@ -111,23 +110,19 @@ export default function TrainingPortal() {
   const moduleLoading = curriculumLoading;
 
   const { data: quiz } = trpc.lms.getQuiz.useQuery(
-    { trackId: selectedTrack!, moduleId: selectedModuleId! },
-    { enabled: trainingView === "quiz" && !!selectedTrack && !!selectedModuleId }
-  );
+    { trackId: selectedTrack!, moduleId: selectedModuleId! }, { staleTime: STALE_STATIC, enabled: trainingView === "quiz" && !!selectedTrack && !!selectedModuleId });
 
-  const { data: progress } = trpc.lms.getMyProgress.useQuery();
+  const { data: progress } = trpc.lms.getMyProgress.useQuery(undefined, { staleTime: STALE_STATIC });
 
   // ─── Practice queries ───────────────────────────────────────────────────────
   const { data: assignments, isLoading: assignmentsLoading, refetch: refetchAssignments } = trpc.lms.getAssignments.useQuery({
     trackId: practiceTrack,
   });
 
-  const { data: pendingGrading } = trpc.lms.getPendingGrading.useQuery();
+  const { data: pendingGrading } = trpc.lms.getPendingGrading.useQuery(undefined, { staleTime: STALE_STATIC });
 
   const { data: assignmentFeedback, isLoading: feedbackLoading } = trpc.lms.getAssignmentFeedback.useQuery(
-    { assignmentId: selectedAssignment?.assignmentId ?? "" },
-    { enabled: practiceView === "feedback" && !!selectedAssignment?.assignmentId }
-  );
+    { assignmentId: selectedAssignment?.assignmentId ?? "" }, { staleTime: STALE_STATIC, enabled: practiceView === "feedback" && !!selectedAssignment?.assignmentId });
 
   // ─── Training mutations ─────────────────────────────────────────────────────
   const enrollMutation = trpc.lms.enroll.useMutation({
@@ -151,9 +146,7 @@ export default function TrainingPortal() {
   });
 
   const downloadCertQuery = trpc.lms.downloadCertificate.useQuery(
-    { certId: certModal?.certId ?? '' },
-    { enabled: false }
-  );
+    { certId: certModal?.certId ?? '' }, { staleTime: STALE_STATIC, enabled: false });
 
   const handleDownloadCert = async () => {
     if (!certModal?.certId) return;

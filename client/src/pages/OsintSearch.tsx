@@ -15,6 +15,7 @@ import {
   Crosshair, List, BookOpen, Radar, ChevronDown, ChevronUp,
   Target, Shield, Activity, Zap
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SUBJECT_ICONS: Record<string, any> = {
   individual: User, entity: Building2, domain: Globe, crypto_wallet: Wallet,
@@ -62,13 +63,13 @@ export default function OsintSearch() {
   const [aiKnownInfo, setAiKnownInfo] = useState("");
   const [aiDepth, setAiDepth] = useState("standard");
 
-  const stats = trpc.osintSearch.getStats.useQuery();
+  const stats = trpc.osintSearch.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const profiles = trpc.osintSearch.listProfiles.useQuery({
     search: profileSearch || undefined,
     status: profileStatus && profileStatus !== "all" ? profileStatus : undefined,
   });
   const templates = trpc.osintSearch.listTemplates.useQuery({});
-  const watchlists = trpc.osintSearch.listWatchlists.useQuery();
+  const watchlists = trpc.osintSearch.listWatchlists.useQuery(undefined, { staleTime: STALE_STANDARD });
   const utils = trpc.useUtils();
 
   const createProfile = trpc.osintSearch.createProfile.useMutation({

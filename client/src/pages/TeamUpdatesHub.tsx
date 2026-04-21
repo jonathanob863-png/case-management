@@ -13,6 +13,7 @@ import {
   Search, Filter, Clock, User, AlertTriangle, Package,
   FileText, ChevronDown, MoreVertical, ArrowLeft
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const CATEGORIES = [
   { value: "announcement", label: "Announcement", color: "bg-blue-500/20 text-primary border-blue-500/30", icon: Megaphone },
@@ -51,7 +52,7 @@ export default function TeamUpdatesHub() {
     search: search || undefined,
   });
 
-  const { data: teams = [] } = trpc.teamUpdates.listTeams.useQuery();
+  const { data: teams = [] } = trpc.teamUpdates.listTeams.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const createMut = trpc.teamUpdates.create.useMutation({
     onSuccess: () => { toast.success("Update posted"); setShowNewDialog(false); resetForm(); refetch(); },

@@ -6,6 +6,7 @@ import { Loader2, AlertTriangle, TrendingUp, TrendingDown, Minus, RefreshCw, Shi
 import { useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { Chart, registerables } from "chart.js";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 Chart.register(...registerables);
 
@@ -145,10 +146,8 @@ function DonutChart({ data, colours, title }: { data: { label: string; value: nu
 export default function ExecSummary() {
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [, navigate] = useLocation();
-  const { data, isLoading, refetch } = trpc.hub.getExecSummary.useQuery(undefined, {
-    enabled: isAuthenticated,
-    refetchInterval: 60_000,
-  });
+  const { data, isLoading, refetch } = trpc.hub.getExecSummary.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: isAuthenticated,
+    refetchInterval: 60_000, });
 
   if (authLoading) {
     return (

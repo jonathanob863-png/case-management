@@ -6,6 +6,7 @@ import {
   FileText, Sparkles, Loader2, Plus, RefreshCw, ChevronDown, ChevronRight,
   CheckCircle, AlertTriangle, XCircle, Clock, BarChart2, Shield, FileSearch, BookOpen
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const S = {
   bg: "#0a0e14", surface: "#0d1117", card: "rgba(22,27,34,0.95)",
@@ -155,8 +156,8 @@ function ControlRow({ ctrl, onSave }: { ctrl: any; onSave: (id: number, data: an
 }
 
 export default function SoxAudit() {
-  const { data: controls, refetch } = trpc.auditFrameworks.soxList.useQuery();
-  const { data: stats, refetch: refetchStats } = trpc.auditFrameworks.soxStats.useQuery();
+  const { data: controls, refetch } = trpc.auditFrameworks.soxList.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: stats, refetch: refetchStats } = trpc.auditFrameworks.soxStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.auditFrameworks.soxSeed.useMutation({ onSuccess: (d) => { toast.success(d.seeded > 0 ? `Seeded ${d.seeded} SOX controls` : "Already seeded"); refetch(); refetchStats(); } });
   const updateMut = trpc.auditFrameworks.soxUpdate.useMutation({ onSuccess: () => { toast.success("Control updated"); refetch(); refetchStats(); } });
   const aiMut = trpc.auditFrameworks.soxAiGapAssessment.useMutation({ onSuccess: (d) => setAiResult(d.assessment), onError: () => toast.error("AI assessment failed") });

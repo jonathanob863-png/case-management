@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Users, TrendingDown, TrendingUp, BarChart3, PieChart, AlertTriangle, UserCheck, UserX, Briefcase, MapPin, DollarSign, Plane, Star } from "lucide-react";
 import { useEffect, useRef, useState, useMemo } from "react";
 import Chart from "chart.js/auto";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 export default function TeamAnalytics() {
   const { regions: REGIONS } = useRegions();
@@ -16,14 +17,14 @@ export default function TeamAnalytics() {
   const [deptFilter, setDeptFilter] = useState<string>("all");
   const [regionFilter, setRegionFilter] = useState<string>("all");
 
-  const stats = trpc.teamAnalytics.dashboardStats.useQuery();
-  const byDept = trpc.teamAnalytics.byDepartment.useQuery();
-  const byRegion = trpc.teamAnalytics.byRegion.useQuery();
-  const attrition = trpc.teamAnalytics.attritionReasons.useQuery();
-  const byContract = trpc.teamAnalytics.byContractType.useQuery();
-  const bySalary = trpc.teamAnalytics.bySalaryBand.useQuery();
-  const byTravel = trpc.teamAnalytics.byTravelFrequency.useQuery();
-  const byRisk = trpc.teamAnalytics.byRiskLevel.useQuery();
+  const stats = trpc.teamAnalytics.dashboardStats.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const byDept = trpc.teamAnalytics.byDepartment.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const byRegion = trpc.teamAnalytics.byRegion.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const attrition = trpc.teamAnalytics.attritionReasons.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const byContract = trpc.teamAnalytics.byContractType.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const bySalary = trpc.teamAnalytics.bySalaryBand.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const byTravel = trpc.teamAnalytics.byTravelFrequency.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const byRisk = trpc.teamAnalytics.byRiskLevel.useQuery(undefined, { staleTime: STALE_STANDARD });
   const members = trpc.teamAnalytics.list.useQuery({ department: deptFilter === "all" ? undefined : deptFilter, region: regionFilter === "all" ? undefined : regionFilter, status: "all" });
 
   if (user?.role !== "admin") {

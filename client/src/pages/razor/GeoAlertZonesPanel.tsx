@@ -18,6 +18,7 @@ import {
   Pentagon, ChevronDown, ChevronUp, Eye, EyeOff, Activity,
   AlertTriangle, X,
 } from "lucide-react";
+import { STALE_STABLE } from "../../lib/queryConfig";
 
 const LAYER_OPTIONS = [
   { value: "earthquakes", label: "Earthquakes", color: "#a855f7" },
@@ -49,12 +50,10 @@ export default function GeoAlertZonesPanel({
   const [showEvents, setShowEvents] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
-  const { data: zones = [] } = trpc.geoAlertZones.listZones.useQuery();
-  const { data: stats } = trpc.geoAlertZones.getStats.useQuery();
+  const { data: zones = [] } = trpc.geoAlertZones.listZones.useQuery(undefined, { staleTime: STALE_STABLE });
+  const { data: stats } = trpc.geoAlertZones.getStats.useQuery(undefined, { staleTime: STALE_STABLE });
   const { data: events = [] } = trpc.geoAlertZones.getZoneEvents.useQuery(
-    { zoneId: showEvents ?? undefined, limit: 20 },
-    { enabled: showEvents !== null }
-  );
+    { zoneId: showEvents ?? undefined, limit: 20 }, { staleTime: STALE_STABLE, enabled: showEvents !== null });
 
   const toggleMut = trpc.geoAlertZones.toggleZone.useMutation({
     onSuccess: () => utils.geoAlertZones.listZones.invalidate(),

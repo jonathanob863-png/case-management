@@ -10,6 +10,7 @@ import {
   Trash2, Plus, Info, AlertTriangle, Upload, Download,
   FileText, X
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── CSV helpers ───────────────────────────────────────────────────────────────
 const CSV_TEMPLATE_HEADER = "analystEmail,workPattern,shiftTime,effectiveFrom,notes";
@@ -112,14 +113,12 @@ export default function AnalystScheduleManager() {
   const [importResults, setImportResults] = useState<{ email: string; success: boolean; message: string }[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: options } = trpc.analystSchedule.getOptions.useQuery();
-  const { data: analysts, refetch } = trpc.analystSchedule.listAnalysts.useQuery();
+  const { data: options } = trpc.analystSchedule.getOptions.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: analysts, refetch } = trpc.analystSchedule.listAnalysts.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: history, refetch: refetchHistory } = trpc.analystSchedule.getHistory.useQuery(
-    { userId: selectedUserId! },
-    { enabled: selectedUserId !== null && showHistory }
-  );
-  const { data: coverage } = trpc.analystSchedule.getCoverageSummary.useQuery();
-  const { data: thresholdData, refetch: refetchThreshold } = trpc.analystSchedule.getCoverageThreshold.useQuery();
+    { userId: selectedUserId! }, { staleTime: STALE_STANDARD, enabled: selectedUserId !== null && showHistory });
+  const { data: coverage } = trpc.analystSchedule.getCoverageSummary.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: thresholdData, refetch: refetchThreshold } = trpc.analystSchedule.getCoverageThreshold.useQuery(undefined, { staleTime: STALE_STANDARD });
   const threshold = thresholdData?.threshold ?? 2;
 
   // Threshold inline edit state
@@ -137,9 +136,7 @@ export default function AnalystScheduleManager() {
 
   // Conflict check — re-runs when pattern/date changes in the assign form
   const { data: conflictData, isFetching: conflictChecking } = trpc.analystSchedule.checkConflicts.useQuery(
-    { userId: selectedUserId!, workPattern: formPattern as any, effectiveFrom: formDate },
-    { enabled: showAssignForm && selectedUserId !== null }
-  );
+    { userId: selectedUserId!, workPattern: formPattern as any, effectiveFrom: formDate }, { staleTime: STALE_STANDARD, enabled: showAssignForm && selectedUserId !== null });
   const conflicts = conflictData?.conflicts ?? [];
   const suggestedDate = conflictData?.suggestedDate ?? null;
 

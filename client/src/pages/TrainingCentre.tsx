@@ -26,6 +26,7 @@ import {
   AlignmentType, BorderStyle, TableRow, TableCell, Table,
   WidthType
 } from "docx";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 // ─── Icon map ────────────────────────────────────────────────────────────────
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -610,12 +611,10 @@ export default function TrainingCentre() {
   const isAdminOrManager = user?.role === 'admin' || user?.role === 'manager';
 
   // Load all progress records for the current user
-  const { data: allProgress = [] } = trpc.trainingProgress.getAll.useQuery();
+  const { data: allProgress = [] } = trpc.trainingProgress.getAll.useQuery(undefined, { staleTime: STALE_STATIC });
   // Leaderboard data (admin/manager only)
   const { data: leaderboard = [] } = trpc.trainingProgress.leaderboard.useQuery(
-    undefined,
-    { enabled: isAdminOrManager }
-  );
+    undefined, { staleTime: STALE_STATIC, enabled: isAdminOrManager });
 
   const categories = ["all", ...Object.keys(CATEGORY_CONFIG)] as const;
 

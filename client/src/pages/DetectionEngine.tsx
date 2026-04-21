@@ -15,6 +15,7 @@ import {
   Loader2, Sparkles, BarChart2, Clock, CheckCircle2,
   XCircle, AlertCircle, FileText, Crosshair, Layers
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SEVERITY_COLORS: Record<string, string> = {
   critical: "bg-red-600 text-white",
@@ -68,7 +69,7 @@ export default function DetectionEngine() {
   const [analyzeContext, setAnalyzeContext] = useState("");
   const [expandedRules, setExpandedRules] = useState<Set<number>>(new Set());
 
-  const stats = trpc.detectionEngine.getStats.useQuery();
+  const stats = trpc.detectionEngine.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const rules = trpc.detectionEngine.listRules.useQuery({
     category: ruleCategory && ruleCategory !== "all" ? ruleCategory : undefined,
     severity: ruleSeverity && ruleSeverity !== "all" ? ruleSeverity : undefined,

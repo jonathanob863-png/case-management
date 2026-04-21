@@ -19,6 +19,7 @@ import {
   Globe, Activity, AlertTriangle, TrendingUp, TrendingDown, Minus,
   Search, RefreshCw, Loader2, ChevronRight, Shield, Zap, FileText, DollarSign,
 } from "lucide-react";
+import { STALE_REALTIME } from "../../lib/queryConfig";
 
 // ── Severity colours ─────────────────────────────────────────────────
 const SEV_COLORS: Record<string, string> = {
@@ -103,7 +104,7 @@ function NormalisedFeedTab() {
     limit: 100,
   });
 
-  const { data: categories } = trpc.worldMonitor.getFeedCategories.useQuery();
+  const { data: categories } = trpc.worldMonitor.getFeedCategories.useQuery(undefined, { staleTime: STALE_REALTIME });
 
   const toggleCategory = (cat: string) => {
     setSelectedCategories((prev) =>
@@ -225,11 +226,9 @@ function CountryIndexTab() {
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { data: overview, isLoading } = trpc.worldMonitor.getGlobalRiskOverview.useQuery();
+  const { data: overview, isLoading } = trpc.worldMonitor.getGlobalRiskOverview.useQuery(undefined, { staleTime: STALE_REALTIME });
   const { data: profile, isLoading: profileLoading } = trpc.worldMonitor.getCountryIndex.useQuery(
-    { countryCode: selectedCountry! },
-    { enabled: !!selectedCountry }
-  );
+    { countryCode: selectedCountry! }, { staleTime: STALE_REALTIME, enabled: !!selectedCountry });
 
   const briefMutation = trpc.worldMonitor.generateCountryBrief.useMutation({
     onSuccess: (brief) => toast.success("Brief generated", { description: brief.slice(0, 100) + "..." }),
@@ -369,7 +368,7 @@ function CountryIndexTab() {
 function CorrelationTab() {
   const [hours, setHours] = useState(48);
   const { data: clusters, isLoading, refetch } = trpc.worldMonitor.getCorrelations.useQuery({ hours });
-  const { data: summary } = trpc.worldMonitor.getCorrelationSummary.useQuery();
+  const { data: summary } = trpc.worldMonitor.getCorrelationSummary.useQuery(undefined, { staleTime: STALE_REALTIME });
 
   const narrativeMutation = trpc.worldMonitor.generateClusterNarrative.useMutation({
     onError: () => toast.error("Failed to generate narrative"),
@@ -631,13 +630,11 @@ function FinanceSignalTab() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const { data: overview, isLoading: overviewLoading } =
-    trpc.worldMonitor.getGlobalFinanceOverview.useQuery();
+    trpc.worldMonitor.getGlobalFinanceOverview.useQuery(undefined, { staleTime: STALE_REALTIME });
 
   const { data: composite, isLoading: compositeLoading } =
     trpc.worldMonitor.getMarketComposite.useQuery(
-      { countryCode: selectedCountry },
-      { enabled: !!selectedCountry }
-    );
+      { countryCode: selectedCountry }, { staleTime: STALE_REALTIME, enabled: !!selectedCountry });
 
   const filteredOverview = useMemo(() => {
     if (!overview) return [];

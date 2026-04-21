@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { Zap, ExternalLink, History, Play } from "lucide-react";
 import { timeAgo } from "./constants";
+import { STALE_REALTIME } from "../../lib/queryConfig";
 
 const RECON_TOOLS = [
   { name: "VirusTotal",      icon: "🛡️", color: "text-blue-400",    urlTemplate: (q: string) => `https://www.virustotal.com/gui/search/${encodeURIComponent(q)}`, types: ["domain", "ip", "hash"] },
@@ -26,7 +27,7 @@ export function CyberReconPanel() {
   const [showHistory, setShowHistory] = useState(false);
   const filteredTools = RECON_TOOLS.filter(t => t.types.includes(queryType));
   const logMut = trpc.razor.logReconSearch.useMutation();
-  const historyQ = trpc.razor.getReconHistory.useQuery({ limit: 30 }, { enabled: showHistory });
+  const historyQ = trpc.razor.getReconHistory.useQuery({ limit: 30 }, { staleTime: STALE_REALTIME, enabled: showHistory });
   const utils = trpc.useUtils();
 
   const doLaunch = (tools: typeof RECON_TOOLS, q: string, type: string) => {

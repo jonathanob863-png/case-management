@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Loader2, Share2, Plus, Copy, ExternalLink, Trash2, CheckCircle, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 export default function StakeholderPortalAdmin() {
   
@@ -20,7 +21,7 @@ export default function StakeholderPortalAdmin() {
     razorMinSeverity: "HIGH" as any, allowedCountries: "", expiresAt: "", notes: "",
   });
 
-  const { data: portals = [], isLoading, refetch } = trpc.stakeholderPortal.listPortals.useQuery();
+  const { data: portals = [], isLoading, refetch } = trpc.stakeholderPortal.listPortals.useQuery(undefined, { staleTime: STALE_STABLE });
 
   const createMutation = trpc.stakeholderPortal.createPortal.useMutation({
     onSuccess: (data) => {

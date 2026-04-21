@@ -13,6 +13,7 @@ import {
   CheckCircle2, XCircle, Eye, Clock, Zap, Layers,
   Activity, FileText
 } from "lucide-react";
+import { STALE_REALTIME } from "../lib/queryConfig";
 
 const SEVERITY_COLORS: Record<string, string> = {
   info: "bg-gray-500 text-white",
@@ -47,7 +48,7 @@ export default function ThreatIntelFeed() {
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [expandedFrameworks, setExpandedFrameworks] = useState<Set<number>>(new Set());
 
-  const stats = trpc.threatIntel.getStats.useQuery();
+  const stats = trpc.threatIntel.getStats.useQuery(undefined, { staleTime: STALE_REALTIME });
   const feeds = trpc.threatIntel.listFeeds.useQuery({});
   const alerts = trpc.threatIntel.listAlerts.useQuery({
     severity: alertSeverity && alertSeverity !== "all" ? alertSeverity : undefined,

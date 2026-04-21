@@ -17,6 +17,7 @@ import {
   ThumbsUp, ThumbsDown, MessageSquare, RefreshCw, Briefcase,
   Eye, Activity, Zap, Search, Lock
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const SERVICE_CATEGORIES = [
@@ -112,15 +113,13 @@ export default function ServiceRequests() {
   const [approveNotes, setApproveNotes] = useState("");
   const [overrideAnalyst, setOverrideAnalyst] = useState("");
   const [overrideTemplate, setOverrideTemplate] = useState("");
-  const { data: templates = [] } = trpc.cms.templates.list.useQuery();
+  const { data: templates = [] } = trpc.cms.templates.list.useQuery(undefined, { staleTime: STALE_STANDARD });
   const [newComment, setNewComment] = useState("");
 
   const { data: requests = [], refetch } = trpc.serviceRequests.list.useQuery({ status: activeTab === "all" ? undefined : activeTab, limit: 100 });
-  const { data: stats } = trpc.serviceRequests.getStats.useQuery();
+  const { data: stats } = trpc.serviceRequests.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: requestDetail, refetch: refetchDetail } = trpc.serviceRequests.get.useQuery(
-    { id: selectedRequest?.id },
-    { enabled: !!selectedRequest?.id }
-  );
+    { id: selectedRequest?.id }, { staleTime: STALE_STANDARD, enabled: !!selectedRequest?.id });
 
   const approveMutation = trpc.serviceRequests.approve.useMutation({
     onSuccess: (d: any) => {
@@ -655,9 +654,7 @@ function NewRequestDialog({ onClose, onSuccess }: { onClose: () => void; onSucce
 
   const { data: gdprOptions } = trpc.serviceRequests.getGdprOptions.useQuery({ region: form.subjectRegion });
   const { data: assignSuggestion, isLoading: assignLoading } = trpc.serviceRequests.getAutoAssignSuggestion.useQuery(
-    { requestType: selectedType, subjectRegion: form.subjectRegion },
-    { enabled: step === 5 && !!selectedType }
-  );
+    { requestType: selectedType, subjectRegion: form.subjectRegion }, { staleTime: STALE_STANDARD, enabled: step === 5 && !!selectedType });
 
   const createMutation = trpc.serviceRequests.create.useMutation({
     onSuccess: (d: any) => {

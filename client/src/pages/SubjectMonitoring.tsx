@@ -16,6 +16,7 @@ import {
   FileText, Clock, AlertTriangle, Shield, RefreshCw, Trash2
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SENTIMENT_COLORS: Record<string, string> = {
   positive: "bg-green-500/20 text-green-400 border-green-500/30",
@@ -244,9 +245,7 @@ function ProfileCard({ profile, onRefresh }: { profile: any; onRefresh: () => vo
   });
 
   const { data: detail } = trpc.subjectMonitoring.get.useQuery(
-    { id: profile.id },
-    { enabled: expanded }
-  );
+    { id: profile.id }, { staleTime: STALE_STANDARD, enabled: expanded });
 
   const pos = detail?.sentimentCounts?.positive ?? 0;
   const neg = detail?.sentimentCounts?.negative ?? 0;
@@ -375,7 +374,7 @@ function ProfileCard({ profile, onRefresh }: { profile: any; onRefresh: () => vo
 
 export default function SubjectMonitoring() {
   const profilesQuery = trpc.subjectMonitoring.list.useQuery({ activeOnly: false });
-  const dashboardQuery = trpc.subjectMonitoring.getDashboard.useQuery();
+  const dashboardQuery = trpc.subjectMonitoring.getDashboard.useQuery(undefined, { staleTime: STALE_STANDARD });
   const profiles = profilesQuery.data;
   const dashboard = dashboardQuery.data;
   const refetch = profilesQuery.refetch;

@@ -12,6 +12,7 @@ import {
   ClipboardCheck, Search, Loader2, CheckCircle2, XCircle,
   Clock, AlertTriangle, FileText, ChevronDown, ChevronRight, Send
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "text-amber-400 bg-amber-400/10",
@@ -37,7 +38,7 @@ export default function ReviewWorkflow() {
   const [reviewNotes, setReviewNotes] = useState("");
   const [reviewDecision, setReviewDecision] = useState<string>("approved");
 
-  const reviews = trpc.caseWorkflow.reviews.queue.useQuery();
+  const reviews = trpc.caseWorkflow.reviews.queue.useQuery(undefined, { staleTime: STALE_STANDARD });
   const submitReview = trpc.caseWorkflow.reviews.submitDecision.useMutation({
     onSuccess: () => { toast.success("Review submitted"); reviews.refetch(); setReviewDialog(null); setReviewNotes(""); },
     onError: (e) => toast.error(e.message),

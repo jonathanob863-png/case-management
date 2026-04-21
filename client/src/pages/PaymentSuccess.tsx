@@ -5,13 +5,12 @@ import { CheckCircle2, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 export default function PaymentSuccess() {
   const { user, isAuthenticated } = useAuth();
   const { data: subscription, isLoading } = trpc.stripe.getSubscriptionStatus.useQuery(
-    undefined,
-    { enabled: isAuthenticated }
-  );
+    undefined, { staleTime: STALE_STANDARD, enabled: isAuthenticated });
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)", fontFamily: "'Inter', -apple-system, sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }}>

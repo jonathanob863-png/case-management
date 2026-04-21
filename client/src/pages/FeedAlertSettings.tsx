@@ -12,6 +12,7 @@ import {
   Loader2, Bell, BellOff, Settings, History, Play, CheckCircle2,
   AlertTriangle, XCircle, Clock, Shield, TrendingDown, RefreshCw
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const ALERT_TYPE_CONFIG: Record<string, { icon: React.ReactNode; label: string; color: string }> = {
   stale: { icon: <Clock className="h-4 w-4" />, label: "Stale Feed", color: "bg-amber-500/10 text-amber-400 border-amber-500/30" },
@@ -28,8 +29,8 @@ const SEVERITY_COLORS: Record<string, string> = {
 export default function FeedAlertSettings() {
   const [tab, setTab] = useState("config");
 
-  const { data: config, isLoading: loadingConfig, refetch: refetchConfig } = trpc.rssFeeds.alertConfigGet.useQuery();
-  const { data: history, isLoading: loadingHistory, refetch: refetchHistory } = trpc.rssFeeds.alertHistoryGet.useQuery();
+  const { data: config, isLoading: loadingConfig, refetch: refetchConfig } = trpc.rssFeeds.alertConfigGet.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: history, isLoading: loadingHistory, refetch: refetchHistory } = trpc.rssFeeds.alertHistoryGet.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const updateMut = trpc.rssFeeds.alertConfigUpdate.useMutation({
     onSuccess: () => { toast.success("Alert configuration saved"); refetchConfig(); },

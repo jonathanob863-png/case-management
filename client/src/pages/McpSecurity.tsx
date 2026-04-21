@@ -15,6 +15,7 @@ import {
   Lock, Unlock, Server, Zap, ChevronDown, ChevronUp, X
 } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 // ─── helpers ──────────────────────────────────────────────────────────────
 
@@ -119,7 +120,7 @@ export default function McpSecurity() {
 // ─── Dashboard Tab ────────────────────────────────────────────────────────
 
 function DashboardTab() {
-  const { data, isLoading } = trpc.mcpSecurity.getDashboardStats.useQuery();
+  const { data, isLoading } = trpc.mcpSecurity.getDashboardStats.useQuery(undefined, { staleTime: STALE_STABLE });
 
   if (isLoading) return <div className="flex justify-center py-12"><RefreshCw size={20} className="animate-spin text-muted-foreground" /></div>;
   if (!data) return null;
@@ -220,7 +221,7 @@ function ConnectionsTab({
   showAdd: boolean; setShowAdd: (b: boolean) => void;
 }) {
   const utils = trpc.useUtils();
-  const { data: connections, isLoading } = trpc.mcpSecurity.listConnections.useQuery();
+  const { data: connections, isLoading } = trpc.mcpSecurity.listConnections.useQuery(undefined, { staleTime: STALE_STABLE });
   const updateStatus = trpc.mcpSecurity.updateConnectionStatus.useMutation({
     onSuccess: () => { utils.mcpSecurity.listConnections.invalidate(); toast.success("Status updated"); },
   });
@@ -409,7 +410,7 @@ function PoliciesTab({
   selectedConnId: number | null; setSelectedConnId: (id: number | null) => void;
 }) {
   const utils = trpc.useUtils();
-  const { data: connections } = trpc.mcpSecurity.listConnections.useQuery();
+  const { data: connections } = trpc.mcpSecurity.listConnections.useQuery(undefined, { staleTime: STALE_STABLE });
   const { data: policies, isLoading } = trpc.mcpSecurity.listPolicies.useQuery(
     { connectionId: selectedConnId ?? undefined }
   );

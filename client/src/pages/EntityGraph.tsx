@@ -30,6 +30,7 @@ import {
   ChevronRight, Layers, Network as NetworkIcon, GitBranch,
   Circle, Filter, Info, Loader2
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Entity type definitions ──────────────────────────────────────────────────
 const ENTITY_TYPES = [
@@ -461,11 +462,9 @@ export default function EntityGraphPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // ─── tRPC queries ─────────────────────────────────────────────────────────
-  const { data: graphs, refetch: refetchGraphs, isLoading: isLoadingGraphs } = trpc.entityGraph.listGraphs.useQuery();
+  const { data: graphs, refetch: refetchGraphs, isLoading: isLoadingGraphs } = trpc.entityGraph.listGraphs.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: loadedGraph, refetch: refetchGraph } = trpc.entityGraph.getGraph.useQuery(
-    { graphId: selectedGraphId! },
-    { enabled: !!selectedGraphId }
-  );
+    { graphId: selectedGraphId! }, { staleTime: STALE_STANDARD, enabled: !!selectedGraphId });
 
   const createGraph = trpc.entityGraph.createGraph.useMutation({
     onSuccess: (data) => {

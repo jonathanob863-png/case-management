@@ -13,6 +13,7 @@ import {
 import { PageLoadingState } from "@/components/PageLoadingState";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 const PLAN_COLORS: Record<string, string> = {
   starter: "bg-muted text-foreground",
@@ -45,12 +46,10 @@ export default function SaasTenantAdmin() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
-  const { data: stats } = trpc.saas.getStats.useQuery();
-  const { data: tenants, refetch: refetchList, isLoading: tenantsLoading, error: tenantsError } = trpc.saas.listTenants.useQuery();
+  const { data: stats } = trpc.saas.getStats.useQuery(undefined, { staleTime: STALE_STABLE });
+  const { data: tenants, refetch: refetchList, isLoading: tenantsLoading, error: tenantsError } = trpc.saas.listTenants.useQuery(undefined, { staleTime: STALE_STABLE });
   const { data: tenant, refetch: refetchDetail } = trpc.saas.getTenant.useQuery(
-    { id: selectedId! },
-    { enabled: !!selectedId }
-  );
+    { id: selectedId! }, { staleTime: STALE_STABLE, enabled: !!selectedId });
 
   const createTenant = trpc.saas.createTenant.useMutation({
     onSuccess: () => { toast.success("Tenant created"); refetchList(); setView("list"); },

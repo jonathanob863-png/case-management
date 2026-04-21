@@ -13,6 +13,7 @@ import {
   Sparkles, BrainCircuit, Copy, CheckCheck, RefreshCw
 } from "lucide-react";
 import { Chart, registerables } from "chart.js";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 Chart.register(...registerables);
 
@@ -208,8 +209,7 @@ function ScorecardChart({
 // ─── Analyst Drill-down ───────────────────────────────────────────────────────
 function AnalystDrilldown({ weekKey, region }: { weekKey: string; region: string }) {
   const { data, isLoading } = trpc.scorecard.getAnalystBreakdown.useQuery(
-    { weekKey, region }, { enabled: !!weekKey }
-  );
+    { weekKey, region }, { staleTime: STALE_STANDARD, enabled: !!weekKey });
   if (isLoading) return <div className="flex justify-center py-3"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>;
   if (!data || data.length === 0) return <p className="text-xs text-muted-foreground text-center py-3">No analyst data for this week.</p>;
   return (
@@ -327,10 +327,9 @@ export default function Scorecard() {
   const [form, setForm] = useState({ weekKey: "", region: "Global", metricType: OPS_METRICS[0]!.key, value: "" });
 
   const { data: dashboard, isLoading, refetch } = trpc.scorecard.getDashboard.useQuery(
-    { selectedWeek }, { refetchOnWindowFocus: false }
-  );
+    { selectedWeek }, { staleTime: STALE_STANDARD, refetchOnWindowFocus: false });
 
-  const { data: dbTargets } = trpc.scorecard.getTargets.useQuery(undefined, { refetchOnWindowFocus: false });
+  const { data: dbTargets } = trpc.scorecard.getTargets.useQuery(undefined, { staleTime: STALE_STANDARD, refetchOnWindowFocus: false });
 
   // Load DB targets on mount
   useEffect(() => {
@@ -340,9 +339,7 @@ export default function Scorecard() {
   }, [dbTargets]);
 
   const { data: compareDashboard } = trpc.scorecard.getDashboard.useQuery(
-    { selectedWeek: compareWeek === "none" ? undefined : compareWeek },
-    { enabled: compareMode && compareWeek !== "none", refetchOnWindowFocus: false }
-  );
+    { selectedWeek: compareWeek === "none" ? undefined : compareWeek }, { staleTime: STALE_STANDARD, enabled: compareMode && compareWeek !== "none", refetchOnWindowFocus: false });
 
   const upsertMut = trpc.scorecard.upsert.useMutation({
     onSuccess: () => { toast.success("Metric saved"); setAddOpen(false); refetch(); setForm({ weekKey: "", region: "Global", metricType: OPS_METRICS[0]!.key, value: "" }); },

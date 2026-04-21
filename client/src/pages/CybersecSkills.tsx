@@ -52,6 +52,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 /* ── Subdomain → icon mapping ────────────────────────────────────────────── */
 const SUBDOMAIN_ICONS: Record<string, any> = {
@@ -122,9 +123,9 @@ export default function CybersecSkills() {
 
   const PAGE_SIZE = 30;
 
-  const subdomains = trpc.cybersecSkills.subdomains.useQuery();
-  const stats = trpc.cybersecSkills.stats.useQuery();
-  const bookmarks = trpc.cybersecSkills.myBookmarks.useQuery();
+  const subdomains = trpc.cybersecSkills.subdomains.useQuery(undefined, { staleTime: STALE_STATIC });
+  const stats = trpc.cybersecSkills.stats.useQuery(undefined, { staleTime: STALE_STATIC });
+  const bookmarks = trpc.cybersecSkills.myBookmarks.useQuery(undefined, { staleTime: STALE_STATIC });
   const utils = trpc.useUtils();
 
   const skills = trpc.cybersecSkills.list.useQuery({
@@ -136,16 +137,12 @@ export default function CybersecSkills() {
     offset: page * PAGE_SIZE,
   });
 
-  const mitreIndex = trpc.cybersecSkills.mitreIndex.useQuery(undefined, { enabled: viewMode === "mitre" });
-  const nistIndex = trpc.cybersecSkills.nistIndex.useQuery(undefined, { enabled: viewMode === "nist" });
+  const mitreIndex = trpc.cybersecSkills.mitreIndex.useQuery(undefined, { staleTime: STALE_STATIC, enabled: viewMode === "mitre" });
+  const nistIndex = trpc.cybersecSkills.nistIndex.useQuery(undefined, { staleTime: STALE_STATIC, enabled: viewMode === "nist" });
   const linkedSops = trpc.cybersecSkills.linkedSops.useQuery(
-    { skillId: selectedSkill?.id ?? 0 },
-    { enabled: !!selectedSkill }
-  );
+    { skillId: selectedSkill?.id ?? 0 }, { staleTime: STALE_STATIC, enabled: !!selectedSkill });
   const sopSearchResults = trpc.cybersecSkills.searchSopsForLinking.useQuery(
-    { search: sopSearch },
-    { enabled: sopSearch.length >= 2 }
-  );
+    { search: sopSearch }, { staleTime: STALE_STATIC, enabled: sopSearch.length >= 2 });
 
   const linkSop = trpc.cybersecSkills.linkSop.useMutation({
     onSuccess: () => {

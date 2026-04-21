@@ -10,6 +10,7 @@ import { Plus, RefreshCw, Rss, Trash2, ToggleRight, ToggleLeft } from "lucide-re
 import { toast } from "sonner";
 import { useRegions } from "@/hooks/useRegions";
 import { REGION_COLORS } from "./constants";
+import { STALE_STANDARD } from "../../lib/queryConfig";
 
 // ── Add Entry Dialog ─────────────────────────────────────────────────────────
 export function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: string; configs: any[]; onSuccess: () => void }) {
@@ -88,7 +89,7 @@ export function AddEntryDialog({ monitorId, configs, onSuccess }: { monitorId?: 
 export function FeedSourcesView() {
   const { regions: FEED_REGIONS } = useRegions();
   const utils = trpc.useUtils();
-  const { data: feeds = [], isLoading, refetch } = trpc.rssFeeds.list.useQuery();
+  const { data: feeds = [], isLoading, refetch } = trpc.rssFeeds.list.useQuery(undefined, { staleTime: STALE_STANDARD });
   const [newFeed, setNewFeed] = useState({ monitorId: "", name: "", feedUrl: "", region: "GLOBAL" });
   const [showAdd, setShowAdd] = useState(false);
 
@@ -236,7 +237,7 @@ const HEATMAP_MONITOR_LABELS: Record<string, string> = {
 };
 
 export function FeedCoverageHeatmapWidget() {
-  const { data, isLoading } = trpc.rssFeeds.coverageHeatmap.useQuery();
+  const { data, isLoading } = trpc.rssFeeds.coverageHeatmap.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   if (isLoading || !data) {
     return (

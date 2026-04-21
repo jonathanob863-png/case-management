@@ -15,13 +15,14 @@ import {
   Settings, X, FileText, Layers
 } from "lucide-react";
 import { SEVERITY_COLORS, SEVERITY_DOT, REGION_COLORS, timeAgo } from "./constants";
+import { STALE_STANDARD } from "../../lib/queryConfig";
 
 export function MonitorGrid({ configs, feed, onSelectMonitor }: {
   configs: any[];
   feed: any[];
   onSelectMonitor: (id: string) => void;
 }) {
-  const customNamesQ = trpc.razor.getMonitorCustomNames.useQuery();
+  const customNamesQ = trpc.razor.getMonitorCustomNames.useQuery(undefined, { staleTime: STALE_STANDARD });
   const renameMut = trpc.razor.renameMonitor.useMutation();
   const utils = trpc.useUtils();
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
@@ -150,7 +151,7 @@ export function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [bulkGroupId, setBulkGroupId] = useState<number | null>(null);
-  const { data: monGroups = [] } = trpc.monitoringGroups.list.useQuery({ status: "active" }, { enabled: showBulkImport });
+  const { data: monGroups = [] } = trpc.monitoringGroups.list.useQuery({ status: "active" }, { staleTime: STALE_STANDARD, enabled: showBulkImport });
   const bulkImportMut = trpc.monitoringGroups.bulkImport.useMutation();
   const toggleSelect = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const toggleAll = () => { const nonDismissed = entries.filter((e: any) => !e.dismissed).map((e: any) => e.id); setSelectedIds(prev => prev.size === nonDismissed.length ? new Set() : new Set(nonDismissed)); };
@@ -164,9 +165,7 @@ export function MonitorDetail({ monitorId, configs, feed, onBack, onAddEntry }: 
   };
 
   const { data: linkedCaseInfo } = trpc.razor.getLinkedCase.useQuery(
-    { entryId: escalateEntry?.id ?? 0 },
-    { enabled: !!escalateEntry }
-  );
+    { entryId: escalateEntry?.id ?? 0 }, { staleTime: STALE_STANDARD, enabled: !!escalateEntry });
 
   const openEscalate = (entry: any) => {
     setEscalateMessage(`**Source:** RAZOR Intelligence Feed\n**Severity:** ${(entry.severity ?? "UNKNOWN").toUpperCase()}\n**Monitor:** ${entry.monitor_id}\n**Location:** ${entry.location ?? "N/A"}\n\n**Summary:**\n${entry.summary ?? ""}`);

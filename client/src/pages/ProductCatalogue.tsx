@@ -10,6 +10,7 @@ import {
   Package, Plus, Edit3, Trash2, Search, Filter, Clock,
   ArrowUpDown, ChevronDown, ChevronUp, BarChart2, Layers, Users, Globe, Copy
 } from "lucide-react";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 const CATEGORY_COLORS: Record<string, string> = {
   Monitoring: "bg-blue-500/20 text-primary border-blue-500/30",
@@ -43,7 +44,7 @@ export default function ProductCatalogue() {
     slaNormalPri: "", slaHiPri: "", teamName: "",
   });
 
-  const { data: products = [], isLoading, refetch } = trpc.cms.templates.list.useQuery();
+  const { data: products = [], isLoading, refetch } = trpc.cms.templates.list.useQuery(undefined, { staleTime: STALE_STATIC });
 
   const createMut = trpc.cms.templates.create.useMutation({
     onSuccess: () => { toast.success("Product added"); setShowDialog(false); resetForm(); refetch(); },

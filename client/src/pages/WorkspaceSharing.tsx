@@ -7,15 +7,16 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { Copy, Share2, Download, Clock, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 export default function WorkspaceSharing() {
   const [newTenantName, setNewTenantName] = useState("");
   const [selectedItems, setSelectedItems] = useState<string[]>(["sops", "config"]);
   const [expiresInDays, setExpiresInDays] = useState(7);
 
-  const { data: workspaces } = trpc.workspaceSharing.listWorkspaces.useQuery();
+  const { data: workspaces } = trpc.workspaceSharing.listWorkspaces.useQuery(undefined, { staleTime: STALE_STABLE });
   const { data: snapshot } = trpc.workspaceSharing.getWorkspaceSnapshot.useQuery({});
-  const { data: cloneHistory } = trpc.workspaceSharing.listCloneHistory.useQuery();
+  const { data: cloneHistory } = trpc.workspaceSharing.listCloneHistory.useQuery(undefined, { staleTime: STALE_STABLE });
 
   const cloneWorkspace = trpc.workspaceSharing.cloneWorkspace.useMutation({
     onSuccess: (data) => {

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 type Mode = "login" | "register";
 
@@ -35,7 +36,7 @@ export default function LocalLogin() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const authConfigQuery = trpc.auth.config.useQuery();
+  const authConfigQuery = trpc.auth.config.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { allowRegistration } = authConfigQuery.data ?? {};
 
   async function handleSubmit(e: React.FormEvent) {

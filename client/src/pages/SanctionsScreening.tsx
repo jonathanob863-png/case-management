@@ -35,6 +35,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const RESULT_CONFIG = {
   clear: { label: "Clear", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20", icon: CheckCircle2 },
@@ -59,7 +60,7 @@ export default function SanctionsScreening() {
   const [reviewNotes, setReviewNotes] = useState("");
   const [reviewResult, setReviewResult] = useState("");
 
-  const statsQuery = trpc.sanctionsScreening.stats.useQuery();
+  const statsQuery = trpc.sanctionsScreening.stats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const listQuery = trpc.sanctionsScreening.list.useQuery({
     result: filterResult === "all" ? undefined : filterResult,
     limit: 50,
@@ -90,9 +91,7 @@ export default function SanctionsScreening() {
   });
 
   const detailQuery = trpc.sanctionsScreening.getById.useQuery(
-    { id: selectedScreening?.id },
-    { enabled: !!selectedScreening }
-  );
+    { id: selectedScreening?.id }, { staleTime: STALE_STANDARD, enabled: !!selectedScreening });
 
   const handleScreen = () => {
     if (!subjectName.trim()) return;
@@ -469,13 +468,9 @@ function SanctionsApiPanel({ searchName }: { searchName: string }) {
   const [enabled, setEnabled] = useState(false);
 
   const interpolQuery = trpc.publicApis.searchInterpol.useQuery(
-    { name: query },
-    { enabled: enabled && !!query }
-  );
+    { name: query }, { staleTime: STALE_STANDARD, enabled: enabled && !!query });
   const fbiQuery = trpc.publicApis.searchFbi.useQuery(
-    { query: query },
-    { enabled: enabled && !!query }
-  );
+    { query: query }, { staleTime: STALE_STANDARD, enabled: enabled && !!query });
 
   const handleSearch = () => {
     const q = searchName.trim() || query.trim();

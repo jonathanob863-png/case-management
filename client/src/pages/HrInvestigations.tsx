@@ -20,6 +20,7 @@ import {
   Lock, User, Info, Globe
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const COMPLAINT_TYPES = [
@@ -410,11 +411,9 @@ export default function HrInvestigations() {
   });
 
   const { data: investigations = [], refetch , isLoading: _mainLoading, error: _mainError } = trpc.hrInvestigations.list.useQuery({ search, status: (statusFilter && statusFilter !== "all") ? statusFilter : undefined });
-  const { data: stats } = trpc.hrInvestigations.getStats.useQuery();
+  const { data: stats } = trpc.hrInvestigations.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: invDetail, refetch: refetchDetail } = trpc.hrInvestigations.get.useQuery(
-    { id: selectedInv?.id ?? 0 },
-    { enabled: !!selectedInv?.id }
-  );
+    { id: selectedInv?.id ?? 0 }, { staleTime: STALE_STANDARD, enabled: !!selectedInv?.id });
 
   const saveMutation = trpc.hrInvestigations.save.useMutation({
     onSuccess: () => { toast.success("Investigation saved"); refetch(); setShowNew(false); if (selectedInv) refetchDetail(); },

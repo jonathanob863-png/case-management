@@ -15,6 +15,7 @@ import {
   CheckCircle2, AlertTriangle, Layers, Filter, FolderOpen
 } from "lucide-react";
 import SopDownloadButton from "@/components/SopDownloadButton";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 const CATEGORY_META: Record<string, { label: string; icon: React.ReactNode; color: string; desc: string }> = {
   case: { label: "Case Templates", icon: <FolderOpen size={16} />, color: "text-blue-400", desc: "Service request & case type definitions with SLAs, PHC, and search requirements" },
@@ -35,7 +36,7 @@ export default function TemplateManager() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<any>(null);
 
-  const summaryQ = trpc.templateManager.getCategorySummary.useQuery();
+  const summaryQ = trpc.templateManager.getCategorySummary.useQuery(undefined, { staleTime: STALE_STATIC });
   const listQ = trpc.templateManager.list.useQuery({ category: activeCategory, search: searchQuery || undefined });
   const seedMut = trpc.templateManager.seed.useMutation();
   const saveMut = trpc.templateManager.save.useMutation();

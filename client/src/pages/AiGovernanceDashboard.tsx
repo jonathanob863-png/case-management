@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const RISK_COLORS: Record<string, string> = {
   Critical: "bg-red-600/20 text-red-300",
@@ -58,7 +59,7 @@ const POLICY_FRAMEWORKS = [
 
 /* ─── Red Teaming Panel ─────────────────────────────────────────── */
 function RedTeamingPanel() {
-  const scenarios = trpc.aiGovernance.getRedTeamScenarios.useQuery();
+  const scenarios = trpc.aiGovernance.getRedTeamScenarios.useQuery(undefined, { staleTime: STALE_STANDARD });
   const runTest = trpc.aiGovernance.runRedTeamTest.useMutation({
     onSuccess: () => { scenarios.refetch(); toast.success("Test completed"); },
     onError: (e: any) => toast.error(e.message),
@@ -149,9 +150,9 @@ function RedTeamingPanel() {
 /* ─── AI Discipline Panel (Karpathy-Inspired) ──────────────────── */
 function AiDisciplinePanel() {
   const [testPrompt, setTestPrompt] = useState("");
-  const stats = trpc.aiDiscipline.getStats.useQuery();
+  const stats = trpc.aiDiscipline.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const recentLogs = trpc.aiDiscipline.getRecentLogs.useQuery({ limit: 20 });
-  const featureScores = trpc.aiDiscipline.getFeatureScores.useQuery();
+  const featureScores = trpc.aiDiscipline.getFeatureScores.useQuery(undefined, { staleTime: STALE_STANDARD });
   const testMut = trpc.aiDiscipline.testDiscipline.useMutation({
     onSuccess: () => { stats.refetch(); recentLogs.refetch(); toast.success("Discipline test complete"); },
     onError: (e: any) => toast.error(e.message),
@@ -350,11 +351,11 @@ export default function AiGovernanceDashboard() {
   const [newPolicy, setNewPolicy] = useState({ policyName: "", framework: "EU AI Act", category: "", requirement: "", assignee: "" });
 
   const utils = trpc.useUtils();
-  const summaryQuery = trpc.aiGovernance.getGovernanceSummary.useQuery();
-  const usageQuery = trpc.aiGovernance.getUsageSummary.useQuery();
-  const auditsQuery = trpc.aiGovernance.getAudits.useQuery();
-  const incidentsQuery = trpc.aiGovernance.getIncidents.useQuery();
-  const policiesQuery = trpc.aiGovernance.getPolicies.useQuery();
+  const summaryQuery = trpc.aiGovernance.getGovernanceSummary.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const usageQuery = trpc.aiGovernance.getUsageSummary.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const auditsQuery = trpc.aiGovernance.getAudits.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const incidentsQuery = trpc.aiGovernance.getIncidents.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const policiesQuery = trpc.aiGovernance.getPolicies.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const upsertModelMut = trpc.aiGovernance.upsertModel.useMutation({
     onSuccess: () => { utils.aiGovernance.invalidate(); setShowAddModel(false); toast.success("Model registered"); },
@@ -929,7 +930,7 @@ function WritingAuditPanel() {
   const [profile, setProfile] = useState<string>("technical-blog");
   const [result, setResult] = useState<any>(null);
 
-  const toggleQuery = trpc.aiWriting.getAutoAuditEnabled.useQuery();
+  const toggleQuery = trpc.aiWriting.getAutoAuditEnabled.useQuery(undefined, { staleTime: STALE_STANDARD });
   const toggleMut = trpc.aiWriting.setAutoAuditEnabled.useMutation({
     onSuccess: (d) => {
       toast.success(`Auto-audit ${d.enabled ? "enabled" : "disabled"}`);

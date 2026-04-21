@@ -22,6 +22,7 @@ import { AddEntryDialog, FeedSourcesView } from "./razor/FeedViews";
 import MonitoringGroupsView from "./razor/MonitoringGroupsView";
 import EscalationRulesView from "./razor/EscalationRulesView";
 import WorldMonitorPanel from "./razor/WorldMonitorPanel";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── Types & Constants ────────────────────────────────────────────────────────
 type View = "central" | "monitors" | "search" | "sentinel" | "escalations" | "brief" | "watchlist" | "map" | "feeds" | "monitoring" | "autoescalation" | "worldmonitor";
@@ -49,9 +50,7 @@ export default function Razor() {
   const globalUtils = trpc.useUtils();
 
   const { data: globalLinkedCaseInfo } = trpc.razor.getLinkedCase.useQuery(
-    { entryId: globalEscalateEntry?.id ?? 0 },
-    { enabled: !!globalEscalateEntry }
-  );
+    { entryId: globalEscalateEntry?.id ?? 0 }, { staleTime: STALE_STANDARD, enabled: !!globalEscalateEntry });
 
   const openGlobalEscalate = (entry: any) => {
     setGlobalEscalateMessage(`RAZOR Entry #${entry.id}\nMonitor: ${entry.monitor_id ?? 'N/A'}\nSeverity: ${entry.severity}\nLocation: ${entry.location ?? 'N/A'}\n\n${entry.summary ?? ''}`);
@@ -75,14 +74,10 @@ export default function Razor() {
 
   // ── Data queries ───────────────────────────────────────────────────────────
   const { data: stats, refetch: refetchStats } = trpc.razor.getDashboardStats.useQuery(
-    undefined,
-    { refetchInterval: refreshInterval > 0 ? refreshInterval : false }
-  );
-  const { data: configs = [] } = trpc.razor.getMonitorConfigs.useQuery();
+    undefined, { staleTime: STALE_STANDARD, refetchInterval: refreshInterval > 0 ? refreshInterval : false });
+  const { data: configs = [] } = trpc.razor.getMonitorConfigs.useQuery(undefined, { staleTime: STALE_STANDARD });
   const osintQuery = trpc.razor.getOsintFeed.useQuery(
-    { limit: 100 },
-    { refetchInterval: refreshInterval > 0 ? refreshInterval : false }
-  );
+    { limit: 100 }, { staleTime: STALE_STANDARD, refetchInterval: refreshInterval > 0 ? refreshInterval : false });
   const feed = osintQuery.data?.items ?? (Array.isArray(osintQuery.data) ? osintQuery.data as any[] : []);
   const refetchFeed = osintQuery.refetch;
 

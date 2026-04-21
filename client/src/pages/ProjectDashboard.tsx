@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 
@@ -113,13 +114,11 @@ export default function ProjectDashboard() {
   const [viewMode, setViewMode] = useState<"kanban" | "timeline" | "summary">("kanban");
 
   // ── Queries ──────────────────────────────────────────────────────────────
-  const projectsQuery = trpc.projects.list.useQuery();
-  const statsQuery = trpc.projects.getStats.useQuery();
-  const templatesQuery = trpc.projects.getTemplates.useQuery();
+  const projectsQuery = trpc.projects.list.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const statsQuery = trpc.projects.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const templatesQuery = trpc.projects.getTemplates.useQuery(undefined, { staleTime: STALE_STANDARD });
   const detailQuery = trpc.projects.get.useQuery(
-    { id: detailId! },
-    { enabled: !!detailId }
-  );
+    { id: detailId! }, { staleTime: STALE_STANDARD, enabled: !!detailId });
 
   const utils = trpc.useUtils();
 

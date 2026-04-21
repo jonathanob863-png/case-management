@@ -6,6 +6,7 @@ import {
   Settings, Sparkles, Loader2, Plus, RefreshCw, ChevronDown, ChevronRight,
   CheckCircle, AlertTriangle, XCircle, Clock, BarChart2, Shield, FileSearch, BookOpen
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const S = {
   bg: "#0a0e14", surface: "#0d1117", card: "rgba(22,27,34,0.95)",
@@ -138,8 +139,8 @@ function ControlRow({ ctrl, onSave }: { ctrl: any; onSave: (id: number, data: an
 }
 
 export default function ItilAudit() {
-  const { data: controls, refetch } = trpc.auditFrameworks.itilList.useQuery();
-  const { data: stats, refetch: refetchStats } = trpc.auditFrameworks.itilStats.useQuery();
+  const { data: controls, refetch } = trpc.auditFrameworks.itilList.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: stats, refetch: refetchStats } = trpc.auditFrameworks.itilStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.auditFrameworks.itilSeed.useMutation({ onSuccess: (d) => { toast.success(d.seeded > 0 ? `Seeded ${d.seeded} ITIL 4 controls` : "Already seeded"); refetch(); refetchStats(); } });
   const updateMut = trpc.auditFrameworks.itilUpdate.useMutation({ onSuccess: () => { toast.success("Control updated"); refetch(); refetchStats(); } });
   const aiMut = trpc.auditFrameworks.itilAiGapAssessment.useMutation({ onSuccess: (d) => setAiResult(d.assessment), onError: () => toast.error("AI assessment failed") });

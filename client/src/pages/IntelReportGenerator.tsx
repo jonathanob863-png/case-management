@@ -11,6 +11,7 @@ import { FileText, Zap, Clock, Shield, Copy, Download, Loader2, ChevronRight, Da
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { Streamdown } from "streamdown";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const REPORT_TYPES = [
   { value: "intelligence_assessment", label: "Intelligence Assessment", desc: "Comprehensive analysis of a topic, threat, or situation" },
@@ -58,7 +59,7 @@ export default function IntelReportGenerator() {
   const [includeEntities, setIncludeEntities] = useState(true);
   const [result, setResult] = useState<any>(null);
 
-  const { data: recentReports } = trpc.intelReport.listRecent.useQuery();
+  const { data: recentReports } = trpc.intelReport.listRecent.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const generateMutation = trpc.intelReport.generate.useMutation({
     onSuccess: (data) => {

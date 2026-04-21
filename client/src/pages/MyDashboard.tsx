@@ -36,6 +36,7 @@ import {
   Settings, Lock, Bell, Award, ChevronRight, Crown, Upload, Undo2
 } from "lucide-react";
 import { Link } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── Widget catalogue ───────────────────────────────────────────────────────────
 interface WidgetDef {
@@ -193,7 +194,7 @@ export default function MyDashboard() {
   const utils = trpc.useUtils();
   const [showPresetDialog, setShowPresetDialog] = useState(false);
 
-  const { data: effectiveLayout, isLoading } = trpc.dashboardPresets.getEffectiveLayout.useQuery();
+  const { data: effectiveLayout, isLoading } = trpc.dashboardPresets.getEffectiveLayout.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const saveMut = trpc.razor.saveDashboardLayout.useMutation({
     onSuccess: () => { toast.success("Dashboard saved"); utils.dashboardPresets.getEffectiveLayout.invalidate(); },
@@ -449,7 +450,7 @@ export default function MyDashboard() {
 function PresetManager({ currentLayout, onClose }: { currentLayout: any[]; onClose: () => void }) {
   const utils = trpc.useUtils();
   const [selectedRole, setSelectedRole] = useState<string>("analyst");
-  const presetsQuery = trpc.dashboardPresets.listPresets.useQuery();
+  const presetsQuery = trpc.dashboardPresets.listPresets.useQuery(undefined, { staleTime: STALE_STANDARD });
   const saveMut = trpc.dashboardPresets.savePreset.useMutation({
     onSuccess: () => { toast.success(`Preset saved for ${selectedRole}`); presetsQuery.refetch(); },
     onError: (e) => toast.error(e.message),
@@ -555,9 +556,7 @@ const TYPE_CONFIG: Record<string, { label: string; color: string; icon: React.Re
 function ActivityFeedWidget() {
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
   const { data, isLoading, refetch } = trpc.aiTimeline.getActivityFeed.useQuery(
-    { limit: 20, types: activeFilter ? [activeFilter as any] : undefined },
-    { refetchInterval: 30000 }
-  );
+    { limit: 20, types: activeFilter ? [activeFilter as any] : undefined }, { staleTime: STALE_STANDARD, refetchInterval: 30000 });
 
   const formatTime = (ts: string) => {
     const d = new Date(ts);

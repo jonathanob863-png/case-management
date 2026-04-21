@@ -13,6 +13,7 @@ import {
   Loader2, FileText, Plus, Eye, Download, AlertTriangle,
   Shield, Clock, User, ChevronRight
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SEVERITY_COLORS: Record<string, string> = {
   critical: "bg-red-500/10 text-red-400 border-red-500/30",
@@ -30,12 +31,10 @@ export default function ThreatReports() {
   const [includeEnrichment, setIncludeEnrichment] = useState(true);
   const [includeRecs, setIncludeRecs] = useState(true);
 
-  const { data: reports, isLoading, refetch } = trpc.securityInvestigator.threatReportList.useQuery();
-  const { data: iocHistory } = trpc.securityInvestigator.iocGetHistory.useQuery();
+  const { data: reports, isLoading, refetch } = trpc.securityInvestigator.threatReportList.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: iocHistory } = trpc.securityInvestigator.iocGetHistory.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: reportDetail, isLoading: loadingDetail } = trpc.securityInvestigator.threatReportGet.useQuery(
-    { reportId: viewReport! },
-    { enabled: !!viewReport }
-  );
+    { reportId: viewReport! }, { staleTime: STALE_STANDARD, enabled: !!viewReport });
 
   const generateMut = trpc.securityInvestigator.threatReportGenerate.useMutation({
     onSuccess: (d) => {

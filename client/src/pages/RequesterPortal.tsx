@@ -27,6 +27,7 @@ import {
 import { useLocation } from "wouter";
 import { useState } from "react";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ElementType; step: number }> = {
   pending_gdpr: { label: "GDPR Review", color: "#f59e0b", icon: AlertCircle, step: 1 },
@@ -153,9 +154,7 @@ export default function RequesterPortal() {
 
   // Use myRequests to only show the current user's requests
   const { data: requestsData, isLoading: requestsLoading } = trpc.serviceRequests.myRequests.useQuery(
-    { limit: 50 },
-    { enabled: !!user }
-  );
+    { limit: 50 }, { staleTime: STALE_STANDARD, enabled: !!user });
 
   if (loading) {
     return (

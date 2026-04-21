@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 type Tab = "overview" | "users" | "tenants" | "ai" | "health" | "leads" | "certificates" | "reports";
 
@@ -90,7 +91,7 @@ function UserSecurityHistory({ openId, name }: { openId: string; name: string })
 
 // ── First-Run Setup Checklist Component ─────────────────────────────────────
 function SetupChecklist({ setLocation }: { setLocation: (path: string) => void }) {
-  const { data: config } = trpc.system.deploymentConfig.useQuery();
+  const { data: config } = trpc.system.deploymentConfig.useQuery(undefined, { staleTime: STALE_STABLE });
   const cfg = config as any;
 
   const steps = [
@@ -284,15 +285,11 @@ export default function AdminConsole() {
   }, [loading, user, role, setLocation]);
 
   const { data: usersData } = trpc.admin.listUsers.useQuery(
-    undefined,
-    { enabled: tab === "users" || tab === "overview" }
-  );
+    undefined, { staleTime: STALE_STABLE, enabled: tab === "users" || tab === "overview" });
 
   const [leadStatusFilter, setLeadStatusFilter] = useState<string>("all");
   const { data: leadsData, refetch: refetchLeads } = trpc.demo.listLeads.useQuery(
-    undefined,
-    { enabled: tab === "leads" }
-  );
+    undefined, { staleTime: STALE_STABLE, enabled: tab === "leads" });
   const updateLeadStatus = trpc.demo.updateLeadStatus.useMutation({
     onSuccess: () => { toast.success("Lead status updated"); refetchLeads(); },
     onError: (e) => toast.error(e.message),
@@ -313,23 +310,17 @@ export default function AdminConsole() {
   const [revokeReason, setRevokeReason] = useState("");
 
   const { data: certsData, refetch: refetchCerts } = trpc.certificates.adminList.useQuery(
-    { search: certSearch || undefined },
-    { enabled: tab === "certificates" }
-  );
+    { search: certSearch || undefined }, { staleTime: STALE_STABLE, enabled: tab === "certificates" });
   const revokeCert = trpc.certificates.revoke.useMutation({
     onSuccess: () => { toast.success("Certificate revoked"); refetchCerts(); setRevokeId(""); setRevokeReason(""); },
     onError: (e) => toast.error(e.message),
   });
   // ── Compliance Report History ─────────────────────────────────────────────────
   const { data: reportsData } = trpc.system.complianceReportHistory.useQuery(
-    { limit: 50 },
-    { enabled: tab === "reports" }
-  );
+    { limit: 50 }, { staleTime: STALE_STABLE, enabled: tab === "reports" });
   // ── Report Schedule Config ────────────────────────────────────────────────
   const { data: scheduleConfig, refetch: refetchSchedule } = trpc.admin.getReportScheduleConfig.useQuery(
-    undefined,
-    { enabled: tab === "reports" }
-  );
+    undefined, { staleTime: STALE_STABLE, enabled: tab === "reports" });
   const updateScheduleMut = trpc.admin.updateReportScheduleConfig.useMutation({
     onSuccess: () => { toast.success('Schedule updated'); refetchSchedule(); },
     onError: (e) => toast.error(e.message),

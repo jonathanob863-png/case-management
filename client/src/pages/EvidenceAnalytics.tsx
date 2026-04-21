@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { Chart, registerables } from "chart.js";
 import jsPDF from "jspdf";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 Chart.register(...registerables);
 
@@ -53,7 +54,7 @@ const LAWFUL_BASIS_COLORS: Record<string, string> = {
 // ─── Component ─────────────────────────────────────────────────────────────
 
 export default function EvidenceAnalytics() {
-  const { data, isLoading, refetch } = trpc.aiTimeline.getEvidenceAnalytics.useQuery();
+  const { data, isLoading, refetch } = trpc.aiTimeline.getEvidenceAnalytics.useQuery(undefined, { staleTime: STALE_STANDARD });
   const purge = trpc.aiTimeline.purgeExpiredEvidence.useMutation({ onSuccess: () => refetch() });
   const generatePdf = trpc.aiTimeline.generateEvidencePdf.useMutation();
   const integrityCheck = trpc.aiTimeline.bulkIntegrityCheck.useMutation({
@@ -80,7 +81,7 @@ export default function EvidenceAnalytics() {
   const [schedMinute, setSchedMinute] = useState("0");
   const [schedLoaded, setSchedLoaded] = useState(false);
 
-  const scheduleConfigQuery = trpc.aiTimeline.getIntegrityCheckConfig.useQuery();
+  const scheduleConfigQuery = trpc.aiTimeline.getIntegrityCheckConfig.useQuery(undefined, { staleTime: STALE_STANDARD });
   const integrityRunsQuery = trpc.aiTimeline.getIntegrityCheckHistory.useQuery({ limit: 5 });
 
   const saveScheduleConfig = trpc.aiTimeline.saveIntegrityCheckConfig.useMutation({

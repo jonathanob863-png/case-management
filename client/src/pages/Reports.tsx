@@ -16,6 +16,7 @@ import {
   Clock, CheckCircle2, FileEdit, Archive,
   BarChart2, Zap, BookOpen, TrendingUp, Download, Link
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const REPORT_TYPES = ["orp", "ddrs", "era", "tra", "intel", "investigation", "other"] as const;
 const STATUSES = ["draft", "in_review", "approved", "published", "archived"] as const;
@@ -220,7 +221,7 @@ export default function Reports() {
 
   const [selectedReports, setSelectedReports] = useState<Set<number>>(new Set());
   const [batchExporting, setBatchExporting] = useState(false);
-  const { data: stats, isLoading: statsLoading } = trpc.report.stats.useQuery();
+  const { data: stats, isLoading: statsLoading } = trpc.report.stats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: recentReports, refetch } = trpc.report.recent.useQuery({ limit: 8 });
   const { data: recentExports = [], refetch: refetchExports } = trpc.exports.list.useQuery({ limit: 10 });
   const logExportMut = trpc.exports.log.useMutation({ onSuccess: () => refetchExports() });

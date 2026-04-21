@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Users, Calendar, Search, Clock, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useLocation } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // REGIONS derived dynamically from schedule data — see component body
 
@@ -52,7 +53,7 @@ export default function CmsSchedule() {
     },
   });
 
-  const { data: months = [] } = trpc.schedule.getMonths.useQuery();
+  const { data: months = [] } = trpc.schedule.getMonths.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   // Auto-select current month when months load
   useEffect(() => {
@@ -66,16 +67,12 @@ export default function CmsSchedule() {
   }, [months, selectedMonth]);
 
   const { data: scheduleRows = [], isLoading } = trpc.schedule.getMonthSchedule.useQuery(
-    { monthSheet: selectedMonth, region: selectedRegion === "ALL" ? undefined : selectedRegion },
-    { enabled: !!selectedMonth }
-  );
+    { monthSheet: selectedMonth, region: selectedRegion === "ALL" ? undefined : selectedRegion }, { staleTime: STALE_STANDARD, enabled: !!selectedMonth });
 
-  const { data: holidays = [] } = trpc.schedule.getHolidays.useQuery();
-  const { data: todayShift = [] } = trpc.schedule.getTodayShift.useQuery();
+  const { data: holidays = [] } = trpc.schedule.getHolidays.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: todayShift = [] } = trpc.schedule.getTodayShift.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: coverageStats = [] } = trpc.schedule.getCoverageStats.useQuery(
-    { monthSheet: selectedMonth },
-    { enabled: !!selectedMonth }
-  );
+    { monthSheet: selectedMonth }, { staleTime: STALE_STANDARD, enabled: !!selectedMonth });
 
   // Build pivot: analyst -> date -> shift
   const { analysts, dates, pivot, regionMap } = useMemo(() => {

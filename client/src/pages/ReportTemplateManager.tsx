@@ -12,6 +12,7 @@ import {
   FileText, Plus, Edit2, Trash2, Copy, Search, Loader2,
   ChevronDown, ChevronRight, GripVertical, CheckCircle2, Link2
 } from "lucide-react";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 const REPORT_TYPES = [
   "Investigation Report", "Online Risk Profile", "Risk Assessment",
@@ -55,8 +56,8 @@ export default function ReportTemplateManager() {
     sections: [] as { title: string; type: string; required: boolean; placeholder: string }[],
   });
 
-  const templates = trpc.caseWorkflow.templates.list.useQuery();
-  const products = trpc.cms.templates.list.useQuery();
+  const templates = trpc.caseWorkflow.templates.list.useQuery(undefined, { staleTime: STALE_STATIC });
+  const products = trpc.cms.templates.list.useQuery(undefined, { staleTime: STALE_STATIC });
 
   const upsertTemplate = trpc.caseWorkflow.templates.upsert.useMutation({
     onSuccess: () => {

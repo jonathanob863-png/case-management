@@ -4,6 +4,7 @@ import { ArrowLeft, Trash2, Download, TrendingUp, TrendingDown, Minus, Star, Sta
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 interface MetricSnapshot {
   id: string;
@@ -51,7 +52,7 @@ export default function SavedSnapshots() {
   const [editLabel, setEditLabel] = useState("");
 
   const utils = trpc.useUtils();
-  const { data: snapshots = [], isLoading } = trpc.hub.listSnapshots.useQuery();
+  const { data: snapshots = [], isLoading } = trpc.hub.listSnapshots.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const deleteMutation = trpc.hub.deleteSnapshot.useMutation({
     onSuccess: () => { utils.hub.listSnapshots.invalidate(); toast.success("Snapshot deleted"); },

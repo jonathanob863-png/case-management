@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Redirect } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const BG = "#0a0e1a";
 const CARD_BG = "rgba(255,255,255,0.03)";
@@ -37,7 +38,7 @@ function getCoverageIcon(level: CoverageLevel) {
 
 export default function ReviewCoverage() {
   const { user, loading: authLoading } = useAuth();
-  const { data: trainingLinks, isLoading } = trpc.sop.getTrainingLinks.useQuery();
+  const { data: trainingLinks, isLoading } = trpc.sop.getTrainingLinks.useQuery(undefined, { staleTime: STALE_STANDARD });
   const [filterLevel, setFilterLevel] = useState<CoverageLevel | "all">("all");
   const [filterCategory, setFilterCategory] = useState<string>("all");
 

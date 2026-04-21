@@ -19,6 +19,7 @@ import {
   XCircle, Send, Edit3, RotateCcw, AlertTriangle, ShieldCheck
 } from "lucide-react";
 import { useRegions } from "@/hooks/useRegions";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const REGION_TZ: Record<string, string> = {
   EMEA: "Europe/London",
@@ -73,12 +74,10 @@ export default function WeeklyRecap() {
     limit: 50,
   });
 
-  const { data: schedules = [], refetch: refetchSchedules } = trpc.weeklyRecap.listSchedules.useQuery();
+  const { data: schedules = [], refetch: refetchSchedules } = trpc.weeklyRecap.listSchedules.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const { data: fullReport, refetch: refetchFullReport } = trpc.weeklyRecap.getRecap.useQuery(
-    { id: viewReport?.id },
-    { enabled: !!viewReport?.id }
-  );
+    { id: viewReport?.id }, { staleTime: STALE_STANDARD, enabled: !!viewReport?.id });
 
   // Mutations
   const generateMutation = trpc.weeklyRecap.generateRecap.useMutation({

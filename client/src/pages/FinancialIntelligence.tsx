@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Network, BookOpen, FileText, Shield, Users, DollarSign, AlertTriangle, CheckCircle2, Search, Download, Plus, ExternalLink } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 export default function FinancialIntelligence() {
   const [activeTab, setActiveTab] = useState<"network" | "typology" | "sar" | "sanctions" | "ubo" | "sow">("network");
@@ -384,9 +385,7 @@ function SanctionsScreening() {
   const [submittedQuery, setSubmittedQuery] = useState("");
 
   const { data: results, isFetching } = trpc.finInvestigations.quickSearchSanctions.useQuery(
-    { query: submittedQuery },
-    { enabled: submittedQuery.length >= 2 }
-  );
+    { query: submittedQuery }, { staleTime: STALE_STANDARD, enabled: submittedQuery.length >= 2 });
 
   const handleSearch = () => {
     if (searchQuery.trim().length >= 2) setSubmittedQuery(searchQuery.trim());

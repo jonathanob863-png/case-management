@@ -3,6 +3,7 @@ import { useRegions } from "@/hooks/useRegions";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { QuizModal } from "@/components/QuizModal";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 // ─── DESIGN TOKENS (matches source CSS variables) ─────────────────────────────
 const C = {
@@ -516,7 +517,7 @@ export default function Onboarding() {
     }
   };
 
-  const hiresQ = trpc.onboarding.listTrainees.useQuery();
+  const hiresQ = trpc.onboarding.listTrainees.useQuery(undefined, { staleTime: STALE_STATIC });
   const createMut = trpc.onboarding.createTrainee.useMutation({
     onSuccess: () => { hiresQ.refetch(); setShowAdd(false); setAddForm({ name: "", startDate: new Date().toISOString().slice(0, 10), role: "analyst", region: "", coordinator: "", cohort: "", email: "" }); toast.success("Trainee added!"); },
     onError: (e) => toast.error(e.message),
@@ -526,7 +527,7 @@ export default function Onboarding() {
   const selected = hires.find(h => h.id === selectedId) ?? null;
 
   // Load progress from DB when trainee selected
-  const progressQ = trpc.onboarding.getProgress.useQuery({ traineeId: selectedId ?? 0 }, { enabled: !!selectedId });
+  const progressQ = trpc.onboarding.getProgress.useQuery({ traineeId: selectedId ?? 0 }, { staleTime: STALE_STATIC, enabled: !!selectedId });
   useEffect(() => {
     if (!progressQ.data) return;
     const p: Record<string, string> = {};

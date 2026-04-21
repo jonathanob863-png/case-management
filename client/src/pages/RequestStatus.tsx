@@ -11,6 +11,7 @@ import {
   CheckCircle2, Clock, XCircle, AlertCircle, FileText,
   User, Building2, Globe, Shield, ChevronRight, Home
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SERVICE_TYPE_LABELS: Record<string, string> = {
   monitoring_individual: "Subject Monitoring — Individual",
@@ -106,9 +107,7 @@ export default function RequestStatus() {
   const token = params.get("token") || "";
 
   const { data: request, isLoading, error } = trpc.serviceRequests.getByToken.useQuery(
-    { token },
-    { enabled: !!token }
-  );
+    { token }, { staleTime: STALE_STANDARD, enabled: !!token });
 
   if (!token) {
     return (

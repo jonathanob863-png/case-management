@@ -12,6 +12,7 @@ import {
   Shield, Users, UserCheck, User, ChevronDown, ChevronUp,
   RefreshCw, CheckCircle2, AlertTriangle
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const ROLE_META: Record<string, { label: string; icon: React.ReactNode; color: string; description: string }> = {
   admin: { label: "Admin", icon: <Shield className="w-4 h-4" />, color: "#ef4444", description: "Full platform access — all modules, settings, and user management" },
@@ -44,7 +45,7 @@ const WIDGET_LABELS: Record<string, string> = {
 
 export default function DashboardPresets() {
   const utils = trpc.useUtils();
-  const { data: presets, isLoading } = trpc.dashboardPresets.listPresets.useQuery();
+  const { data: presets, isLoading } = trpc.dashboardPresets.listPresets.useQuery(undefined, { staleTime: STALE_STANDARD });
   const saveMut = trpc.dashboardPresets.savePreset.useMutation({
     onSuccess: () => { toast.success("Preset saved"); utils.dashboardPresets.listPresets.invalidate(); },
     onError: (e) => toast.error(e.message),

@@ -19,6 +19,7 @@ import {
   BarChart2, AlertCircle, FileText, Shield, Eye, Award, Globe,
   PenTool, UserCheck, Zap
 } from "lucide-react";
+import { STALE_STATIC } from "../lib/queryConfig";
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 const s = {
@@ -118,7 +119,7 @@ const REGIONS = [
 
 // ─── Plan List View ──────────────────────────────────────────────────────────
 function PlanList({ onSelect, onCreate }: { onSelect: (id: number) => void; onCreate: () => void }) {
-  const { data: plans = [], isLoading } = trpc.trainingPlan.list.useQuery();
+  const { data: plans = [], isLoading } = trpc.trainingPlan.list.useQuery(undefined, { staleTime: STALE_STATIC });
   const deleteMut = trpc.trainingPlan.delete.useMutation({
     onSuccess: () => { toast.success("Plan deleted"); },
   });
@@ -271,7 +272,7 @@ function PlanCreator({ onBack, onCreated }: { onBack: () => void; onCreated: (id
   const [selectedTools, setSelectedTools] = useState<string[]>(["orp", "ir"]);
   const [notes, setNotes] = useState("");
 
-  const { data: availableTools = [] } = trpc.trainingPlan.getAvailableTools.useQuery();
+  const { data: availableTools = [] } = trpc.trainingPlan.getAvailableTools.useQuery(undefined, { staleTime: STALE_STATIC });
   const createMut = trpc.trainingPlan.create.useMutation({
     onSuccess: (data) => {
       toast.success(`Training plan created — ${data.totalDays} days, ${data.totalSops} SOPs scheduled`);

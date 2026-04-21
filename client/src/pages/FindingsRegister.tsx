@@ -15,6 +15,7 @@ import {
   FileText, Download, Copy, RefreshCw, Upload
 } from "lucide-react";
 import { useMemo, useRef } from "react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SEVERITY_COLORS: Record<string, string> = {
   minor: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
@@ -51,7 +52,7 @@ export default function FindingsRegister() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  const auditsQuery = trpc.isoAudit.listAudits.useQuery();
+  const auditsQuery = trpc.isoAudit.listAudits.useQuery(undefined, { staleTime: STALE_STANDARD });
   const audits = auditsQuery.data ?? [];
 
   // Load findings for all audits (or the selected one)

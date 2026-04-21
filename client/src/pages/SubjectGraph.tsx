@@ -13,6 +13,7 @@ import {
   Send, CheckCircle2, XCircle, Clock, Eye, Timer, Settings, UserPlus, Mail
 } from "lucide-react";
 import * as d3 from "d3";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -117,9 +118,7 @@ export default function SubjectGraph() {
     },
   });
 
-  const alertsQuery = trpc.aiTimeline.listSubjectAlerts.useQuery({ includeAcknowledged: true }, {
-    enabled: showAlertPanel,
-  });
+  const alertsQuery = trpc.aiTimeline.listSubjectAlerts.useQuery({ includeAcknowledged: true }, { staleTime: STALE_STANDARD, enabled: showAlertPanel, });
 
   const acknowledgeAlertMut = trpc.aiTimeline.acknowledgeAlert.useMutation({
     onSuccess: () => alertsQuery.refetch(),
@@ -132,8 +131,8 @@ export default function SubjectGraph() {
     },
   });
 
-  const slaConfigQuery = trpc.aiTimeline.getAlertSlaConfig.useQuery();
-  const roleQuery = trpc.aiTimeline.checkUserRole.useQuery();
+  const slaConfigQuery = trpc.aiTimeline.getAlertSlaConfig.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const roleQuery = trpc.aiTimeline.checkUserRole.useQuery(undefined, { staleTime: STALE_STANDARD });
   const canEditSla = roleQuery.data?.canEditSlaConfig ?? false;
 
   useEffect(() => {
@@ -164,7 +163,7 @@ export default function SubjectGraph() {
     },
   });
 
-  const analystsQuery = trpc.aiTimeline.getAvailableAnalysts.useQuery();
+  const analystsQuery = trpc.aiTimeline.getAvailableAnalysts.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const notifyAnalystMut = trpc.aiTimeline.notifyAnalystOnSlaBreach.useMutation({
     onSuccess: (data) => {

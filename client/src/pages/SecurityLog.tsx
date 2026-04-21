@@ -20,6 +20,7 @@ import {
   Plus, Trash2, Play, Eye, EyeOff, ChevronDown,
   ChevronUp, Activity, Clock,
 } from "lucide-react";
+import { STALE_REALTIME } from "../lib/queryConfig";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const SEVERITY_COLORS: Record<string, string> = {
@@ -76,7 +77,7 @@ function EventLogTab() {
   );
   const events = (eventsQ.data as any)?.events ?? [];
   const total = (eventsQ.data as any)?.total ?? 0;
-  const exportQ = trpc.siemEvents.exportCsv.useQuery(undefined, { enabled: false });
+  const exportQ = trpc.siemEvents.exportCsv.useQuery(undefined, { staleTime: STALE_REALTIME, enabled: false });
 
   const handleExport = async () => {
     setExportMsg("Preparing…");
@@ -196,7 +197,7 @@ function EventLogTab() {
 // ─── Tab 2: Webhooks ──────────────────────────────────────────────────────────
 function WebhooksTab() {
   const utils = trpc.useUtils();
-  const webhooksQ = trpc.siemEvents.listWebhooks.useQuery();
+  const webhooksQ = trpc.siemEvents.listWebhooks.useQuery(undefined, { staleTime: STALE_REALTIME });
   const webhooks = (webhooksQ.data as any[]) ?? [];
 
   const [showForm, setShowForm] = useState(false);
@@ -340,8 +341,8 @@ function WebhooksTab() {
 // ─── Tab 3: Anomaly Detection ─────────────────────────────────────────────────
 function AnomalyTab() {
   const utils = trpc.useUtils();
-  const anomalyQ = trpc.siemEvents.anomalyStats.useQuery(undefined, { refetchInterval: 60000 });
-  const blockedQ = trpc.siemEvents.listBlockedIps.useQuery(undefined, { refetchInterval: 30000 });
+  const anomalyQ = trpc.siemEvents.anomalyStats.useQuery(undefined, { staleTime: STALE_REALTIME, refetchInterval: 60000 });
+  const blockedQ = trpc.siemEvents.listBlockedIps.useQuery(undefined, { staleTime: STALE_REALTIME, refetchInterval: 30000 });
   const anomaly = (anomalyQ.data as any) ?? {};
   const blocked = (blockedQ.data as any[]) ?? [];
   const activeBlocked = blocked.filter((b: any) => !b.unblocked_at && (!b.expires_at || new Date(b.expires_at) > new Date()));
@@ -489,7 +490,7 @@ const TABS = [
 
 export default function SecurityLog() {
   const [activeTab, setActiveTab] = useState("events");
-  const statsQ = trpc.siemEvents.stats.useQuery(undefined, { refetchInterval: 60000 });
+  const statsQ = trpc.siemEvents.stats.useQuery(undefined, { staleTime: STALE_REALTIME, refetchInterval: 60000 });
   const stats = (statsQ.data as any) ?? {};
 
   return (

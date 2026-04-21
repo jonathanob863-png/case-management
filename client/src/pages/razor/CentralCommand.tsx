@@ -18,6 +18,7 @@ import { SEVERITY_COLORS, SEVERITY_DOT, REGION_COLORS, timeAgo } from "./constan
 import { Rss } from "lucide-react";
 import { FeedCoverageHeatmapWidget } from "./FeedViews";
 import { CyberReconPanel } from "./CyberReconPanel";
+import { STALE_REALTIME } from "../../lib/queryConfig";
 
 // ── Sub-components ──────────────────────────────────────────────────────────
 
@@ -150,7 +151,7 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
   // ── AI Classification ──
   const [workspaceFilter, setWorkspaceFilter] = useState<string>("all");
   const batchClassifyMut = trpc.razor.batchClassify.useMutation();
-  const classStatsQ = trpc.razor.classificationStats.useQuery(undefined, { refetchInterval: 60000 });
+  const classStatsQ = trpc.razor.classificationStats.useQuery(undefined, { staleTime: STALE_REALTIME, refetchInterval: 60000 });
   const reclassifyMut = trpc.razor.reclassifyEntry.useMutation();
   const WORKSPACE_OPTIONS = [
     { value: "all", label: "All Workspaces" },
@@ -182,7 +183,7 @@ export default function CentralCommand({ stats, feed, onRefresh, onEscalate }: {
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<number>>(new Set());
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<string>("");
-  const monGroupsQ = trpc.monitoringGroups.list.useQuery(undefined, { enabled: bulkImportOpen });
+  const monGroupsQ = trpc.monitoringGroups.list.useQuery(undefined, { staleTime: STALE_REALTIME, enabled: bulkImportOpen });
   const bulkImportMut = trpc.monitoringGroups.bulkImport.useMutation();
   const toggleEntry = (id: number) => {
     setSelectedEntryIds(prev => {

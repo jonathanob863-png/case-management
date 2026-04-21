@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Loader2, Bell, Plus, Trash2, Activity, CheckCircle, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const TRIGGER_VALUE_HINTS: Record<string, string> = {
   razor_severity: "Severity threshold (e.g. HIGH)",
@@ -32,9 +33,9 @@ export default function NotificationRules() {
     notifyViaInApp: true, notifyViaOwner: false, isGlobal: false,
   });
 
-  const { data: rules = [], isLoading, refetch } = trpc.notificationRules.list.useQuery();
+  const { data: rules = [], isLoading, refetch } = trpc.notificationRules.list.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: logs = [], isLoading: logsLoading } = trpc.notificationRules.recentLogs.useQuery({ limit: 20 });
-  const { data: triggerTypes = [] } = trpc.notificationRules.getTriggerTypes.useQuery();
+  const { data: triggerTypes = [] } = trpc.notificationRules.getTriggerTypes.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const createMutation = trpc.notificationRules.create.useMutation({
     onSuccess: () => { toast.success("Rule created"); setShowDialog(false); refetch(); },

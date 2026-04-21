@@ -7,6 +7,7 @@ import {
   ExternalLink, Filter, Inbox, Trash2, Search, ChevronLeft, ChevronRight
 } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const SEVERITY_STYLES: Record<string, { icon: React.ReactNode; color: string; bg: string; label: string }> = {
   warning: { icon: <AlertTriangle size={14} />, color: "#ffa502", bg: "rgba(255,165,2,0.1)", label: "Warning" },
@@ -50,7 +51,7 @@ export default function NotificationCenter() {
   useSSE("notification:created", invalidateNotifications);
 
   // Fetch from both sources
-  const { data: legacyNotifications = [], isLoading: legacyLoading } = trpc.notifications.list.useQuery();
+  const { data: legacyNotifications = [], isLoading: legacyLoading } = trpc.notifications.list.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: ncData, isLoading: ncLoading } = trpc.notificationCenter.getNotifications.useQuery({
     limit: 100,
     offset: 0,

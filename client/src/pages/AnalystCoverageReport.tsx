@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download, CalendarDays, Users, AlertTriangle, Clock, BarChart2, Loader2 } from "lucide-react";
 import { Link } from "wouter";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const DAY_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -27,8 +28,8 @@ const SHIFT_COLORS: Record<string, string> = {
 const PATTERN_COLORS = ["#60a5fa", "#34d399", "#fb923c", "#a78bfa", "#f59e0b"];
 
 export default function AnalystCoverageReport() {
-  const { data: coverage, isLoading: coverageLoading } = trpc.analystSchedule.getCoverageSummary.useQuery();
-  const { data: analysts, isLoading: analystsLoading } = trpc.analystSchedule.listAnalysts.useQuery();
+  const { data: coverage, isLoading: coverageLoading } = trpc.analystSchedule.getCoverageSummary.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: analysts, isLoading: analystsLoading } = trpc.analystSchedule.listAnalysts.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const isLoading = coverageLoading || analystsLoading;
 

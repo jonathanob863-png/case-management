@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Key, Plus, Trash2, Ban, Copy, Check, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 const SCOPE_COLORS: Record<string, string> = {
   read: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
@@ -37,7 +38,7 @@ export default function ApiKeys() {
 
   const utils = trpc.useUtils();
 
-  const { data: keys = [], isLoading } = trpc.apiKeys.list.useQuery();
+  const { data: keys = [], isLoading } = trpc.apiKeys.list.useQuery(undefined, { staleTime: STALE_STABLE });
   const createMutation = trpc.apiKeys.create.useMutation({
     onSuccess: () => utils.apiKeys.list.invalidate(),
   });

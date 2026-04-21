@@ -35,6 +35,7 @@ import {
   Legend,
   Filler,
 } from "chart.js";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
 
@@ -91,9 +92,7 @@ export default function MonthlyReport() {
   const [month, setMonth] = useState(now.getMonth() + 1);
 
   const { data, isLoading, refetch } = trpc.performanceReports.getMonthlyReportData.useQuery(
-    { year, month },
-    { retry: false }
-  );
+    { year, month }, { staleTime: STALE_STANDARD, retry: false });
 
   function prevMonth() {
     if (month === 1) { setYear(y => y - 1); setMonth(12); }

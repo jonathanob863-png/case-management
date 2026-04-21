@@ -7,6 +7,7 @@ import {
   Copy, Trash2, RefreshCw, AlertTriangle, CheckCircle2,
   Globe, Radio, ChevronDown, ChevronRight, ExternalLink
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const MONITOR_LABELS: Record<string, string> = {
   elections: "Elections & Politics",
@@ -31,7 +32,7 @@ const MONITOR_COLORS: Record<string, string> = {
 export default function FeedDeduplication() {
 
   const utils = trpc.useUtils();
-  const { data, isLoading, refetch } = trpc.rssFeeds.detectDuplicates.useQuery();
+  const { data, isLoading, refetch } = trpc.rssFeeds.detectDuplicates.useQuery(undefined, { staleTime: STALE_STANDARD });
   const removeMutation = trpc.rssFeeds.removeDuplicate.useMutation({
     onSuccess: () => {
       utils.rssFeeds.detectDuplicates.invalidate();

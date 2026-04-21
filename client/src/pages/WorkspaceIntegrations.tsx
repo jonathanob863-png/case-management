@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { MessageSquare, Zap, Plus, Trash2, TestTube, CheckCircle, XCircle, Clock, Settings, AlertTriangle, Send } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 const PLATFORM_CONFIG: Record<string, { label: string; color: string; icon: string; webhookHelp: string }> = {
   slack: { label: "Slack", color: "text-[#4A154B]", icon: "💬", webhookHelp: "Create an Incoming Webhook in your Slack app settings at api.slack.com/apps" },
@@ -35,12 +36,10 @@ export default function WorkspaceIntegrations() {
     name: "", platform: "slack" as "slack" | "teams" | "google_chat" | "email", webhookUrl: "", channelName: "", triggerEvents: [] as string[],
   });
 
-  const { data: integrations = [], refetch, isLoading: integrationsLoading, error: integrationsError } = trpc.workspaceIntegrations.list.useQuery();
-  const { data: eventTypes = [] } = trpc.workspaceIntegrations.getEventTypes.useQuery();
+  const { data: integrations = [], refetch, isLoading: integrationsLoading, error: integrationsError } = trpc.workspaceIntegrations.list.useQuery(undefined, { staleTime: STALE_STABLE });
+  const { data: eventTypes = [] } = trpc.workspaceIntegrations.getEventTypes.useQuery(undefined, { staleTime: STALE_STABLE });
   const { data: eventLogs = [] } = trpc.workspaceIntegrations.getEventLog.useQuery(
-    { integrationId: viewLogs?.id, limit: 20 },
-    { enabled: !!viewLogs?.id }
-  );
+    { integrationId: viewLogs?.id, limit: 20 }, { staleTime: STALE_STABLE, enabled: !!viewLogs?.id });
 
   const createMutation = trpc.workspaceIntegrations.create.useMutation({
     onSuccess: () => { toast.success("Integration created"); setShowCreateDialog(false); refetch(); resetForm(); },

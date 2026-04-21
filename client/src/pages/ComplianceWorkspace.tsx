@@ -26,6 +26,7 @@ import {
   MinusCircle, ChevronDown, ChevronRight, Plus, Search, X,
   Loader2, BarChart2, FolderOpen, Users, Calendar, Tag
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ── Colour theme ──────────────────────────────────────────────────────────────
 const S = {
@@ -94,7 +95,7 @@ export default function ComplianceWorkspace() {
     { framework: activeFramework }
   );
   const { data: progress } = trpc.complianceWorkspace.getProgress.useQuery({ framework: activeFramework });
-  const { data: allProgress = [] } = trpc.complianceWorkspace.getAllProgress.useQuery();
+  const { data: allProgress = [] } = trpc.complianceWorkspace.getAllProgress.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: documents = [], refetch: refetchDocs } = trpc.complianceWorkspace.listDocuments.useQuery(
     { framework: activeFramework }
   );

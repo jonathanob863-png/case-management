@@ -20,6 +20,7 @@ import { RagRecommendationPanel } from "@/components/RagRecommendationPanel";
 import CaseEvidencePanel from "@/components/CaseEvidencePanel";
 import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import { useSSEMulti } from "@/hooks/useSSE";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const STATUS_COLORS: Record<string, string> = {
   new:         "oklch(0.620 0.230 250)",
@@ -210,7 +211,7 @@ export default function CmsDashboard() {
     region: regionFilter !== "all" ? regionFilter as any : undefined,
   });
 
-  const { data: templates = [] } = trpc.cms.templates.list.useQuery();
+  const { data: templates = [] } = trpc.cms.templates.list.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const smartAssignMut = trpc.cms.admin.suggestAssignment.useMutation({
     onSuccess: (data) => {
@@ -298,9 +299,7 @@ export default function CmsDashboard() {
     onSettled: () => utils.cms.cases.list.invalidate(),
   });
 
-  const { data: deletedCases = [] } = trpc.cms.cases.listDeleted.useQuery(undefined, {
-    enabled: showRecycleBin,
-  });
+  const { data: deletedCases = [] } = trpc.cms.cases.listDeleted.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: showRecycleBin, });
 
   const restoreMut = trpc.cms.cases.restore.useMutation({
     onSuccess: () => {
@@ -456,21 +455,15 @@ export default function CmsDashboard() {
   }
 
   const { data: notes = [] } = trpc.cms.notes.list.useQuery(
-    { caseId: expandedCase! },
-    { enabled: expandedCase !== null }
-  );
+    { caseId: expandedCase! }, { staleTime: STALE_STANDARD, enabled: expandedCase !== null });
 
   // ─── Stage Transitions for expanded case ──────────────────────────────────
   const { data: stageTransitions = [] } = trpc.cms.admin.getStageTransitions.useQuery(
-    { caseId: expandedCase! },
-    { enabled: expandedCase !== null }
-  );
+    { caseId: expandedCase! }, { staleTime: STALE_STANDARD, enabled: expandedCase !== null });
 
   // ─── Linked Reports (dedicated report tables) ────────────────────────────
   const { data: linkedReports = [] } = trpc.caseToReport.getLinkedReports.useQuery(
-    { caseId: expandedCase! },
-    { enabled: expandedCase !== null }
-  );
+    { caseId: expandedCase! }, { staleTime: STALE_STANDARD, enabled: expandedCase !== null });
 
   // ─── On-shift analysts ────────────────────────────────────────────────────
   const { data: teamList = [] } = trpc.cms.team.list.useQuery({});
@@ -1890,9 +1883,7 @@ function CmsUrlPreview({ content }: { content: string }) {
   const url = urlMatch?.[0] ?? "";
 
   const previewQ = trpc.publicApis.getLinkPreview.useQuery(
-    { url },
-    { enabled: !!url && url.startsWith("http") }
-  );
+    { url }, { staleTime: STALE_STANDARD, enabled: !!url && url.startsWith("http") });
 
   if (!url || !previewQ.data) return null;
   const d = previewQ.data as any;

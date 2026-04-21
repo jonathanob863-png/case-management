@@ -6,6 +6,7 @@ import {
   Shield, Sparkles, Loader2, Plus, RefreshCw, ChevronDown, ChevronRight,
   CheckCircle, AlertTriangle, XCircle, Clock, BarChart2, FileSearch, BookOpen
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const S = {
   bg: "#0a0e14", surface: "#0d1117", card: "rgba(22,27,34,0.95)",
@@ -127,8 +128,8 @@ function ControlRow({ ctrl, onSave }: { ctrl: any; onSave: (id: number, data: an
 }
 
 export default function NistAudit() {
-  const { data: controls, refetch } = trpc.auditFrameworks.nistList.useQuery();
-  const { data: stats, refetch: refetchStats } = trpc.auditFrameworks.nistStats.useQuery();
+  const { data: controls, refetch } = trpc.auditFrameworks.nistList.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: stats, refetch: refetchStats } = trpc.auditFrameworks.nistStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const seedMut = trpc.auditFrameworks.nistSeed.useMutation({ onSuccess: (d) => { toast.success(d.seeded > 0 ? `Seeded ${d.seeded} NIST CSF controls` : "Already seeded"); refetch(); refetchStats(); } });
   const updateMut = trpc.auditFrameworks.nistUpdate.useMutation({ onSuccess: () => { toast.success("Control updated"); refetch(); refetchStats(); } });
   const aiMut = trpc.auditFrameworks.nistAiGapAssessment.useMutation({ onSuccess: (d) => setAiResult(d.assessment), onError: () => toast.error("AI assessment failed") });

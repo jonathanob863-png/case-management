@@ -9,6 +9,7 @@ import {
   ChevronDown, ChevronUp, ExternalLink, HelpCircle, ArrowRight,
 } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 type Domain = {
   id: number;
@@ -64,7 +65,7 @@ function SslBadge({ status }: { status: string }) {
 }
 
 function SetupWizard() {
-  const { data: guide } = trpc.domainManagement.getSetupGuide.useQuery();
+  const { data: guide } = trpc.domainManagement.getSetupGuide.useQuery(undefined, { staleTime: STALE_STANDARD });
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const stepIcons: Record<string, any> = {
@@ -375,9 +376,7 @@ export default function DomainManagement() {
   const [newDomain, setNewDomain] = useState("");
   const utils = trpc.useUtils();
 
-  const { data: domains = [], isLoading } = trpc.domainManagement.list.useQuery(undefined, {
-    enabled: user?.role === "admin",
-  });
+  const { data: domains = [], isLoading } = trpc.domainManagement.list.useQuery(undefined, { staleTime: STALE_STANDARD, enabled: user?.role === "admin", });
 
   const addMutation = trpc.domainManagement.addDomain.useMutation({
     onSuccess: (data) => {

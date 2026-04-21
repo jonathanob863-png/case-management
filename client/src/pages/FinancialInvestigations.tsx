@@ -11,6 +11,7 @@ import {
   ChevronUp, ExternalLink, Eye, Trash2, RefreshCw, Filter, BarChart2,
   Flag, Scale, Building2, Zap, Upload, ClipboardList, Database, Activity, Download
 } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 // ─── Colour helpers ──────────────────────────────────────────────────────────
 const RISK_COLORS: Record<string, string> = {
@@ -85,8 +86,8 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
 
   const utils = trpc.useUtils();
   const reportsQ = trpc.finInvestigations.listReports.useQuery({ search: search || undefined, status: statusFilter || undefined, riskRating: riskFilter || undefined });
-  const reportQ = trpc.finInvestigations.getReport.useQuery({ reportId: selectedId! }, { enabled: !!selectedId });
-  const statsQ = trpc.finInvestigations.getDashboardStats.useQuery();
+  const reportQ = trpc.finInvestigations.getReport.useQuery({ reportId: selectedId! }, { staleTime: STALE_STANDARD, enabled: !!selectedId });
+  const statsQ = trpc.finInvestigations.getDashboardStats.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   const createMut = trpc.finInvestigations.createReport.useMutation({
     onSuccess: () => { utils.finInvestigations.listReports.invalidate(); utils.finInvestigations.getDashboardStats.invalidate(); setShowNew(false); setForm({ report_ref: "", subject_name: "", subject_type: "individual", subject_nationality: "", subject_dob: "", subject_id_number: "", report_type: "standard", gdpr_consent: false, data_retention_region: "EU", assigned_to: "", summary: "", review_date: "" }); }
@@ -110,9 +111,7 @@ function DueDiligenceTab({ autoMlroPending = false }: { autoMlroPending?: boolea
     onSuccess: () => { utils.finInvestigations.getReport.invalidate(); utils.finInvestigations.listReports.invalidate(); setShowMlroPanel(false); setMlroNotes(""); setMlroEscalateTo(""); }
   });
   const sanctionsDrillQ = trpc.finInvestigations.getSanctionsHitDetails.useQuery(
-    { reportId: selectedId! },
-    { enabled: !!selectedId && showSanctionsDrill }
-  );
+    { reportId: selectedId! }, { staleTime: STALE_STANDARD, enabled: !!selectedId && showSanctionsDrill });
 
   const allReports = (reportsQ.data as any[]) || [];
   const reports = mlroPendingOnly
@@ -588,8 +587,8 @@ function PEPScreeningTab() {
   const pepQ = trpc.finInvestigations.listPEPs.useQuery({ search: search || undefined, limit: 100 });
   const peps = (pepQ.data as any[]) || [];
 
-  const { data: adverseAlerts } = trpc.finInvestigations.getAdverseMediaAlerts.useQuery({ limit: 20 }, { refetchInterval: 60000 });
-  const { data: tierUpgradeAlerts } = trpc.finInvestigations.getTierUpgradeAlerts.useQuery(undefined, { refetchInterval: 120000 });
+  const { data: adverseAlerts } = trpc.finInvestigations.getAdverseMediaAlerts.useQuery({ limit: 20 }, { staleTime: STALE_STANDARD, refetchInterval: 60000 });
+  const { data: tierUpgradeAlerts } = trpc.finInvestigations.getTierUpgradeAlerts.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 120000 });
 
   const batchScreenMut = trpc.finInvestigations.batchScreenPEPs.useMutation({
     onSuccess: (result) => {
@@ -1296,14 +1295,14 @@ function AuditTrailTab() {
     { refetchInterval: 30000 }
   );
   const runRefreshMut = trpc.finInvestigations.triggerSanctionsRefresh.useMutation({ onSuccess: () => refetch() });
-  const { data: refreshLog } = trpc.finInvestigations.getSanctionsRefreshLog.useQuery(undefined, { refetchInterval: 60000 });
+  const { data: refreshLog } = trpc.finInvestigations.getSanctionsRefreshLog.useQuery(undefined, { staleTime: STALE_STANDARD, refetchInterval: 60000 });
   const exportQ = trpc.finInvestigations.exportAuditLogCsv.useQuery(
     { reportId: reportId ? Number(reportId) : undefined, entityType: (entityFilter || undefined) as any, limit: 1000 },
     { enabled: false }
   );
 
   // Adverse media critical alert check
-  const { data: adverseAlerts } = trpc.finInvestigations.getAdverseMediaAlerts.useQuery({ limit: 10 }, { refetchInterval: 120000 });
+  const { data: adverseAlerts } = trpc.finInvestigations.getAdverseMediaAlerts.useQuery({ limit: 10 }, { staleTime: STALE_STANDARD, refetchInterval: 120000 });
   const criticalAlerts = (adverseAlerts as any[] | undefined)?.filter((a: any) => a.adverse_media_hits >= 3) ?? [];
 
   const handleExportCsv = async () => {
@@ -1563,20 +1562,15 @@ function OsintSourcesTab() {
   const [searchEnabled, setSearchEnabled] = useState({ company: false, bin: false, btc: false, eth: false });
 
   const openCorpQ = trpc.publicApis.searchOpenCorporates.useQuery(
-    { query: companySearch }, { enabled: searchEnabled.company && !!companySearch }
-  );
+    { query: companySearch }, { staleTime: STALE_STANDARD, enabled: searchEnabled.company && !!companySearch });
   const secQ = trpc.publicApis.getEdgarFilings.useQuery(
-    { cik: companySearch }, { enabled: searchEnabled.company && !!companySearch }
-  );
+    { cik: companySearch }, { staleTime: STALE_STANDARD, enabled: searchEnabled.company && !!companySearch });
   const binQ = trpc.publicApis.lookupBin.useQuery(
-    { bin: binSearch }, { enabled: searchEnabled.bin && !!binSearch }
-  );
+    { bin: binSearch }, { staleTime: STALE_STANDARD, enabled: searchEnabled.bin && !!binSearch });
   const btcQ = trpc.publicApis.lookupBitcoinAddress.useQuery(
-    { address: btcSearch }, { enabled: searchEnabled.btc && !!btcSearch }
-  );
+    { address: btcSearch }, { staleTime: STALE_STANDARD, enabled: searchEnabled.btc && !!btcSearch });
   const ethQ = trpc.publicApis.getEthBalance.useQuery(
-    { address: ethSearch }, { enabled: searchEnabled.eth && !!ethSearch }
-  );
+    { address: ethSearch }, { staleTime: STALE_STANDARD, enabled: searchEnabled.eth && !!ethSearch });
 
   return (
     <div className="p-6 space-y-6">

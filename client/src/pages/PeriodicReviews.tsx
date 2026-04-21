@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, BookOpen, Plus, Search, Sparkles, GitBranch, Clock, ChevronRight, ArrowLeft, Save, History } from "lucide-react";
 import { toast } from "sonner";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-muted/20 text-muted-foreground border-border/30",
@@ -44,9 +45,7 @@ export default function PeriodicReviews() {
   });
 
   const { data: selectedReview, isLoading: loadingDetail, refetch: refetchDetail } = trpc.periodicReviews.get.useQuery(
-    { id: selectedId! },
-    { enabled: !!selectedId }
-  );
+    { id: selectedId! }, { staleTime: STALE_STANDARD, enabled: !!selectedId });
 
   const [localSections, setLocalSections] = useState<Record<string, string>>({});
   const [sectionsInitialised, setSectionsInitialised] = useState(false);

@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useTheme as useThemeContext } from "@/contexts/ThemeContext";
+import { STALE_STABLE } from "../lib/queryConfig";
 
 const NOTIFICATION_TYPES = [
   { key: "sla_breach", label: "SLA Breach Alerts", desc: "When a case breaches its SLA deadline" },
@@ -47,8 +48,8 @@ export default function UserPreferences() {
   const [dirty, setDirty] = useState(false);
 
   // Fetch preferences
-  const { data: prefs, isLoading } = trpc.userPreferences.getAll.useQuery();
-  const { data: tzData } = trpc.userPreferences.getTimezones.useQuery();
+  const { data: prefs, isLoading } = trpc.userPreferences.getAll.useQuery(undefined, { staleTime: STALE_STABLE });
+  const { data: tzData } = trpc.userPreferences.getTimezones.useQuery(undefined, { staleTime: STALE_STABLE });
 
   // Local state mirrors
   const [emailNotifs, setEmailNotifs] = useState(true);

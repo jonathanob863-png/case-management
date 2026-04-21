@@ -7,6 +7,7 @@ import {
   Inbox, UserCheck, XCircle, BarChart2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: any }> = {
   new: { label: "New", color: "#f59e0b", bg: "rgba(245,158,11,0.1)", icon: Inbox },
@@ -21,7 +22,7 @@ export default function InquiryManagement() {
   const [notesInput, setNotesInput] = useState<Record<number, string>>({});
 
   const { data: inquiries, isLoading, refetch } = trpc.inquiries.list.useQuery({ status: statusFilter, limit: 100 });
-  const { data: stats } = trpc.inquiries.stats.useQuery();
+  const { data: stats } = trpc.inquiries.stats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const updateStatus = trpc.inquiries.updateStatus.useMutation({
     onSuccess: () => { refetch(); toast.success("Status updated"); },
     onError: (e) => toast.error("Failed to update", { description: e.message }),

@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import compression from "compression";
 import { createServer } from "http";
 import net from "net";
 import helmet from "helmet";
@@ -149,6 +150,19 @@ async function startServer() {
   // ─── Stripe webhook (MUST be before express.json to get raw body) ─────────
   const { handleStripeWebhook } = await import("../stripeIntegration");
   app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), handleStripeWebhook);
+
+  // ─── Response compression (gzip/brotli) ──────────────────────────────────
+  // Compress all responses > 1KB. Skip SSE streams (they need chunked transfer).
+  app.use(compression({
+    level: 6,           // balanced speed vs ratio (1=fastest, 9=best compression)
+    threshold: 1024,    // only compress responses > 1KB
+    filter: (req, res) => {
+      // Don't compress SSE streams or already-compressed responses
+      if (req.path.startsWith('/api/sse/stream')) return false;
+      if (req.headers['accept'] === 'text/event-stream') return false;
+      return compression.filter(req, res);
+    },
+  }));
 
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));

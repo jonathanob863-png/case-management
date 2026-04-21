@@ -18,6 +18,7 @@ import {
   BarChart3, Globe, Clock, CheckCircle2, XCircle, Scale
 } from "lucide-react";
 import { useRegions } from "@/hooks/useRegions";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 const INCIDENT_TYPES = [
   "Cargo Theft", "Warehouse Theft", "Freight Fraud",
@@ -71,8 +72,8 @@ export default function SupplyChainInvestigations() {
     region: filterRegion || undefined,
     incidentType: filterType || undefined,
   });
-  const statsQuery = trpc.supplyChain.getStats.useQuery();
-  const templatesQuery = trpc.supplyChain.getSearchTemplates.useQuery();
+  const statsQuery = trpc.supplyChain.getStats.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const templatesQuery = trpc.supplyChain.getSearchTemplates.useQuery(undefined, { staleTime: STALE_STANDARD });
 
   // ── Mutations ──
   const saveMut = trpc.supplyChain.save.useMutation({

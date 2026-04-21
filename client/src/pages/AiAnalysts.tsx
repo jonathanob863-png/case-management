@@ -6,12 +6,13 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Bot, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2, XCircle, Clock, Shield, Zap, Brain, Target, Activity } from "lucide-react";
+import { STALE_STANDARD } from "../lib/queryConfig";
 
 export default function AiAnalysts() {
   const [selectedTier, setSelectedTier] = useState<"L1" | "L2" | "L3" | null>(null);
 
-  const { data: profiles, isLoading: profilesLoading } = trpc.aiAnalysts.getProfiles.useQuery();
-  const { data: stats } = trpc.aiAnalysts.getDashboardStats.useQuery();
+  const { data: profiles, isLoading: profilesLoading } = trpc.aiAnalysts.getProfiles.useQuery(undefined, { staleTime: STALE_STANDARD });
+  const { data: stats } = trpc.aiAnalysts.getDashboardStats.useQuery(undefined, { staleTime: STALE_STANDARD });
   const { data: decisions, refetch: refetchDecisions } = trpc.aiAnalysts.getDecisions.useQuery({
     tier: selectedTier || undefined,
     limit: 50,
