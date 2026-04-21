@@ -1589,4 +1589,224 @@ export const razorRouter = router({
       await rawExecute(`UPDATE razor_osint_entries SET ${sets.join(", ")} WHERE id = ?`, params);
       return { success: true };
     }),
+
+  // ── Shift Handover Automation ─────────────────────────────────────────────
+  getShiftHandoverConfig: protectedProcedure.query(async () => {
+    await rawExecute(`CREATE TABLE IF NOT EXISTS razor_shift_handover_config (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      enabled TINYINT DEFAULT 0,
+      shift_times JSON DEFAULT NULL,
+      notify_emails TEXT DEFAULT NULL,
+      auto_generate TINYINT DEFAULT 1,
+      auto_email TINYINT DEFAULT 1,
+      auto_sse TINYINT DEFAULT 1,
+      updated_at BIGINT DEFAULT 0
+    )` as any);
+    const rows = await rawQuery(`SELECT * FROM razor_shift_handover_config ORDER BY id DESC LIMIT 1`) as any[];
+    if (rows.length === 0) {
+      return {
+        enabled: false,
+        shiftTimes: ["06:00", "14:00", "22:00"],
+        notifyEmails: "",
+        autoGenerate: true,
+        autoEmail: true,
+        autoSse: true,
+      };
+    }
+    const r = rows[0];
+    return {
+      enabled: !!r.enabled,
+      shiftTimes: r.shift_times ? JSON.parse(r.shift_times) : ["06:00", "14:00", "22:00"],
+      notifyEmails: r.notify_emails ?? "",
+      autoGenerate: !!r.auto_generate,
+      autoEmail: !!r.auto_email,
+      autoSse: !!r.auto_sse,
+    };
+  }),
+
+  saveShiftHandoverConfig: protectedProcedure
+    .input(z.object({
+      enabled: z.boolean(),
+      shiftTimes: z.array(z.string()).min(1).max(6),
+      notifyEmails: z.string().max(2048),
+      autoGenerate: z.boolean(),
+      autoEmail: z.boolean(),
+      autoSse: z.boolean(),
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS razor_shift_handover_config (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        enabled TINYINT DEFAULT 0,
+        shift_times JSON DEFAULT NULL,
+        notify_emails TEXT DEFAULT NULL,
+        auto_generate TINYINT DEFAULT 1,
+        auto_email TINYINT DEFAULT 1,
+        auto_sse TINYINT DEFAULT 1,
+        updated_at BIGINT DEFAULT 0
+      )` as any);
+      await rawExecute(`DELETE FROM razor_shift_handover_config` as any);
+      await rawExecute(
+        `INSERT INTO razor_shift_handover_config (enabled, shift_times, notify_emails, auto_generate, auto_email, auto_sse, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [input.enabled ? 1 : 0, JSON.stringify(input.shiftTimes), input.notifyEmails, input.autoGenerate ? 1 : 0, input.autoEmail ? 1 : 0, input.autoSse ? 1 : 0, Date.now()]
+      );
+      return { success: true };
+    }),
+
+  triggerShiftHandover: protectedProcedure
+    .input(z.object({ shiftType: z.string().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      return await executeShiftHandover(input.shiftType ?? "Manual Trigger", ctx.user.name ?? "System");
+    }),
 });
+
+// ── Shift Handover Execution Logic ──────────────────────────────────────────
+async function executeShiftHandover(shiftType: string, triggeredBy: string) {
+  try {
+    // 1. Generate the brief using LLM
+    const osintRows = await rawQuery(`
+      SELECT title, summary, severity, region, source, created_at
+      FROM razor_osint_entries
+      WHERE dismissed = 0 AND created_at >= ?
+      ORDER BY created_at DESC LIMIT 100
+    `, [Date.now() - 24 * 3600 * 1000]) as any[];
+
+    const watchlistRows = await rawQuery(`
+      SELECT subject, category, description, priority, status, assignee
+      FROM razor_watchlist WHERE status = 'active'
+      ORDER BY priority DESC LIMIT 50
+    `) as any[];
+
+    const escalations = await rawQuery(`
+      SELECT title, summary, severity, region
+      FROM razor_osint_entries
+      WHERE escalated = 1 AND created_at >= ?
+      ORDER BY created_at DESC LIMIT 20
+    `, [Date.now() - 7 * 24 * 3600 * 1000]) as any[];
+
+    const openCases = await rawQuery(`
+      SELECT case_ref, title, priority, status, region
+      FROM cms_cases WHERE status NOT IN ('closed','archived')
+      ORDER BY priority DESC LIMIT 30
+    `) as any[];
+
+    const prompt = `Generate a concise shift handover brief for a security operations center. Format in Markdown.
+
+Shift: ${shiftType} | Date: ${new Date().toISOString()} | Triggered by: ${triggeredBy}
+
+## OSINT Feed (Last 24h) — ${osintRows.length} items
+${osintRows.slice(0, 20).map((r: any) => `- ${r.title} (${r.severity}, ${r.region})`).join("\n")}
+
+## Active Watchlist — ${watchlistRows.length} subjects
+${watchlistRows.slice(0, 15).map((r: any) => `- ${r.subject} (${r.category}, ${r.priority})`).join("\n")}
+
+## Recent Escalations (7d) — ${escalations.length}
+${escalations.slice(0, 10).map((r: any) => `- ${r.title} (${r.severity}, ${r.region})`).join("\n")}
+
+## Open Cases — ${openCases.length}
+${openCases.slice(0, 15).map((r: any) => `- ${r.case_ref}: ${r.title} (${r.priority}, ${r.status})`).join("\n")}
+
+Provide: Key Intelligence Summary, Priority Actions (3-5), Watchlist Updates, Open Case Status, Recommendations for incoming shift.`;
+
+    const llmResponse = await invokeLLM({
+      messages: [
+        { role: "system", content: "You are an intelligence operations shift briefing generator. Produce concise, actionable shift handover briefs for the incoming team." },
+        { role: "user", content: prompt },
+      ],
+    });
+    const briefContent = llmResponse.choices?.[0]?.message?.content ?? "Brief generation failed.";
+
+    // 2. Save to DB
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+    const result = await db.insert(razorShiftBriefs).values({
+      shiftType,
+      content: briefContent,
+      generatedBy: triggeredBy,
+      createdAt: Date.now(),
+    });
+    const briefId = Number(result[0].insertId);
+
+    // 3. SSE broadcast
+    try {
+      const { sseBroadcast } = await import("../sseEventBus.js");
+      sseBroadcast("shift:handover", { briefId, shiftType, generatedBy: triggeredBy, timestamp: Date.now() });
+    } catch { /* SSE optional */ }
+
+    // 4. Email notification
+    try {
+      const configRows = await rawQuery(`SELECT * FROM razor_shift_handover_config ORDER BY id DESC LIMIT 1`) as any[];
+      const config = configRows[0];
+      if (config?.auto_email && config?.notify_emails) {
+        const emails = config.notify_emails.split(",").map((e: string) => e.trim()).filter(Boolean);
+        if (emails.length > 0) {
+          const { notifyOwner } = await import("../_core/notification.js");
+          await notifyOwner({
+            title: `RAZOR Shift Handover: ${shiftType}`,
+            content: `Automated shift brief generated at ${new Date().toLocaleString()}.\n\nTriggered by: ${triggeredBy}\n\n${briefContent.slice(0, 500)}...`,
+          });
+        }
+      }
+    } catch { /* Email optional */ }
+
+    console.log(`[ShiftHandover] Brief generated: ${shiftType} by ${triggeredBy} (ID: ${briefId})`);
+    return { success: true, briefId, content: briefContent };
+  } catch (e: any) {
+    console.error(`[ShiftHandover] Error:`, e?.message);
+    return { success: false, briefId: 0, content: "" };
+  }
+}
+
+// ── Shift Handover Scheduler ────────────────────────────────────────────────
+let shiftHandoverInterval: ReturnType<typeof setInterval> | null = null;
+
+export async function startShiftHandoverScheduler() {
+  // Ensure table exists on startup
+  try {
+    await rawExecute(`CREATE TABLE IF NOT EXISTS razor_shift_handover_config (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      enabled TINYINT DEFAULT 0,
+      shift_times JSON DEFAULT NULL,
+      notify_emails TEXT DEFAULT NULL,
+      auto_generate TINYINT DEFAULT 1,
+      auto_email TINYINT DEFAULT 1,
+      auto_sse TINYINT DEFAULT 1,
+      updated_at BIGINT DEFAULT 0
+    )` as any);
+  } catch { /* table may already exist */ }
+
+  // Check every minute if it's time for a shift handover
+  shiftHandoverInterval = setInterval(async () => {
+    try {
+      const configRows = await rawQuery(`SELECT * FROM razor_shift_handover_config ORDER BY id DESC LIMIT 1`) as any[];
+      if (!configRows.length || !configRows[0].enabled) return;
+      const config = configRows[0];
+      const shiftTimes: string[] = config.shift_times ? JSON.parse(config.shift_times) : [];
+      if (!shiftTimes.length) return;
+
+      const now = new Date();
+      const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+      if (shiftTimes.includes(currentTime)) {
+        // Check if we already generated a brief in the last 30 minutes to avoid duplicates
+        const recent = await rawQuery(
+          `SELECT id FROM razor_shift_briefs WHERE createdAt >= ? ORDER BY createdAt DESC LIMIT 1`,
+          [Date.now() - 30 * 60 * 1000]
+        ) as any[];
+        if (recent.length > 0) return; // Already generated recently
+
+        console.log(`[ShiftHandover] Scheduled trigger at ${currentTime}`);
+        await executeShiftHandover(`Scheduled (${currentTime})`, "Automated Scheduler");
+      }
+    } catch (e: any) {
+      console.error("[ShiftHandover] Scheduler error:", e?.message);
+    }
+  }, 60 * 1000); // Check every minute
+  console.log("[ShiftHandover] Scheduler started — checking every minute for configured shift times");
+}
+
+export function stopShiftHandoverScheduler() {
+  if (shiftHandoverInterval) {
+    clearInterval(shiftHandoverInterval);
+    shiftHandoverInterval = null;
+  }
+}

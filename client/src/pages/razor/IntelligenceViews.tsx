@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Streamdown } from "streamdown";
 import {
   Search, Bot, FileText, Target, AlertTriangle, Plus, X,
-  RefreshCw, Send, ChevronRight, Trash2, ExternalLink, Eye
+  RefreshCw, Send, ChevronRight, ChevronDown, Trash2, ExternalLink, Eye, Settings
 } from "lucide-react";
 import { SEVERITY_COLORS, REGION_COLORS, timeAgo } from "./constants";
 import { useRegions } from "@/hooks/useRegions";
@@ -249,7 +249,9 @@ export function ShiftBriefView() {
   const [brief, setBrief] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [shiftType, setShiftType] = useState("day");
+  const [showConfig, setShowConfig] = useState(false);
   const generateBrief = trpc.razor.generateShiftBrief.useMutation();
+  const triggerHandover = trpc.razor.triggerShiftHandover.useMutation();
 
   const handleGenerate = async () => {
     setIsGenerating(true);
@@ -296,6 +298,128 @@ export function ShiftBriefView() {
           <p className="text-xs text-muted-foreground mt-1">Includes threat landscape, escalations, and recommended actions.</p>
         </div>
       )}
+
+      {/* Shift Handover Automation Config */}
+      <div className="border-t border-border pt-4 mt-6">
+        <button onClick={() => setShowConfig(v => !v)} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors">
+          <Settings size={14} />
+          <span>Shift Handover Automation</span>
+          <ChevronDown size={12} className={`transition-transform ${showConfig ? 'rotate-180' : ''}`} />
+        </button>
+        {showConfig && <ShiftHandoverConfig />}
+      </div>
+    </div>
+  );
+}
+
+function ShiftHandoverConfig() {
+  const { data: config, isLoading } = trpc.razor.getShiftHandoverConfig.useQuery();
+  const saveMut = trpc.razor.saveShiftHandoverConfig.useMutation({
+    onSuccess: () => toast.success("Shift handover config saved"),
+    onError: () => toast.error("Failed to save config"),
+  });
+  const triggerMut = trpc.razor.triggerShiftHandover.useMutation({
+    onSuccess: (r) => r.success ? toast.success("Shift handover triggered") : toast.error("Handover failed"),
+  });
+
+  const [enabled, setEnabled] = useState(false);
+  const [shiftTimes, setShiftTimes] = useState<string[]>(["06:00", "14:00", "22:00"]);
+  const [notifyEmails, setNotifyEmails] = useState("");
+  const [autoEmail, setAutoEmail] = useState(true);
+  const [autoSse, setAutoSse] = useState(true);
+  const [newTime, setNewTime] = useState("");
+  const [initialized, setInitialized] = useState(false);
+
+  useEffect(() => {
+    if (config && !initialized) {
+      setEnabled(config.enabled);
+      setShiftTimes(config.shiftTimes);
+      setNotifyEmails(config.notifyEmails);
+      setAutoEmail(config.autoEmail);
+      setAutoSse(config.autoSse);
+      setInitialized(true);
+    }
+  }, [config, initialized]);
+
+  if (isLoading) return <div className="text-xs text-muted-foreground py-4">Loading config...</div>;
+
+  const addTime = () => {
+    if (newTime && !shiftTimes.includes(newTime) && shiftTimes.length < 6) {
+      setShiftTimes(prev => [...prev, newTime].sort());
+      setNewTime("");
+    }
+  };
+
+  const removeTime = (t: string) => setShiftTimes(prev => prev.filter(x => x !== t));
+
+  const handleSave = () => {
+    saveMut.mutate({ enabled, shiftTimes, notifyEmails, autoGenerate: true, autoEmail, autoSse });
+  };
+
+  return (
+    <div className="mt-3 bg-card border border-border rounded-lg p-4 space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-sm font-medium text-foreground">Automated Shift Handover</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Auto-generate and distribute shift briefs at configured times</p>
+        </div>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}
+            className="rounded border-border" />
+          <span className="text-xs text-muted-foreground">{enabled ? "Enabled" : "Disabled"}</span>
+        </label>
+      </div>
+
+      <div>
+        <Label className="text-xs text-muted-foreground mb-1.5 block">Shift Change Times (UTC)</Label>
+        <div className="flex flex-wrap gap-2 mb-2">
+          {shiftTimes.map(t => (
+            <span key={t} className="inline-flex items-center gap-1 px-2 py-1 bg-blue-500/10 text-blue-400 rounded text-xs">
+              {t}
+              <button onClick={() => removeTime(t)} className="hover:text-red-400">
+                <X size={10} />
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <Input type="time" value={newTime} onChange={e => setNewTime(e.target.value)}
+            className="bg-background border-border text-foreground text-xs h-7 w-32" />
+          <Button size="sm" variant="outline" onClick={addTime} className="h-7 text-xs">
+            <Plus size={10} className="mr-1" /> Add
+          </Button>
+        </div>
+      </div>
+
+      <div>
+        <Label className="text-xs text-muted-foreground mb-1.5 block">Notify Emails (comma-separated)</Label>
+        <Input value={notifyEmails} onChange={e => setNotifyEmails(e.target.value)}
+          className="bg-background border-border text-foreground text-xs h-8"
+          placeholder="analyst1@company.com, supervisor@company.com" />
+      </div>
+
+      <div className="flex gap-4">
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={autoEmail} onChange={e => setAutoEmail(e.target.checked)}
+            className="rounded border-border" />
+          <span className="text-xs text-muted-foreground">Email brief to team</span>
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={autoSse} onChange={e => setAutoSse(e.target.checked)}
+            className="rounded border-border" />
+          <span className="text-xs text-muted-foreground">Push SSE notification</span>
+        </label>
+      </div>
+
+      <div className="flex gap-2 pt-2 border-t border-border">
+        <Button onClick={handleSave} disabled={saveMut.isPending} size="sm" className="bg-blue-600 hover:bg-blue-700 text-foreground text-xs">
+          {saveMut.isPending ? "Saving..." : "Save Configuration"}
+        </Button>
+        <Button onClick={() => triggerMut.mutate({ shiftType: "Manual Trigger" })} disabled={triggerMut.isPending}
+          size="sm" variant="outline" className="text-xs">
+          {triggerMut.isPending ? "Triggering..." : "Trigger Now"}
+        </Button>
+      </div>
     </div>
   );
 }

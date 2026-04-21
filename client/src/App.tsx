@@ -7,6 +7,7 @@ import WorkspaceLayout from "./components/WorkspaceLayout";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import SmartRoot from "./components/SmartRoot";
 import { FloatingHelpBot } from "./components/FloatingHelpBot";
+import { SSEToastListener } from "./components/SSEToastListener";
 import { GlobalToastListener } from "./components/GlobalToastListener";
 import { AdminOnly, ManagerOnly } from "./components/RequireRole";
 import { lazy, Suspense } from "react";
@@ -458,6 +459,7 @@ function App() {
           <GlobalToastListener />
           <Router />
           <FloatingHelpBot />
+          <SSEToastListener />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

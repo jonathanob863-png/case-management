@@ -487,6 +487,10 @@ async function gracefulShutdown(signal: string) {
     const { stopOsintHealthChecker } = await import('../routers/osintToolRegistry.js');
     stopOsintHealthChecker();
   } catch { /* ignore */ }
+  try {
+    const { stopShiftHandoverScheduler } = await import('../routers/razor.js');
+    stopShiftHandoverScheduler();
+  } catch { /* ignore */ }
   // 3. Stop email drip processor
   try { stopDripProcessor(); } catch { /* ignore */ }
   // 4. Stop all cron jobs
@@ -700,6 +704,24 @@ import("../canaryCheckJob.js").then(({ startCanaryCheckJob }) => {
 import("../routers/osintToolRegistry.js").then(({ startOsintHealthChecker }) => {
   startOsintHealthChecker();
 }).catch((e: any) => console.error('[OsintHealthChecker] Job import error:', e?.message));
+
+// ─── RAZOR Shift Handover Scheduler (checks every minute for configured shift times) ───────
+import("../routers/razor.js").then(({ startShiftHandoverScheduler }) => {
+  startShiftHandoverScheduler();
+}).catch((e: any) => console.error('[ShiftHandover] Job import error:', e?.message));
+
+// ─── OSINT Health History Cleanup (daily — prune rows older than 30 days) ──────────────────
+managedInterval(async () => {
+  try {
+    const { rawQuery } = await import('../routers/rawDb.js');
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const result = await rawQuery(`DELETE FROM osint_health_history WHERE checkedAt < ?`, [cutoff]) as any;
+    const deleted = result?.affectedRows ?? 0;
+    if (deleted > 0) console.log(`[HealthHistoryCleanup] Pruned ${deleted} rows older than 30 days`);
+  } catch (e: any) {
+    console.error('[HealthHistoryCleanup] Error:', e?.message);
+  }
+}, 24 * 60 * 60 * 1000); // Every 24 hours
 
 // ─── Compliance Webhook Retry Job (every 5 min) ─────────────────────────────────────────────
 managedInterval(async () => {

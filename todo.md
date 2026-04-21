@@ -4343,3 +4343,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] SSE connection indicator — green/amber/grey dot in sidebar footer (Live/Connecting/Offline) via useSSEStatus hook
 - [x] RAZOR live board — wired useSSEMulti into RAZOR page for razor:escalation, razor:created, case:created, case:statusChanged
 - [x] Health check history chart — osint_health_history table, getHealthHistory endpoint, 7-day uptime sparklines on Health tab
+
+## SSE Toasts, Health Cleanup, Shift Handover (April 2026)
+- [x] SSE toast notifications — SSEToastListener component shows toasts for case:created, case:statusChanged, razor:escalation, razor:created, notification:created
+- [x] Health check history cleanup — daily managedInterval job pruning osint_health_history rows older than 30 days
+- [x] RAZOR shift handover automation — configurable shift times, auto-generate LLM brief, SSE broadcast (shift:handover), email notification, config UI in Shift Brief tab
