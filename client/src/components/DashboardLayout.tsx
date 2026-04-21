@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useSSEStatus, type SSEStatus } from "@/hooks/useSSEStatus";
 import { GlobalSearch } from "./GlobalSearch";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SandboxBanner, SandboxToggle } from "./SandboxBanner";
@@ -613,6 +614,10 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            {/* SSE Connection Indicator */}
+            <div className="flex items-center gap-1.5 px-2 pt-1">
+              <SSEIndicator collapsed={isCollapsed} />
+            </div>
           </SidebarFooter>
         </Sidebar>
 
@@ -680,5 +685,32 @@ function DashboardLayoutContent({ children, setSidebarWidth, moduleStatus, orgCo
         </main>
       </SidebarInset>
     </>
+  );
+}
+
+/* ── SSE Connection Indicator ─────────────────────────────────────── */
+function SSEIndicator({ collapsed }: { collapsed: boolean }) {
+  const status = useSSEStatus();
+  const cfg: Record<SSEStatus, { color: string; pulse: boolean; label: string }> = {
+    connected:    { color: "#2ed573", pulse: false, label: "Live" },
+    connecting:   { color: "#ffa502", pulse: true,  label: "Connecting" },
+    disconnected: { color: "#636e72", pulse: false, label: "Offline" },
+  };
+  const c = cfg[status];
+  return (
+    <div className="flex items-center gap-1.5" title={`Real-time: ${c.label}`}>
+      <span
+        className="block w-1.5 h-1.5 rounded-full shrink-0"
+        style={{
+          background: c.color,
+          boxShadow: c.pulse ? `0 0 4px ${c.color}` : "none",
+          animation: c.pulse ? "pulse-dot 1.5s ease-in-out infinite" : "none",
+        }}
+      />
+      {!collapsed && (
+        <span className="text-[10px] text-muted-foreground">{c.label}</span>
+      )}
+      <style>{`@keyframes pulse-dot { 0%,100% { opacity:1 } 50% { opacity:0.4 } }`}</style>
+    </div>
   );
 }

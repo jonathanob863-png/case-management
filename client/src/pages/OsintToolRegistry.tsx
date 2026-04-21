@@ -60,6 +60,7 @@ import {
   RefreshCw,
   Minus,
   Check,
+  BarChart3,
 } from "lucide-react";
 
 /* ── Category → icon mapping ─────────────────────────────────────────────── */
@@ -1079,6 +1080,8 @@ function HealthTab() {
           return (<div key={s} className={`rounded-lg border p-3 ${STATUS_COLORS[s]}`}><div className="flex items-center gap-2"><I className="h-4 w-4" /><span className="text-sm font-medium capitalize">{s}</span></div><p className="text-2xl font-bold mt-1">{(summary as any)[s] ?? 0}</p></div>);
         })}
       </div>
+      {/* 7-Day Uptime Sparklines */}
+      <UptimeSparklines />
       <div className="rounded-lg border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead><tr className="border-b border-border bg-muted/30">
@@ -1107,6 +1110,70 @@ function HealthTab() {
             })}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+/* ── 7-Day Uptime Sparklines ─────────────────────────────────────────────── */
+function UptimeSparklines() {
+  const { data, isLoading } = trpc.osintToolRegistry.getHealthHistory.useQuery(
+    { days: 7 },
+    { staleTime: 60_000 }
+  );
+  if (isLoading) return (
+    <div className="rounded-lg border border-border p-4">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading 7-day uptime history...
+      </div>
+    </div>
+  );
+  if (!data || data.length === 0) return (
+    <div className="rounded-lg border border-border p-4">
+      <div className="text-sm text-muted-foreground">No health check history yet. Sparklines will appear after the first health check cycle completes.</div>
+    </div>
+  );
+  return (
+    <div className="rounded-lg border border-border overflow-hidden">
+      <div className="p-3 border-b border-border bg-muted/20">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <BarChart3 className="h-4 w-4 text-blue-500" />
+          7-Day Uptime History
+          <span className="text-xs text-muted-foreground font-normal ml-auto">{data.length} tools tracked</span>
+        </h3>
+      </div>
+      <div className="divide-y divide-border/50 max-h-[400px] overflow-y-auto">
+        {data.map((tool: any) => (
+          <div key={tool.toolId} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/10">
+            <div className="w-[180px] min-w-[180px]">
+              <div className="text-xs font-medium truncate">{tool.name}</div>
+              <div className="text-[10px] text-muted-foreground">{tool.totalChecks} checks</div>
+            </div>
+            {/* Sparkline */}
+            <div className="flex-1 flex items-center gap-[1px] h-5">
+              {tool.checks.slice(-48).map((c: any, i: number) => {
+                const color = c.status === "healthy" ? "#2ed573" : c.status === "degraded" ? "#ffa502" : "#ff4757";
+                return (
+                  <div
+                    key={i}
+                    className="flex-1 rounded-[1px]"
+                    style={{ background: color, height: "100%", minWidth: 2, maxWidth: 6, opacity: 0.85 }}
+                    title={`${new Date(c.at).toLocaleString()} — ${c.status}${c.ms != null ? ` (${c.ms}ms)` : ""}`}
+                  />
+                );
+              })}
+            </div>
+            {/* Uptime % */}
+            <div className="w-[70px] text-right">
+              <span className={`text-sm font-bold ${
+                tool.uptime >= 95 ? "text-emerald-500" :
+                tool.uptime >= 80 ? "text-amber-500" : "text-red-500"
+              }`}>
+                {tool.uptime}%
+              </span>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

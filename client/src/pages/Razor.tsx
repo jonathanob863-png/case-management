@@ -1,5 +1,6 @@
 import SopDownloadButton from "@/components/SopDownloadButton";
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useSSEMulti } from "@/hooks/useSSE";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,20 @@ export default function Razor() {
     utils.razor.getDashboardStats.invalidate();
     setLastRefreshed(new Date());
   };
+
+  // ─── SSE live board: auto-refresh on escalations and case events ───
+  const sseRefresh = useCallback(() => {
+    utils.razor.getOsintFeed.invalidate();
+    utils.razor.getDashboardStats.invalidate();
+    utils.razor.getMonitorConfigs.invalidate();
+    setLastRefreshed(new Date());
+  }, [utils]);
+  useSSEMulti({
+    "razor:escalation": sseRefresh,
+    "razor:created": sseRefresh,
+    "case:created": sseRefresh,
+    "case:statusChanged": sseRefresh,
+  });
 
   // ── Navigation ─────────────────────────────────────────────────────────────
   const NAV_ITEMS: Array<{ id: View; label: string; icon: React.ReactNode; badge?: number }> = [

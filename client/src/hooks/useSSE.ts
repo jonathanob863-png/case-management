@@ -21,6 +21,8 @@ function getSource(): EventSource {
       // Auto-reconnect is built into EventSource spec
       console.debug("[SSE] Connection error — will auto-reconnect");
     };
+    // Expose for useSSEStatus hook to read readyState
+    (window as any).__sseSource = sharedSource;
   }
   return sharedSource;
 }
@@ -57,6 +59,7 @@ function unsubscribe(eventType: string, handler: SSEHandler) {
   if (refCount <= 0 && sharedSource) {
     sharedSource.close();
     sharedSource = null;
+    (window as any).__sseSource = null;
     refCount = 0;
     handlers.clear();
   }

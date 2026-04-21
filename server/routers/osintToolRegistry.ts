@@ -91,6 +91,19 @@ export async function ensureOsintToolRegistryTables() {
   try {
     await rawExecute(`ALTER TABLE osint_tool_registry ADD COLUMN consecutiveFailCount INT DEFAULT 0`);
   } catch { /* column already exists */ }
+  // Health check history for 7-day sparklines
+  await rawExecute(`
+    CREATE TABLE IF NOT EXISTS osint_health_history (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      toolId INT NOT NULL,
+      checkedAt BIGINT NOT NULL,
+      status ENUM('healthy','degraded','unreachable') NOT NULL,
+      responseMs INT DEFAULT NULL,
+      error VARCHAR(512) DEFAULT NULL,
+      INDEX idx_tool_time (toolId, checkedAt),
+      INDEX idx_time (checkedAt)
+    )
+  `);
   logger.info("[OsintToolRegistry] Tables ready");
 }
 
@@ -327,6 +340,13 @@ async function runOsintHealthCheck() {
           _alertedToolSlugs.delete(tool.slug);
         }
       }
+      // Log to health history for sparklines
+      try {
+        await rawExecute(
+          `INSERT INTO osint_health_history (toolId, checkedAt, status, responseMs, error) VALUES (?, ?, ?, ?, ?)`,
+          [tool.id, Date.now(), result.status, result.responseMs, result.error ?? null]
+        );
+      } catch { /* ignore history insert errors */ }
       // Small delay between checks to avoid hammering
       await new Promise(r => setTimeout(r, 2000));
     }
@@ -683,6 +703,45 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
         [result.status, result.responseMs, Date.now(), result.error ?? null, input.toolId]
       );
       return { slug: tool.slug, ...result };
+    }),
+
+  /** Health check history for 7-day sparklines */
+  getHealthHistory: protectedProcedure
+    .input(z.object({ days: z.number().min(1).max(30).default(7) }))
+    .query(async ({ input }) => {
+      const cutoff = Date.now() - input.days * 24 * 60 * 60 * 1000;
+      const rows = await rawQuery(
+        `SELECT h.toolId, t.slug, t.name, h.checkedAt, h.status, h.responseMs
+         FROM osint_health_history h
+         JOIN osint_tool_registry t ON t.id = h.toolId
+         WHERE h.checkedAt >= ?
+         ORDER BY h.toolId, h.checkedAt ASC`,
+        [cutoff]
+      ) as any[];
+      // Group by tool
+      const byTool: Record<number, { slug: string; name: string; checks: Array<{ at: number; status: string; ms: number | null }> }> = {};
+      for (const r of rows) {
+        if (!byTool[r.toolId]) byTool[r.toolId] = { slug: r.slug, name: r.name, checks: [] };
+        byTool[r.toolId].checks.push({ at: r.checkedAt, status: r.status, ms: r.responseMs });
+      }
+      // Compute uptime percentage per tool
+      return Object.entries(byTool).map(([toolId, data]) => {
+        const total = data.checks.length;
+        const healthy = data.checks.filter(c => c.status === "healthy").length;
+        const degraded = data.checks.filter(c => c.status === "degraded").length;
+        const uptime = total > 0 ? Math.round(((healthy + degraded * 0.5) / total) * 1000) / 10 : 0;
+        return {
+          toolId: Number(toolId),
+          slug: data.slug,
+          name: data.name,
+          uptime,
+          totalChecks: total,
+          healthyCount: healthy,
+          degradedCount: degraded,
+          unreachableCount: total - healthy - degraded,
+          checks: data.checks,
+        };
+      }).sort((a, b) => a.uptime - b.uptime); // worst uptime first
     }),
 
   /** Stats summary */

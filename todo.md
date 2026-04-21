@@ -4338,3 +4338,8 @@ Analysts and managers can register office locations and individual people (trave
 ## Health Check Alerting & SSE Live Badges (April 2026)
 - [x] OSINT health check alerting — consecutiveFailCount column, threshold-based owner notification with cooldown, recovery tracking
 - [x] SSE-powered live badges — CmsDashboard (case:created, case:statusChanged), NotificationCenter + NotificationBell (notification:created, case:created, razor:escalation)
+
+## SSE Indicator, RAZOR Live Board, Health History (April 2026)
+- [x] SSE connection indicator — green/amber/grey dot in sidebar footer (Live/Connecting/Offline) via useSSEStatus hook
+- [x] RAZOR live board — wired useSSEMulti into RAZOR page for razor:escalation, razor:created, case:created, case:statusChanged
+- [x] Health check history chart — osint_health_history table, getHealthHistory endpoint, 7-day uptime sparklines on Health tab
