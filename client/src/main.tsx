@@ -87,6 +87,13 @@ function handleGlobalError(error: unknown) {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      // Performance: cache data for 30s by default to avoid refetching on every mount.
+      // Individual queries can override with their own staleTime.
+      staleTime: 30_000,
+      // Keep unused data in cache for 5 minutes before garbage collection
+      gcTime: 5 * 60_000,
+      // Don't refetch when user switches tabs — reduces unnecessary network traffic
+      refetchOnWindowFocus: false,
       retry: (failureCount, error) => {
         const type = classifyError(error);
         // Don't retry auth or rate limit errors

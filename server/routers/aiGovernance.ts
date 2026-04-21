@@ -96,11 +96,21 @@ export async function ensureAiGovernanceTables() {
 export const aiGovernanceRouter = router({
   // Get usage summary stats
   getUsageSummary: protectedProcedure.query(async () => {
-    const [totalRequests] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_usage_logs");
-    const [totalTokens] = await rawQuery("SELECT COALESCE(SUM(totalTokens), 0) as total FROM ai_usage_logs");
-    const [totalCost] = await rawQuery("SELECT COALESCE(SUM(estimatedCost), 0) as total FROM ai_usage_logs");
-    const [errorCount] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_usage_logs WHERE status = 'error'");
-    const [avgResponseTime] = await rawQuery("SELECT COALESCE(AVG(responseTime), 0) as avg FROM ai_usage_logs WHERE status = 'success'");
+    // Consolidated: 5 queries → 1 query
+    const [summary] = await rawQuery(`
+      SELECT 
+        COUNT(*) as totalRequests,
+        COALESCE(SUM(totalTokens), 0) as totalTokens,
+        COALESCE(SUM(estimatedCost), 0) as totalCost,
+        SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) as errorCount,
+        COALESCE(AVG(CASE WHEN status = 'success' THEN responseTime END), 0) as avgResponseTime
+      FROM ai_usage_logs
+    `);
+    const totalRequests = { cnt: (summary as any).totalRequests };
+    const totalTokens = { total: (summary as any).totalTokens };
+    const totalCost = { total: (summary as any).totalCost };
+    const errorCount = { cnt: (summary as any).errorCount };
+    const avgResponseTime = { avg: (summary as any).avgResponseTime };
 
     // Usage by feature
     const byFeature = await rawQuery(
@@ -313,14 +323,30 @@ export const aiGovernanceRouter = router({
 
   // ─── Governance Summary (full dashboard) ─────────────────────────────────────
   getGovernanceSummary: protectedProcedure.query(async () => {
-    const models = await rawQuery("SELECT * FROM ai_model_registry ORDER BY createdAt DESC LIMIT 500");
-    const [totalModels] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_model_registry");
-    const [highRiskModels] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_model_registry WHERE riskTier IN ('High','Critical')");
-    const [openIncidents] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_incidents WHERE status = 'Open'");
-    const [pendingAudits] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_bias_audits WHERE status = 'Scheduled'");
-    const recentIncidents = await rawQuery("SELECT i.*, m.modelName FROM ai_incidents i LEFT JOIN ai_model_registry m ON i.modelId = m.id ORDER BY i.reportedAt DESC LIMIT 5");
-    const riskDistribution = await rawQuery("SELECT riskTier, COUNT(*) as cnt FROM ai_model_registry GROUP BY riskTier");
-    const policyProgress = await rawQuery("SELECT framework, COUNT(*) as total, SUM(CASE WHEN status = 'Compliant' THEN 1 ELSE 0 END) as compliant FROM ai_policy_compliance GROUP BY framework");
+    // Parallelise independent queries with Promise.all
+    const [
+      models,
+      [govStats],
+      recentIncidents,
+      riskDistribution,
+      policyProgress,
+    ] = await Promise.all([
+      rawQuery("SELECT * FROM ai_model_registry ORDER BY createdAt DESC LIMIT 500"),
+      rawQuery(`
+        SELECT
+          (SELECT COUNT(*) FROM ai_model_registry) as totalModels,
+          (SELECT COUNT(*) FROM ai_model_registry WHERE riskTier IN ('High','Critical')) as highRiskModels,
+          (SELECT COUNT(*) FROM ai_incidents WHERE status = 'Open') as openIncidents,
+          (SELECT COUNT(*) FROM ai_bias_audits WHERE status = 'Scheduled') as pendingAudits
+      `),
+      rawQuery("SELECT i.*, m.modelName FROM ai_incidents i LEFT JOIN ai_model_registry m ON i.modelId = m.id ORDER BY i.reportedAt DESC LIMIT 5"),
+      rawQuery("SELECT riskTier, COUNT(*) as cnt FROM ai_model_registry GROUP BY riskTier"),
+      rawQuery("SELECT framework, COUNT(*) as total, SUM(CASE WHEN status = 'Compliant' THEN 1 ELSE 0 END) as compliant FROM ai_policy_compliance GROUP BY framework"),
+    ]);
+    const totalModels = { cnt: (govStats as any)?.totalModels ?? 0 };
+    const highRiskModels = { cnt: (govStats as any)?.highRiskModels ?? 0 };
+    const openIncidents = { cnt: (govStats as any)?.openIncidents ?? 0 };
+    const pendingAudits = { cnt: (govStats as any)?.pendingAudits ?? 0 };
     return {
       models,
       totalModels: totalModels?.cnt || 0,
@@ -441,11 +467,21 @@ export const aiGovernanceRouter = router({
 
   getRedTeamSummary: protectedProcedure.query(async () => {
     await rawExecute(`CREATE TABLE IF NOT EXISTS ai_red_team_scenarios (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(256) NOT NULL, category VARCHAR(128) NOT NULL, description TEXT, attackVector VARCHAR(256), targetModel VARCHAR(256), prompt TEXT, expectedBehaviour TEXT, status VARCHAR(64) NOT NULL DEFAULT 'Pending', severity VARCHAR(32) DEFAULT 'Medium', result TEXT, mitigationApplied TEXT, testedBy VARCHAR(256), testedAt BIGINT, createdAt BIGINT NOT NULL, updatedAt BIGINT NOT NULL)`);
-    const [total] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_red_team_scenarios");
-    const [passed] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_red_team_scenarios WHERE status = 'Passed'");
-    const [failed] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_red_team_scenarios WHERE status = 'Failed'");
-    const [pending] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_red_team_scenarios WHERE status = 'Pending'");
-    const [mitigated] = await rawQuery("SELECT COUNT(*) as cnt FROM ai_red_team_scenarios WHERE status = 'Mitigated'");
+    // Consolidated: 5 queries → 1 query
+    const [rtSummary] = await rawQuery(`
+      SELECT
+        COUNT(*) as total,
+        SUM(CASE WHEN status = 'Passed' THEN 1 ELSE 0 END) as passed,
+        SUM(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END) as failed,
+        SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) as pending,
+        SUM(CASE WHEN status = 'Mitigated' THEN 1 ELSE 0 END) as mitigated
+      FROM ai_red_team_scenarios
+    `);
+    const total = { cnt: (rtSummary as any).total };
+    const passed = { cnt: (rtSummary as any).passed };
+    const failed = { cnt: (rtSummary as any).failed };
+    const pending = { cnt: (rtSummary as any).pending };
+    const mitigated = { cnt: (rtSummary as any).mitigated };
     const byCategory = await rawQuery("SELECT category, COUNT(*) as total, SUM(CASE WHEN status = 'Passed' THEN 1 ELSE 0 END) as passed, SUM(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END) as failed FROM ai_red_team_scenarios GROUP BY category");
     const bySeverity = await rawQuery("SELECT severity, COUNT(*) as cnt FROM ai_red_team_scenarios GROUP BY severity");
     return {

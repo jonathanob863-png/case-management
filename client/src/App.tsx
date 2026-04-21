@@ -18,13 +18,13 @@ import { Loader2 } from "lucide-react";
 // ─── Page-level lazy imports ─────────────────────────────────────────────────
 // Each page is code-split into its own chunk; only the active route is loaded.
 
-// Auth & public pages (small — keep eager for fast auth redirects)
-import LocalLogin from "@/pages/LocalLogin";
-import ForgotPassword from "@/pages/ForgotPassword";
-import ResetPassword from "@/pages/ResetPassword";
-import NotFound from "@/pages/NotFound";
-import VerifyCertificate from "@/pages/VerifyCertificate";
-import Landing from "@/pages/Landing";
+// Auth & public pages — lazy-loaded for smaller initial bundle
+const LocalLogin = lazy(() => import("@/pages/LocalLogin"));
+const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const VerifyCertificate = lazy(() => import("@/pages/VerifyCertificate"));
+const Landing = lazy(() => import("@/pages/Landing"));
 
 // Lazy-loaded pages — everything else
 const DemoMode = lazy(() => import("@/pages/DemoMode"));
@@ -459,7 +459,9 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <GlobalToastListener />
-          <Router />
+          <Suspense fallback={<div className="flex items-center justify-center h-screen"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>}>
+            <Router />
+          </Suspense>
           <FloatingHelpBot />
           <SSEToastListener />
         </TooltipProvider>

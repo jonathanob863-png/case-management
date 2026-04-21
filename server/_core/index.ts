@@ -1154,7 +1154,69 @@ managedInterval(async () => {
   }
 })();
 
-// ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────────────/ Permanently hard-deletes records where deletedAt < NOW() - 90 days
+// ─── Performance Indexes ────────────────────────────────────────────────────────────────
+// Add indexes on hot columns to speed up common WHERE/ORDER BY patterns.
+// CREATE INDEX IF NOT EXISTS is MySQL 8.0.29+ safe; silently no-ops if index exists.
+(async () => {
+  try {
+    const { rawExecute } = await import('../rawDb.js');
+    const indexes = [
+      // cases — most queried table (76 FROM references)
+      'CREATE INDEX IF NOT EXISTS idx_cases_status ON cases (status)',
+      'CREATE INDEX IF NOT EXISTS idx_cases_tenantId ON cases (tenantId)',
+      'CREATE INDEX IF NOT EXISTS idx_cases_userId ON cases (userId)',
+      'CREATE INDEX IF NOT EXISTS idx_cases_createdAt ON cases (createdAt)',
+      'CREATE INDEX IF NOT EXISTS idx_cases_deletedAt ON cases (deletedAt)',
+      'CREATE INDEX IF NOT EXISTS idx_cases_priority ON cases (priority)',
+      // razor_osint_entries (33 refs)
+      'CREATE INDEX IF NOT EXISTS idx_osint_entries_status ON razor_osint_entries (status)',
+      'CREATE INDEX IF NOT EXISTS idx_osint_entries_userId ON razor_osint_entries (userId)',
+      'CREATE INDEX IF NOT EXISTS idx_osint_entries_createdAt ON razor_osint_entries (createdAt)',
+      // case_time_logs (19 refs)
+      'CREATE INDEX IF NOT EXISTS idx_time_logs_caseId ON case_time_logs (caseId)',
+      'CREATE INDEX IF NOT EXISTS idx_time_logs_userId ON case_time_logs (userId)',
+      // service_requests (16 refs)
+      'CREATE INDEX IF NOT EXISTS idx_svc_req_status ON service_requests (status)',
+      'CREATE INDEX IF NOT EXISTS idx_svc_req_tenantId ON service_requests (tenantId)',
+      // team_analytics (16 refs)
+      'CREATE INDEX IF NOT EXISTS idx_team_analytics_weekStart ON team_analytics (weekStart)',
+      // osint_tool_registry (16 refs)
+      'CREATE INDEX IF NOT EXISTS idx_osint_reg_status ON osint_tool_registry (status)',
+      'CREATE INDEX IF NOT EXISTS idx_osint_reg_category ON osint_tool_registry (category)',
+      // automated_reports (18 refs)
+      'CREATE INDEX IF NOT EXISTS idx_auto_reports_status ON automated_reports (status)',
+      'CREATE INDEX IF NOT EXISTS idx_auto_reports_userId ON automated_reports (userId)',
+      // analyst_capacity (15 refs)
+      'CREATE INDEX IF NOT EXISTS idx_analyst_cap_userId ON analyst_capacity (userId)',
+      // ai_usage_logs
+      'CREATE INDEX IF NOT EXISTS idx_ai_usage_status ON ai_usage_logs (status)',
+      'CREATE INDEX IF NOT EXISTS idx_ai_usage_feature ON ai_usage_logs (feature)',
+      // sops (9 refs)
+      'CREATE INDEX IF NOT EXISTS idx_sops_status ON sops (status)',
+      // compliance_documents (11 refs)
+      'CREATE INDEX IF NOT EXISTS idx_comp_docs_status ON compliance_documents (status)',
+      // subject_entities (10 refs)
+      'CREATE INDEX IF NOT EXISTS idx_subject_entities_status ON subject_entities (status)',
+    ];
+    let created = 0;
+    for (const sql of indexes) {
+      try {
+        await rawExecute(sql);
+        created++;
+      } catch (e: any) {
+        // Silently skip if table doesn't exist yet or index already exists
+        if (!e?.message?.includes("doesn't exist")) {
+          console.warn(`[Indexes] Skipped: ${e?.message}`);
+        }
+      }
+    }
+    console.log(`[Indexes] Ensured ${created}/${indexes.length} performance indexes`);
+  } catch (e: any) {
+    console.error('[Indexes] Error creating indexes:', e?.message);
+  }
+})();
+
+// ─── Nightly Soft-Delete Purge (02:30 UTC) ────────────────────────────────────────────/ Permanently hard-deletes records where deletedAt < NOW() - 90 days 90 days
 managedInterval(async () => {
   const now = new Date();
   const isTarget = now.getUTCHours() === 2 && now.getUTCMinutes() === 30;

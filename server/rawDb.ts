@@ -5,7 +5,7 @@
  *
  * Features:
  *  - Automatic retry on connection failure (up to 5 attempts, 3s delay)
- *  - Pool health check with automatic re-initialisation on stale connections
+ *  - Cached pool health status (avoids per-query getConnection+release overhead)
  *  - Graceful shutdown via closeDb()
  *  - Startup environment validation via validateEnvironment()
  *
@@ -23,24 +23,42 @@ let connectionAttempts = 0;
 const MAX_RETRY_ATTEMPTS = 5;
 const RETRY_DELAY_MS = 3000;
 
+// ─── Pool health cache ────────────────────────────────────────────────────────
+// Instead of calling getConnection+release on every single query,
+// cache the health status and only re-check every 30 seconds.
+let lastHealthCheck = 0;
+let poolHealthy = false;
+const HEALTH_CHECK_INTERVAL_MS = 30_000;
+
 // ─── Pool management ──────────────────────────────────────────────────────────
 
 /**
- * Get database pool with automatic retry logic.
- * Handles temporary connection failures gracefully.
+ * Get database pool with cached health check.
+ * Only performs actual connection test every 30s instead of every query.
  */
 export async function getRawDb(): Promise<Pool> {
-  // Return existing pool if still healthy
+  const now = Date.now();
+
+  // Fast path: pool exists and was recently verified healthy
+  if (pool && poolHealthy && (now - lastHealthCheck) < HEALTH_CHECK_INTERVAL_MS) {
+    return pool;
+  }
+
+  // Pool exists but needs health re-check
   if (pool) {
     try {
       const connection = await pool.getConnection();
       connection.release();
+      lastHealthCheck = now;
+      poolHealthy = true;
       return pool;
     } catch {
       dbLog.warn("[DB] Pool connection failed, reinitialising...");
       pool = null;
+      poolHealthy = false;
     }
   }
+
   return initializePool();
 }
 
@@ -68,6 +86,8 @@ async function initializePool(): Promise<Pool> {
 
     logger.info("✅ Database pool initialised successfully\n");
     connectionAttempts = 0;
+    lastHealthCheck = Date.now();
+    poolHealthy = true;
     return pool;
   } catch (error) {
     connectionAttempts++;
@@ -75,6 +95,7 @@ async function initializePool(): Promise<Pool> {
     logger.error(`\n❌ Database connection failed (attempt ${connectionAttempts}/${MAX_RETRY_ATTEMPTS}):`);
     logger.error(`   ${msg}\n`);
     pool = null;
+    poolHealthy = false;
 
     if (connectionAttempts < MAX_RETRY_ATTEMPTS) {
       logger.info(`Retrying in ${RETRY_DELAY_MS / 1000} seconds...\n`);
@@ -98,8 +119,14 @@ function sleep(ms: number): Promise<void> {
 /** Run a SELECT — returns rows array */
 export async function rawQuery<T = any>(sql: string, params: any[] = []): Promise<T[]> {
   const p = await getRawDb();
-  const [rows] = await p.query(sql, params);
-  return rows as T[];
+  try {
+    const [rows] = await p.query(sql, params);
+    return rows as T[];
+  } catch (err) {
+    // Mark pool as needing re-check on next call
+    poolHealthy = false;
+    throw err;
+  }
 }
 
 /**
@@ -164,8 +191,13 @@ export async function rawExecuteScoped(sql: string, params: any[], tenantId: num
 /** Run an INSERT/UPDATE/DELETE — returns the ResultSetHeader */
 export async function rawExecute(sql: string, params: any[] = []): Promise<mysql.ResultSetHeader> {
   const p = await getRawDb();
-  const [result] = await p.execute(sql, params);
-  return result as mysql.ResultSetHeader;
+  try {
+    const [result] = await p.execute(sql, params);
+    return result as mysql.ResultSetHeader;
+  } catch (err) {
+    poolHealthy = false;
+    throw err;
+  }
 }
 
 /**
@@ -200,6 +232,7 @@ export async function closeDb(): Promise<void> {
   if (pool) {
     await pool.end();
     pool = null;
+    poolHealthy = false;
     dbLog.info("[DB] Database connections closed");
   }
 }
@@ -207,6 +240,7 @@ export async function closeDb(): Promise<void> {
 // ─── Keep-alive ping ─────────────────────────────────────────────────────────
 // TiDB serverless drops idle connections after ~4 minutes.
 // Ping every 2 minutes to keep the pool warm.
+// Also refreshes the health cache so subsequent queries skip the health check.
 const KEEP_ALIVE_INTERVAL_MS = 2 * 60 * 1000;
 let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -216,7 +250,11 @@ function startKeepAlive() {
     try {
       const p = await getRawDb();
       await p.query('SELECT 1');
+      // Refresh health cache on successful ping
+      lastHealthCheck = Date.now();
+      poolHealthy = true;
     } catch (e) {
+      poolHealthy = false;
       dbLog.warn({ err: (e as Error).message }, '[DB] Keep-alive ping failed:');
     }
   }, KEEP_ALIVE_INTERVAL_MS);
@@ -235,13 +273,31 @@ export async function getDbHealth(): Promise<{ status: "healthy" | "unhealthy"; 
     const conn = await p.getConnection();
     await conn.ping();
     conn.release();
+    lastHealthCheck = Date.now();
+    poolHealthy = true;
     return { status: "healthy" };
   } catch (error) {
+    poolHealthy = false;
     return {
       status: "unhealthy",
       error: error instanceof Error ? error.message : "Unknown error",
     };
   }
+}
+
+// ─── Table init cache ─────────────────────────────────────────────────────────
+// Prevents repeated CREATE TABLE IF NOT EXISTS calls on every request.
+// Once a table is created, it's cached for the process lifetime.
+const _initializedTables = new Set<string>();
+
+/**
+ * Run a CREATE TABLE IF NOT EXISTS statement only once per process lifetime.
+ * Subsequent calls with the same table name are no-ops.
+ */
+export async function ensureTable(tableName: string, createSql: string, params: any[] = []): Promise<void> {
+  if (_initializedTables.has(tableName)) return;
+  await rawExecute(createSql, params);
+  _initializedTables.add(tableName);
 }
 
 // ─── Environment validation ───────────────────────────────────────────────────
