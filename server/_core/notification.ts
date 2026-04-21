@@ -77,3 +77,55 @@ export async function notifyOwner(payload: NotificationPayload): Promise<boolean
   );
   return false;
 }
+
+/**
+ * Notify a list of team email addresses.
+ *
+ * Uses the same SMTP transport as notifyOwner but sends to the provided
+ * comma-separated email list instead of the owner.
+ * Falls back to console log if SMTP is not configured.
+ */
+export async function notifyTeamEmails(
+  emails: string[],
+  payload: NotificationPayload
+): Promise<{ sent: number; failed: number }> {
+  const { title, content } = validatePayload(payload);
+  const validEmails = emails.filter(e => e && e.includes('@'));
+  if (validEmails.length === 0) return { sent: 0, failed: 0 };
+
+  if (!smtpConfigured()) {
+    logger.warn(
+      `[Notification] No SMTP configured. Team notification not delivered to ${validEmails.length} recipients.\n` +
+      `  Title: ${title}\n` +
+      `  To configure SMTP: set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, NOTIFY_EMAIL`
+    );
+    return { sent: 0, failed: validEmails.length };
+  }
+
+  let sent = 0, failed = 0;
+  try {
+    const nodemailer = await import("nodemailer");
+    const transporter = nodemailer.createTransport({
+      host: ENV.smtpHost,
+      port: ENV.smtpPort,
+      secure: ENV.smtpPort === 465,
+      auth: { user: ENV.smtpUser, pass: ENV.smtpPass },
+    });
+
+    // Send to all recipients in one email (BCC for privacy)
+    await transporter.sendMail({
+      from: ENV.smtpFrom || ENV.smtpUser,
+      to: validEmails[0],
+      bcc: validEmails.slice(1).join(', '),
+      subject: `[TriveraCore] ${title}`,
+      text: content,
+      html: `<h2>${title}</h2><pre style="font-family:sans-serif;white-space:pre-wrap">${content}</pre>`,
+    });
+    sent = validEmails.length;
+  } catch (error) {
+    logger.warn({ err: error }, `[Notification] SMTP team email failed for ${validEmails.length} recipients`);
+    failed = validEmails.length;
+  }
+
+  return { sent, failed };
+}

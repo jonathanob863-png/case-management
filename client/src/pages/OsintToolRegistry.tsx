@@ -1196,11 +1196,22 @@ function DiscoveryTab() {
   );
   const discoveryStats = trpc.osintToolRegistry.discoveryStats.useQuery(undefined, { staleTime: 30_000 });
 
+  const [previewResults, setPreviewResults] = useState<Array<{ name: string; slug: string; url: string; stars: number; category: string; language: string; description: string }>>([]);
+  const [showPreview, setShowPreview] = useState(false);
+
   const runGithub = trpc.osintToolRegistry.runGithubDiscovery.useMutation({
     onSuccess: (data) => {
-      toast.success(`GitHub scan complete: ${data.discovered} new tools found, ${data.duplicates} duplicates skipped`);
-      utils.osintToolRegistry.listDiscoveries.invalidate();
-      utils.osintToolRegistry.discoveryStats.invalidate();
+      if (data.dryRun && data.preview) {
+        setPreviewResults(data.preview);
+        setShowPreview(true);
+        toast.info(`Preview: ${data.discovered} new tools would be discovered, ${data.duplicates} duplicates skipped`);
+      } else {
+        toast.success(`GitHub scan complete: ${data.discovered} new tools found, ${data.duplicates} duplicates skipped`);
+        setShowPreview(false);
+        setPreviewResults([]);
+        utils.osintToolRegistry.listDiscoveries.invalidate();
+        utils.osintToolRegistry.discoveryStats.invalidate();
+      }
     },
     onError: (err) => toast.error(err.message),
   });
@@ -1241,14 +1252,25 @@ function DiscoveryTab() {
             Search GitHub for OSINT tools, review and approve them into the registry.
           </p>
         </div>
-        <Button
-          onClick={() => runGithub.mutate({})}
-          disabled={runGithub.isPending}
-          className="gap-2"
-        >
-          {runGithub.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          {runGithub.isPending ? "Scanning GitHub..." : "Run GitHub Scan"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => runGithub.mutate({ dryRun: true })}
+            disabled={runGithub.isPending}
+            className="gap-2"
+          >
+            {runGithub.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
+            Preview
+          </Button>
+          <Button
+            onClick={() => runGithub.mutate({})}
+            disabled={runGithub.isPending}
+            className="gap-2"
+          >
+            {runGithub.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            {runGithub.isPending ? "Scanning..." : "Run Scan"}
+          </Button>
+        </div>
       </div>
 
       {/* Stats cards */}
@@ -1266,6 +1288,76 @@ function DiscoveryTab() {
           </div>
         ))}
       </div>
+
+      {/* Preview results panel */}
+      {showPreview && previewResults.length > 0 && (
+        <div className="bg-blue-500/5 border border-blue-500/20 rounded-lg p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-blue-400" />
+              <span className="text-sm font-medium text-blue-400">Preview Mode</span>
+              <Badge variant="outline" className="bg-blue-500/15 text-blue-400 border-blue-500/30 text-xs">
+                {previewResults.length} new tools would be added
+              </Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => { setShowPreview(false); setPreviewResults([]); }}
+                className="text-xs h-7"
+              >
+                <X className="h-3 w-3 mr-1" /> Dismiss
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => { runGithub.mutate({}); }}
+                disabled={runGithub.isPending}
+                className="text-xs h-7 bg-emerald-600 hover:bg-emerald-700"
+              >
+                {runGithub.isPending ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Check className="h-3 w-3 mr-1" />}
+                Commit {previewResults.length} Tools
+              </Button>
+            </div>
+          </div>
+          <div className="max-h-[300px] overflow-y-auto rounded border border-border/50">
+            <table className="w-full text-xs">
+              <thead className="sticky top-0 bg-muted/80 backdrop-blur-sm">
+                <tr className="text-muted-foreground text-left">
+                  <th className="px-3 py-1.5 font-medium">Repository</th>
+                  <th className="px-3 py-1.5 font-medium">Stars</th>
+                  <th className="px-3 py-1.5 font-medium">Category</th>
+                  <th className="px-3 py-1.5 font-medium">Language</th>
+                  <th className="px-3 py-1.5 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {previewResults.sort((a, b) => b.stars - a.stars).map((r) => (
+                  <tr key={r.slug} className="border-t border-border/30 hover:bg-muted/20">
+                    <td className="px-3 py-1.5">
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline flex items-center gap-1">
+                        {r.name}
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <span className="flex items-center gap-1 text-amber-400">
+                        <Star className="h-3 w-3" />
+                        {r.stars.toLocaleString()}
+                      </span>
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <Badge variant="outline" className="text-[10px] px-1.5 py-0">{r.category}</Badge>
+                    </td>
+                    <td className="px-3 py-1.5 text-muted-foreground">{r.language || '—'}</td>
+                    <td className="px-3 py-1.5 text-muted-foreground truncate max-w-[300px]" title={r.description}>{r.description || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="flex items-center gap-3">

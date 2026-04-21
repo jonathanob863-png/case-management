@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Activity, Pause, Play, Trash2, Wifi, WifiOff, RefreshCw, Filter, RotateCcw } from "lucide-react";
+import { Activity, Pause, Play, Trash2, Wifi, WifiOff, RefreshCw, Filter, RotateCcw, History, ChevronDown, User } from "lucide-react";
 import { toast } from "sonner";
 
 interface LogEntry {
@@ -26,6 +26,18 @@ interface ReplayResponse {
   sentTo: number;
   connectedClients: number;
   events: Array<{ id: number; type: string; timestamp: number }>;
+}
+
+interface AuditEntry {
+  id: number;
+  user_id: number | null;
+  user_name: string | null;
+  replay_count: number;
+  event_type: string;
+  event_ids: string | number[];
+  sent_to: number;
+  connected_clients: number;
+  created_at: number;
 }
 
 const EVENT_COLORS: Record<string, string> = {
@@ -57,6 +69,11 @@ export default function SSEEventLog() {
   const [replayType, setReplayType] = useState<string>("all");
   const [isReplaying, setIsReplaying] = useState(false);
 
+  // Audit state
+  const [showAudit, setShowAudit] = useState(false);
+  const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
   // Initial fetch
   useEffect(() => {
     fetch("/api/sse/log?limit=200")
@@ -87,7 +104,6 @@ export default function SSEEventLog() {
           if (next.length > 500) next.splice(0, next.length - 500);
           return next;
         });
-        // Update types if new
         setTypes(prev => {
           if (!prev.includes(entry.type)) return [...prev, entry.type].sort();
           return prev;
@@ -117,6 +133,18 @@ export default function SSEEventLog() {
 
   const clearLog = useCallback(() => setEntries([]), []);
 
+  const fetchAuditHistory = async () => {
+    setAuditLoading(true);
+    try {
+      const resp = await fetch("/api/sse/replay/audit");
+      const data = await resp.json();
+      setAuditEntries(data.entries ?? []);
+    } catch {
+      setAuditEntries([]);
+    }
+    setAuditLoading(false);
+  };
+
   const handleReplay = async () => {
     setIsReplaying(true);
     try {
@@ -133,14 +161,32 @@ export default function SSEEventLog() {
       toast.success(
         `Replayed ${data.replayed} events to ${data.sentTo} client streams (${data.connectedClients} connected)`
       );
+      // Refresh audit if open
+      if (showAudit) fetchAuditHistory();
     } catch (err: any) {
       toast.error(err?.message || "Replay failed");
     }
     setIsReplaying(false);
   };
 
+  const toggleAudit = () => {
+    const next = !showAudit;
+    setShowAudit(next);
+    if (next) fetchAuditHistory();
+  };
+
   // Filter out system event types for replay (don't replay _client:connected etc.)
   const replayableTypes = types.filter(t => !t.startsWith("_"));
+
+  const formatTime = (ts: number) => {
+    const d = new Date(ts);
+    return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  };
+
+  const parseEventIds = (ids: string | number[]): number[] => {
+    if (Array.isArray(ids)) return ids;
+    try { return JSON.parse(ids); } catch { return []; }
+  };
 
   return (
     <div className="space-y-4">
@@ -154,6 +200,10 @@ export default function SSEEventLog() {
           <p className="text-xs text-muted-foreground mt-0.5">Real-time stream of all server-sent events for debugging and audit</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={toggleAudit}
+            className={`text-xs border-border ${showAudit ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : ''}`}>
+            <History size={12} className="mr-1" /> Audit Log
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setShowReplay(v => !v)}
             className={`text-xs border-border ${showReplay ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30' : ''}`}>
             <RotateCcw size={12} className="mr-1" /> Replay
@@ -218,6 +268,72 @@ export default function SSEEventLog() {
         </div>
       )}
 
+      {/* Audit history panel */}
+      {showAudit && (
+        <div className="bg-amber-500/5 border border-amber-500/20 rounded-lg px-4 py-3 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <History size={14} className="text-amber-400" />
+              <span className="text-sm font-medium text-amber-400">Replay Audit History</span>
+              <span className="text-xs text-muted-foreground ml-2">Persistent log of all replay actions — who triggered, when, and what was replayed</span>
+            </div>
+            <Button variant="ghost" size="sm" onClick={fetchAuditHistory} disabled={auditLoading} className="text-xs h-6 px-2">
+              <RefreshCw size={10} className={`mr-1 ${auditLoading ? 'animate-spin' : ''}`} /> Refresh
+            </Button>
+          </div>
+
+          {auditLoading ? (
+            <div className="text-xs text-muted-foreground py-3 text-center">Loading audit history...</div>
+          ) : auditEntries.length === 0 ? (
+            <div className="text-xs text-muted-foreground py-3 text-center">No replay actions recorded yet</div>
+          ) : (
+            <div className="max-h-[240px] overflow-y-auto rounded border border-border/50">
+              <table className="w-full text-xs">
+                <thead className="sticky top-0 bg-muted/80 backdrop-blur-sm">
+                  <tr className="text-muted-foreground text-left">
+                    <th className="px-3 py-1.5 font-medium">Time</th>
+                    <th className="px-3 py-1.5 font-medium">User</th>
+                    <th className="px-3 py-1.5 font-medium">Events</th>
+                    <th className="px-3 py-1.5 font-medium">Type Filter</th>
+                    <th className="px-3 py-1.5 font-medium">Sent To</th>
+                    <th className="px-3 py-1.5 font-medium">Clients</th>
+                    <th className="px-3 py-1.5 font-medium">Event IDs</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditEntries.map(a => {
+                    const eventIds = parseEventIds(a.event_ids);
+                    return (
+                      <tr key={a.id} className="border-t border-border/30 hover:bg-muted/20">
+                        <td className="px-3 py-1.5 text-muted-foreground tabular-nums whitespace-nowrap">{formatTime(a.created_at)}</td>
+                        <td className="px-3 py-1.5">
+                          <span className="inline-flex items-center gap-1">
+                            <User size={10} className="text-blue-400" />
+                            <span className="text-foreground">{a.user_name ?? 'unknown'}</span>
+                            {a.user_id && <span className="text-muted-foreground">(#{a.user_id})</span>}
+                          </span>
+                        </td>
+                        <td className="px-3 py-1.5 text-foreground font-medium tabular-nums">{a.replay_count}</td>
+                        <td className="px-3 py-1.5">
+                          <Badge variant="outline" className={`${EVENT_COLORS[a.event_type] || 'bg-zinc-500/15 text-zinc-400 border-zinc-500/30'} text-[10px] px-1.5 py-0 font-mono border`}>
+                            {a.event_type}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-1.5 text-emerald-400 tabular-nums">{a.sent_to}</td>
+                        <td className="px-3 py-1.5 text-muted-foreground tabular-nums">{a.connected_clients}</td>
+                        <td className="px-3 py-1.5 text-muted-foreground truncate max-w-[120px]" title={eventIds.join(', ')}>
+                          {eventIds.length > 3 ? `${eventIds.slice(0, 3).join(', ')}... +${eventIds.length - 3}` : eventIds.join(', ') || '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Stats bar */}
       <div className="flex items-center gap-4 bg-card border border-border rounded-lg px-4 py-2.5">
         <div className="flex items-center gap-2">
@@ -275,7 +391,8 @@ export default function SSEEventLog() {
           {filtered.length === 0 ? (
             <div className="px-4 py-12 text-center text-muted-foreground">
               <WifiOff size={24} className="mx-auto mb-2 opacity-40" />
-              <p>No events yet. Events will appear here as they are broadcast.</p>
+              <p>No events captured yet</p>
+              <p className="text-xs mt-1">Events will appear here as they are broadcast through the SSE bus</p>
             </div>
           ) : (
             filtered.map(entry => {

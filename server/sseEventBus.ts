@@ -11,6 +11,7 @@
 
 import { Request, Response, Router } from "express";
 import { logger } from "./logger";
+import { rawQuery, rawExecute } from "./rawDb";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -200,7 +201,7 @@ export function createSSERouter() {
   });
 
   // Replay last N events — re-broadcasts historical events to all connected clients
-  router.post("/api/sse/replay", (req: Request, res: Response) => {
+  router.post("/api/sse/replay", async (req: Request, res: Response) => {
     const { count, type, eventIds } = req.body ?? {};
     let toReplay: SSELogEntry[] = [];
 
@@ -231,6 +232,35 @@ export function createSSERouter() {
 
     // Log the replay action
     addLogEntry('_admin:replay', { replayed: toReplay.length, sentTo: totalSent, type: type ?? 'all' }, totalSent);
+
+    // Persist to audit table
+    try {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS sse_replay_audit (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT DEFAULT NULL,
+        user_name VARCHAR(255) DEFAULT NULL,
+        replay_count INT DEFAULT 0,
+        event_type VARCHAR(100) DEFAULT 'all',
+        event_ids JSON DEFAULT NULL,
+        sent_to INT DEFAULT 0,
+        connected_clients INT DEFAULT 0,
+        created_at BIGINT DEFAULT 0
+      )` as any);
+      // Try to get user info from session cookie
+      let userId: number | null = null;
+      let userName: string | null = null;
+      try {
+        const { sdk } = await import('./_core/sdk.js');
+        const user = await sdk.authenticateRequest(req);
+        if (user) { userId = user.id; userName = user.name; }
+      } catch { /* no auth context */ }
+      await rawExecute(
+        `INSERT INTO sse_replay_audit (user_id, user_name, replay_count, event_type, event_ids, sent_to, connected_clients, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [userId, userName ?? 'unknown', toReplay.length, type ?? 'all', JSON.stringify(toReplay.map(e => e.id)), totalSent, clients.size, Date.now()]
+      );
+    } catch (auditErr: any) {
+      logger.warn({ err: auditErr?.message }, '[SSE] Failed to persist replay audit');
+    }
 
     res.json({
       replayed: toReplay.length,
@@ -272,6 +302,29 @@ export function createSSERouter() {
       clearInterval(poll);
       clearInterval(heartbeat);
     });
+  });
+
+  // Replay audit history
+  router.get("/api/sse/replay/audit", async (_req: Request, res: Response) => {
+    try {
+      await rawExecute(`CREATE TABLE IF NOT EXISTS sse_replay_audit (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT DEFAULT NULL,
+        user_name VARCHAR(255) DEFAULT NULL,
+        replay_count INT DEFAULT 0,
+        event_type VARCHAR(100) DEFAULT 'all',
+        event_ids JSON DEFAULT NULL,
+        sent_to INT DEFAULT 0,
+        connected_clients INT DEFAULT 0,
+        created_at BIGINT DEFAULT 0
+      )` as any);
+      const rows = await rawQuery(
+        `SELECT * FROM sse_replay_audit ORDER BY created_at DESC LIMIT 50`
+      ) as any[];
+      res.json({ entries: rows });
+    } catch (err: any) {
+      res.json({ entries: [], error: err?.message });
+    }
   });
 
   return router;

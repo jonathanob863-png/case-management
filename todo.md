@@ -4363,3 +4363,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Replay UI button on SSE Event Log — collapsible replay panel with count (1-50) and event type selectors, calls POST /api/sse/replay, shows replayed/sentTo counts in toast, highlights replayed events with indigo badge in log
 - [x] Escalation threshold config — escalation_minutes column in razor_shift_handover_config (5-120 min dropdown), scheduler reads config from DB instead of hardcoded 30min, saves/loads with existing config
 - [x] Discovery scan frequency setting — osint_discovery_config table with enabled/frequency/min_stars, DiscoveryScanConfig UI in Discovery tab with off/daily/weekly/biweekly/monthly + min stars input, cron reads config hourly and gates actual runs by frequency
+
+## Replay Audit, Escalation Email, Discovery Dry-Run (April 2026)
+- [x] Replay history audit log — sse_replay_audit table persists user_id, user_name, replay_count, event_type, event_ids, sent_to, connected_clients; GET /api/sse/replay/audit returns last 50; collapsible Audit Log panel on SSE Event Log page with table showing time, user, events, type, sent-to, clients, event IDs
+- [x] Escalation email to notify-emails — new notifyTeamEmails() in notification.ts sends BCC email to all configured notify-emails; escalation check in razor.ts calls it alongside notifyOwner when config.notify_emails is set
+- [x] Discovery scan dry-run/preview — dryRun:true param on runGithubDiscovery collects results without INSERT; Preview button in DiscoveryTab shows blue panel with sortable table of name/stars/category/language/description, Commit button to run real scan

@@ -1905,13 +1905,24 @@ export async function startShiftHandoverScheduler() {
 
           if (totalActive > 0 && ackCount === 0) {
             // Zero acknowledgements after configured window — escalate
-            const { notifyOwner } = await import('../_core/notification.js');
+            const { notifyOwner, notifyTeamEmails } = await import('../_core/notification.js');
             const { broadcast } = await import('../sseEventBus.js');
             const briefAge = Math.round((Date.now() - Number(brief.createdAt)) / 60000);
-            await notifyOwner({
-              title: `⚠️ Shift Handover Unacknowledged (${briefAge}min)`,
-              content: `Shift brief "${brief.title || 'Shift Brief #' + brief.id}" was generated ${briefAge} minutes ago but has 0 acknowledgements from ${totalActive} active team members. Please follow up with the incoming shift team.`
-            });
+            const escalationTitle = `⚠️ Shift Handover Unacknowledged (${briefAge}min)`;
+            const escalationContent = `Shift brief "${brief.title || 'Shift Brief #' + brief.id}" was generated ${briefAge} minutes ago but has 0 acknowledgements from ${totalActive} active team members. Please follow up with the incoming shift team.`;
+
+            // Notify owner
+            await notifyOwner({ title: escalationTitle, content: escalationContent });
+
+            // Also email the configured notify-emails list
+            if (config.notify_emails) {
+              const teamEmails = config.notify_emails.split(',').map((e: string) => e.trim()).filter(Boolean);
+              if (teamEmails.length > 0) {
+                const result = await notifyTeamEmails(teamEmails, { title: escalationTitle, content: escalationContent });
+                console.log(`[ShiftHandover] Escalation email sent to ${result.sent} team members (${result.failed} failed)`);
+              }
+            }
+
             broadcast('shift:escalation', {
               briefId: brief.id,
               title: brief.title,

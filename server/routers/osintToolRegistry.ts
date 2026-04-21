@@ -779,8 +779,10 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
     .input(z.object({
       queries: z.array(z.string()).optional(),
       minStars: z.number().optional(),
+      dryRun: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+      const isDryRun = input.dryRun === true;
       const queries = input.queries ?? [
         "osint tool", "osint framework", "open source intelligence",
         "social media intelligence", "threat intelligence tool",
@@ -791,6 +793,7 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
       const now = Date.now();
       let discovered = 0;
       let duplicates = 0;
+      const previewResults: Array<{ name: string; slug: string; url: string; stars: number; category: string; language: string; description: string }> = [];
 
       // Get existing slugs to deduplicate
       const existingTools = await rawQuery(`SELECT slug FROM osint_tool_registry`) as any[];
@@ -844,21 +847,36 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
             if (topics.some((t: string) => ["browser-extension","chrome-extension"].includes(t))) platform = "browser_extension";
             if (topics.some((t: string) => ["api","rest-api"].includes(t))) platform = "api";
 
-            try {
-              await rawExecute(
-                `INSERT IGNORE INTO osint_tool_discoveries (source, sourceUrl, name, slug, description, url, category, subcategory, tags, accessType, platform, githubStars, githubLanguage, githubLastUpdated, status, discoveredAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
-                [
-                  "github", repo.html_url, repo.full_name, slug,
-                  repo.description ?? "", repo.html_url, category, "",
-                  JSON.stringify(topics), repo.license?.spdx_id ? "open_source" : "free",
-                  platform, repo.stargazers_count ?? 0, repo.language ?? "",
-                  repo.pushed_at ? new Date(repo.pushed_at).getTime() : null,
-                  now, now,
-                ]
-              );
+            if (isDryRun) {
+              // Preview mode — collect results without inserting
+              previewResults.push({
+                name: repo.full_name,
+                slug,
+                url: repo.html_url,
+                stars: repo.stargazers_count ?? 0,
+                category,
+                language: repo.language ?? '',
+                description: (repo.description ?? '').slice(0, 200),
+              });
               existingSlugs.add(slug);
               discovered++;
-            } catch { duplicates++; }
+            } else {
+              try {
+                await rawExecute(
+                  `INSERT IGNORE INTO osint_tool_discoveries (source, sourceUrl, name, slug, description, url, category, subcategory, tags, accessType, platform, githubStars, githubLanguage, githubLastUpdated, status, discoveredAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+                  [
+                    "github", repo.html_url, repo.full_name, slug,
+                    repo.description ?? "", repo.html_url, category, "",
+                    JSON.stringify(topics), repo.license?.spdx_id ? "open_source" : "free",
+                    platform, repo.stargazers_count ?? 0, repo.language ?? "",
+                    repo.pushed_at ? new Date(repo.pushed_at).getTime() : null,
+                    now, now,
+                  ]
+                );
+                existingSlugs.add(slug);
+                discovered++;
+              } catch { duplicates++; }
+            }
           }
 
           // Rate limit: 200ms between queries
@@ -868,8 +886,8 @@ export const osintToolRegistryRouter = router({ /** List tools with search, cate
         }
       }
 
-      logger.info({ discovered, duplicates, queries: queries.length }, "[Discovery] GitHub scan complete");
-      return { discovered, duplicates, totalQueries: queries.length };
+      logger.info({ discovered, duplicates, queries: queries.length, dryRun: isDryRun }, "[Discovery] GitHub scan complete");
+      return { discovered, duplicates, totalQueries: queries.length, dryRun: isDryRun, preview: isDryRun ? previewResults : undefined };
     }),
 
   /** List discovered tools with filtering */
