@@ -164,6 +164,68 @@ function getCallerInfo(): string {
   return 'unknown';
 }
 
+// ─── Slow-query alerting ──────────────────────────────────────────────────
+// Tracks slow query timestamps in a 5-minute sliding window.
+// When count exceeds ALERT_THRESHOLD, sends an owner notification (with cooldown).
+const SLOW_QUERY_ALERT_THRESHOLD = 10;
+const SLOW_QUERY_ALERT_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
+const SLOW_QUERY_ALERT_COOLDOWN_MS = 30 * 60 * 1000; // 30 min cooldown between alerts
+const slowQueryAlertWindow: number[] = []; // timestamps of recent slow queries
+let lastSlowQueryAlertAt = 0;
+
+async function checkSlowQueryAlert(): Promise<void> {
+  const now = Date.now();
+  slowQueryAlertWindow.push(now);
+  // Prune entries outside the 5-minute window
+  while (slowQueryAlertWindow.length > 0 && slowQueryAlertWindow[0] < now - SLOW_QUERY_ALERT_WINDOW_MS) {
+    slowQueryAlertWindow.shift();
+  }
+  // Check threshold
+  if (slowQueryAlertWindow.length >= SLOW_QUERY_ALERT_THRESHOLD && (now - lastSlowQueryAlertAt) > SLOW_QUERY_ALERT_COOLDOWN_MS) {
+    lastSlowQueryAlertAt = now;
+    try {
+      const { notifyOwner } = await import('./_core/notification.js');
+      const topCallers = getTopCallers(5);
+      await notifyOwner({
+        title: `\u26a0\ufe0f Slow Query Alert: ${slowQueryAlertWindow.length} slow queries in 5 minutes`,
+        content: `${slowQueryAlertWindow.length} queries exceeded ${SLOW_QUERY_THRESHOLD_MS}ms in the last 5 minutes.\n\nTop callers:\n${topCallers.map(c => `  \u2022 ${c.caller} (${c.count}x, avg ${c.avgMs}ms)`).join('\n')}\n\nCheck Ops Health \u2192 Slow Queries tab for details.`,
+      });
+      dbLog.warn(`[SlowQueryAlert] Sent alert: ${slowQueryAlertWindow.length} slow queries in 5min window`);
+    } catch {
+      // Don't let alert failures affect the query
+    }
+  }
+}
+
+/** Get top N callers from the ring buffer for alerting */
+function getTopCallers(n: number): { caller: string; count: number; avgMs: number }[] {
+  const callerMap = new Map<string, { count: number; totalMs: number }>();
+  for (const entry of slowQueryRing) {
+    const existing = callerMap.get(entry.caller) || { count: 0, totalMs: 0 };
+    existing.count++;
+    existing.totalMs += entry.durationMs;
+    callerMap.set(entry.caller, existing);
+  }
+  return Array.from(callerMap.entries())
+    .map(([caller, { count, totalMs }]) => ({ caller, count, avgMs: Math.round(totalMs / count) }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, n);
+}
+
+/** Get alert status for the dashboard */
+export function getSlowQueryAlertStatus() {
+  const now = Date.now();
+  const recentCount = slowQueryAlertWindow.filter(t => t > now - SLOW_QUERY_ALERT_WINDOW_MS).length;
+  return {
+    recentCount,
+    threshold: SLOW_QUERY_ALERT_THRESHOLD,
+    windowMinutes: SLOW_QUERY_ALERT_WINDOW_MS / 60_000,
+    lastAlertAt: lastSlowQueryAlertAt ? new Date(lastSlowQueryAlertAt).toISOString() : null,
+    cooldownMinutes: SLOW_QUERY_ALERT_COOLDOWN_MS / 60_000,
+    alertActive: recentCount >= SLOW_QUERY_ALERT_THRESHOLD,
+  };
+}
+
 async function logSlowQuery(sql: string, durationMs: number): Promise<void> {
   const caller = getCallerInfo();
   const entry: SlowQueryEntry = { sql: sql.slice(0, 2000), durationMs, timestamp: new Date(), caller };
@@ -173,6 +235,9 @@ async function logSlowQuery(sql: string, durationMs: number): Promise<void> {
   if (slowQueryRing.length > SLOW_QUERY_RING_SIZE) slowQueryRing.shift();
   
   dbLog.warn({ durationMs, caller, sql: sql.slice(0, 120) }, '[SlowQuery] Query exceeded threshold');
+  
+  // Check alert threshold (fire-and-forget)
+  checkSlowQueryAlert().catch(() => {});
   
   // Persist to DB (fire-and-forget)
   try {

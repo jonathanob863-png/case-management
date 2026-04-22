@@ -9,7 +9,7 @@ import { logger } from "../logger";
  */
 import { z } from "zod";
 import { protectedProcedure, router } from "../_core/trpc";
-import { rawQuery, rawExecute, getSlowQueryRing } from "../rawDb";
+import { rawQuery, rawExecute, getSlowQueryRing, getSlowQueryAlertStatus } from "../rawDb";
 import {
   ensureOpsHealthTables,
   computeHealthScore,
@@ -303,6 +303,11 @@ export const opsHealthRouter = router({
 
   // ─── Slow Query Monitor ─────────────────────────────────────────────────────
 
+  /** Get slow query alert status */
+  getSlowQueryAlertStatus: protectedProcedure.query(async () => {
+    return getSlowQueryAlertStatus();
+  }),
+
   /** Get recent slow queries from in-memory ring buffer (last 200) */
   getSlowQueriesLive: protectedProcedure.query(async () => {
     const ring = getSlowQueryRing();
@@ -382,4 +387,30 @@ export const opsHealthRouter = router({
       );
       return { deleted: result.affectedRows };
     }),
+
+  // ─── API Response Time Tracking ───────────────────────────────────────────
+
+  /** Get global latency overview (p50/p95/p99) */
+  getGlobalLatency: protectedProcedure.query(async () => {
+    const { getGlobalLatencyStats } = await import("../responseTimeTracker.js");
+    return getGlobalLatencyStats();
+  }),
+
+  /** Get per-endpoint percentile breakdown */
+  getEndpointLatencies: protectedProcedure
+    .input(z.object({
+      sortBy: z.enum(['p99', 'p95', 'p50', 'avg', 'totalRequests']).default('p99'),
+      limit: z.number().min(1).max(100).default(50),
+    }).optional())
+    .query(async ({ input }) => {
+      const { getEndpointPercentiles } = await import("../responseTimeTracker.js");
+      return getEndpointPercentiles(input?.sortBy ?? 'p99', input?.limit ?? 50);
+    }),
+
+  /** Reset all response time tracking data */
+  resetResponseTimeStats: protectedProcedure.mutation(async () => {
+    const { resetResponseTimeStats } = await import("../responseTimeTracker.js");
+    resetResponseTimeStats();
+    return { success: true };
+  }),
 });

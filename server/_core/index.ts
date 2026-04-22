@@ -164,6 +164,10 @@ async function startServer() {
     },
   }));
 
+  // ─── API Response Time Tracking ──────────────────────────────────────────
+  const { responseTimeMiddleware } = await import("../responseTimeTracker.js");
+  app.use(responseTimeMiddleware);
+
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
@@ -727,7 +731,7 @@ import("../routers/razor.js").then(({ startShiftHandoverScheduler }) => {
 // ─── OSINT Health History Cleanup (daily — prune rows older than 30 days) ──────────────────
 managedInterval(async () => {
   try {
-    const { rawQuery } = await import('../routers/rawDb.js');
+    const { rawQuery } = await import('../rawDb.js');
     const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
     const result = await rawQuery(`DELETE FROM osint_health_history WHERE checkedAt < ?`, [cutoff]) as any;
     const deleted = result?.affectedRows ?? 0;
@@ -747,7 +751,7 @@ const FREQUENCY_MS: Record<string, number> = {
 };
 managedInterval(async () => {
   try {
-    const { rawQuery } = await import('../routers/rawDb.js');
+    const { rawQuery } = await import('../rawDb.js');
     const { notifyOwner } = await import('./notification.js');
 
     // Read discovery config from DB
@@ -1186,6 +1190,7 @@ managedInterval(async () => {
       'CREATE INDEX IF NOT EXISTS idx_osint_entries_status ON razor_osint_entries (status)',
       'CREATE INDEX IF NOT EXISTS idx_osint_entries_userId ON razor_osint_entries (userId)',
       'CREATE INDEX IF NOT EXISTS idx_osint_entries_createdAt ON razor_osint_entries (createdAt)',
+      'CREATE INDEX IF NOT EXISTS idx_osint_entries_sourceUrl ON razor_osint_entries (source_url(255))',
       // case_time_logs (19 refs)
       'CREATE INDEX IF NOT EXISTS idx_time_logs_caseId ON case_time_logs (caseId)',
       'CREATE INDEX IF NOT EXISTS idx_time_logs_userId ON case_time_logs (userId)',

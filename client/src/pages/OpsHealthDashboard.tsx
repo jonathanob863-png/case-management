@@ -12,7 +12,7 @@ import {
   Minus, Heart, Zap, FileText, Users, Radio, CheckCircle,
   XCircle, Clock, RefreshCw, Play, UserCheck, RotateCcw, Save,
   Plus, Trash2, ToggleLeft, ToggleRight, Pencil, History, Code2, TestTube2, Layers,
-  Database, Search, Download
+  Database, Search, Download, Timer
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -128,6 +128,7 @@ export default function OpsHealthDashboard() {
           <TabsTrigger value="customrules"><Code2 className="w-4 h-4 mr-1" /> Custom Rules</TabsTrigger>
           <TabsTrigger value="syshealth"><Activity className="w-4 h-4 mr-1" /> System Health</TabsTrigger>
           <TabsTrigger value="slowqueries"><Database className="w-4 h-4 mr-1" /> Slow Queries</TabsTrigger>
+          <TabsTrigger value="responsetime"><Timer className="w-4 h-4 mr-1" /> Response Time</TabsTrigger>
         </TabsList>
 
         {/* ─── HEALTH SCORE TAB ─────────────────────────────────────────── */}
@@ -444,7 +445,11 @@ export default function OpsHealthDashboard() {
         {/* ─── SLOW QUERIES TAB ─────────────────────────────────────── */}
         <TabsContent value="slowqueries" className="space-y-6">
           <SlowQueryPanel />
-        </TabsContent>t>
+        </TabsContent>
+
+        <TabsContent value="responsetime" className="space-y-6">
+          <ResponseTimePanel />
+        </TabsContent>
       </Tabs>
     </div>
     </PageLoadingState>
@@ -1217,6 +1222,11 @@ function SlowQueryPanel() {
     staleTime: 60_000,
   });
 
+  const alertQ = trpc.opsHealth.getSlowQueryAlertStatus.useQuery(undefined, {
+    staleTime: STALE_REALTIME,
+    refetchInterval: 15000,
+  });
+
   const purgeMut = trpc.opsHealth.purgeSlowQueries.useMutation({
     onSuccess: (d) => {
       toast.success(`Purged ${d.deleted} old slow query logs`);
@@ -1225,6 +1235,7 @@ function SlowQueryPanel() {
     },
   });
 
+  const alert: any = alertQ.data || {};
   const stats: any = statsQ.data || {};
   const liveData: any[] = liveQ.data || [];
   const historyData: any[] = historyQ.data?.rows || [];
@@ -1283,6 +1294,34 @@ function SlowQueryPanel() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Alert Status Banner */}
+      {alert.alertActive && (
+        <Card className="border-red-500/50 bg-red-500/10">
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" />
+              <div>
+                <div className="font-semibold text-red-400">
+                  Slow Query Alert Active — {alert.recentCount} queries exceeded threshold in {alert.windowMinutes}min window
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Threshold: {alert.threshold} queries / {alert.windowMinutes}min &middot;
+                  Cooldown: {alert.cooldownMinutes}min &middot;
+                  Last alert: {alert.lastAlertAt ? new Date(alert.lastAlertAt).toLocaleString() : 'Never'}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {!alert.alertActive && alert.recentCount > 0 && (
+        <div className="text-sm text-muted-foreground flex items-center gap-2">
+          <Activity className="w-3 h-3" />
+          {alert.recentCount} slow queries in the last {alert.windowMinutes} minutes (threshold: {alert.threshold})
+        </div>
+      )}
 
       {stats.topCaller && (
         <div className="text-sm text-muted-foreground">
@@ -1415,6 +1454,228 @@ function SlowQueryPanel() {
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   RESPONSE TIME PANEL
+   ═══════════════════════════════════════════════════════════════════════ */
+function ResponseTimePanel() {
+  const [sortBy, setSortBy] = useState<'p99' | 'p95' | 'p50' | 'avg' | 'totalRequests'>('p99');
+
+  const globalQ = trpc.opsHealth.getGlobalLatency.useQuery(undefined, {
+    staleTime: STALE_REALTIME,
+    refetchInterval: 15000,
+  });
+
+  const endpointsQ = trpc.opsHealth.getEndpointLatencies.useQuery(
+    { sortBy, limit: 50 },
+    { staleTime: STALE_REALTIME, refetchInterval: 15000 }
+  );
+
+  const resetMut = trpc.opsHealth.resetResponseTimeStats.useMutation({
+    onSuccess: () => {
+      toast.success('Response time stats reset');
+      globalQ.refetch();
+      endpointsQ.refetch();
+    },
+  });
+
+  const global: any = globalQ.data || {};
+  const endpoints: any[] = endpointsQ.data || [];
+
+  const getLatencyColor = (ms: number) => {
+    if (ms < 100) return 'text-green-400';
+    if (ms < 300) return 'text-yellow-400';
+    if (ms < 1000) return 'text-amber-400';
+    return 'text-red-400';
+  };
+
+  const getLatencyBg = (ms: number) => {
+    if (ms < 100) return 'bg-green-500/20';
+    if (ms < 300) return 'bg-yellow-500/20';
+    if (ms < 1000) return 'bg-amber-500/20';
+    return 'bg-red-500/20';
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-semibold flex items-center gap-2">
+            <Timer className="w-5 h-5 text-blue-400" /> API Response Time
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Live percentile latencies across {global.trackedEndpoints ?? 0} tracked endpoints
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => { globalQ.refetch(); endpointsQ.refetch(); }}>
+            <RefreshCw className="w-3 h-3 mr-1" /> Refresh
+          </Button>
+          <Button size="sm" variant="outline" className="text-red-400" onClick={() => resetMut.mutate()}>
+            <RotateCcw className="w-3 h-3 mr-1" /> Reset
+          </Button>
+        </div>
+      </div>
+
+      {/* Global Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-xs text-muted-foreground mb-1">p50</div>
+            <div className={`text-2xl font-bold ${getLatencyColor(global.p50 ?? 0)}`}>
+              {(global.p50 ?? 0).toFixed(0)}ms
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-xs text-muted-foreground mb-1">p95</div>
+            <div className={`text-2xl font-bold ${getLatencyColor(global.p95 ?? 0)}`}>
+              {(global.p95 ?? 0).toFixed(0)}ms
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-xs text-muted-foreground mb-1">p99</div>
+            <div className={`text-2xl font-bold ${getLatencyColor(global.p99 ?? 0)}`}>
+              {(global.p99 ?? 0).toFixed(0)}ms
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-xs text-muted-foreground mb-1">Avg</div>
+            <div className={`text-2xl font-bold ${getLatencyColor(global.avg ?? 0)}`}>
+              {(global.avg ?? 0).toFixed(0)}ms
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-xs text-muted-foreground mb-1">Total Requests</div>
+            <div className="text-2xl font-bold text-blue-400">
+              {(global.totalRequests ?? 0).toLocaleString()}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 text-center">
+            <div className="text-xs text-muted-foreground mb-1">Error Rate</div>
+            <div className={`text-2xl font-bold ${(global.errorRate ?? 0) > 5 ? 'text-red-400' : (global.errorRate ?? 0) > 1 ? 'text-amber-400' : 'text-green-400'}`}>
+              {(global.errorRate ?? 0).toFixed(1)}%
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Sort Controls */}
+      <div className="flex items-center gap-3">
+        <span className="text-sm text-muted-foreground">Sort by:</span>
+        {(['p99', 'p95', 'p50', 'avg', 'totalRequests'] as const).map(s => (
+          <Button
+            key={s}
+            size="sm"
+            variant={sortBy === s ? 'default' : 'outline'}
+            onClick={() => setSortBy(s)}
+          >
+            {s === 'totalRequests' ? 'Requests' : s.toUpperCase()}
+          </Button>
+        ))}
+      </div>
+
+      {/* Endpoint Table */}
+      <Card>
+        <CardContent className="pt-4">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-muted-foreground text-left">
+                  <th className="pb-2 pr-4">Method</th>
+                  <th className="pb-2 pr-4">Endpoint</th>
+                  <th className="pb-2 pr-2 text-right">p50</th>
+                  <th className="pb-2 pr-2 text-right">p95</th>
+                  <th className="pb-2 pr-2 text-right">p99</th>
+                  <th className="pb-2 pr-2 text-right">Avg</th>
+                  <th className="pb-2 pr-2 text-right">Min</th>
+                  <th className="pb-2 pr-2 text-right">Max</th>
+                  <th className="pb-2 pr-2 text-right">Reqs</th>
+                  <th className="pb-2 pr-2 text-right">Err%</th>
+                  <th className="pb-2 text-right">Last Hit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {endpoints.map((ep: any, i: number) => (
+                  <tr key={i} className="border-b border-border/50 hover:bg-muted/30">
+                    <td className="py-2 pr-4">
+                      <Badge variant="outline" className={
+                        ep.method === 'GET' ? 'text-green-400 border-green-400/30' :
+                        ep.method === 'POST' ? 'text-blue-400 border-blue-400/30' :
+                        ep.method === 'PUT' ? 'text-amber-400 border-amber-400/30' :
+                        ep.method === 'DELETE' ? 'text-red-400 border-red-400/30' :
+                        'text-muted-foreground'
+                      }>
+                        {ep.method}
+                      </Badge>
+                    </td>
+                    <td className="py-2 pr-4 font-mono text-xs max-w-[300px] truncate" title={ep.endpoint}>
+                      {ep.endpoint}
+                    </td>
+                    <td className={`py-2 pr-2 text-right font-mono ${getLatencyColor(ep.p50)}`}>
+                      <span className={`px-1.5 py-0.5 rounded ${getLatencyBg(ep.p50)}`}>{ep.p50.toFixed(0)}</span>
+                    </td>
+                    <td className={`py-2 pr-2 text-right font-mono ${getLatencyColor(ep.p95)}`}>
+                      <span className={`px-1.5 py-0.5 rounded ${getLatencyBg(ep.p95)}`}>{ep.p95.toFixed(0)}</span>
+                    </td>
+                    <td className={`py-2 pr-2 text-right font-mono ${getLatencyColor(ep.p99)}`}>
+                      <span className={`px-1.5 py-0.5 rounded ${getLatencyBg(ep.p99)}`}>{ep.p99.toFixed(0)}</span>
+                    </td>
+                    <td className={`py-2 pr-2 text-right font-mono ${getLatencyColor(ep.avg)}`}>
+                      {ep.avg.toFixed(0)}
+                    </td>
+                    <td className="py-2 pr-2 text-right font-mono text-muted-foreground">
+                      {ep.min.toFixed(0)}
+                    </td>
+                    <td className="py-2 pr-2 text-right font-mono text-muted-foreground">
+                      {ep.max.toFixed(0)}
+                    </td>
+                    <td className="py-2 pr-2 text-right font-mono">
+                      {ep.totalRequests.toLocaleString()}
+                    </td>
+                    <td className={`py-2 pr-2 text-right font-mono ${ep.errorRate > 5 ? 'text-red-400' : ep.errorRate > 1 ? 'text-amber-400' : 'text-muted-foreground'}`}>
+                      {ep.errorRate.toFixed(1)}%
+                    </td>
+                    <td className="py-2 text-right text-xs text-muted-foreground whitespace-nowrap">
+                      {new Date(ep.lastRequestAt).toLocaleTimeString()}
+                    </td>
+                  </tr>
+                ))}
+                {endpoints.length === 0 && (
+                  <tr>
+                    <td colSpan={11} className="py-8 text-center text-muted-foreground">
+                      No API requests tracked yet. Response times will appear as endpoints are called.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Legend */}
+      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500" /> &lt;100ms</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-yellow-500" /> 100-300ms</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> 300ms-1s</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" /> &gt;1s</span>
+        <span className="ml-auto">Samples: {global.sampleCount ?? 0} / {(global.trackedEndpoints ?? 0)} endpoints</span>
+      </div>
     </div>
   );
 }
