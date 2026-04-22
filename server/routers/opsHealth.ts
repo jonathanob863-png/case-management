@@ -413,4 +413,125 @@ export const opsHealthRouter = router({
     resetResponseTimeStats();
     return { success: true };
   }),
+
+  // ─── Response Time Alert Config ────────────────────────────────────────────
+  getRtAlertConfig: protectedProcedure.query(async () => {
+    const { getRtAlertConfig } = await import("../responseTimeTracker.js");
+    return getRtAlertConfig();
+  }),
+
+  setRtAlertConfig: protectedProcedure
+    .input(z.object({
+      thresholdMs: z.number().min(100).max(30000).optional(),
+      enabled: z.boolean().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const { setRtAlertConfig } = await import("../responseTimeTracker.js");
+      setRtAlertConfig(input);
+      return { success: true };
+    }),
+
+  // ─── Historical Latency Snapshots ──────────────────────────────────────────
+  getLatencyHistory: protectedProcedure
+    .input(z.object({
+      hours: z.number().min(1).max(720).default(24),
+    }).optional())
+    .query(async ({ input }) => {
+      const hours = input?.hours ?? 24;
+      const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+      try {
+        const rows = await rawQuery<{
+          id: number;
+          p50: number;
+          p95: number;
+          p99: number;
+          avg_ms: number;
+          min_ms: number;
+          max_ms: number;
+          total_requests: number;
+          tracked_endpoints: number;
+          error_rate: number;
+          sample_count: number;
+          created_at: string;
+        }>(
+          `SELECT * FROM latency_snapshots WHERE created_at >= ? ORDER BY created_at ASC`,
+          [cutoff]
+        );
+        return rows;
+      } catch {
+        return [];
+      }
+    }),
+
+  purgeLatencyHistory: protectedProcedure
+    .input(z.object({ olderThanDays: z.number().min(1).max(365).default(30) }))
+    .mutation(async ({ input }) => {
+      const cutoff = new Date(Date.now() - input.olderThanDays * 24 * 60 * 60 * 1000)
+        .toISOString().slice(0, 19).replace('T', ' ');
+      const result = await rawExecute(
+        `DELETE FROM latency_snapshots WHERE created_at < ?`,
+        [cutoff]
+      );
+      return { deleted: result.affectedRows };
+    }),
+
+  // ─── Endpoint-specific staleTime Overrides ───────────────────────────────
+  getStaleTimeOverrides: protectedProcedure.query(async () => {
+    try {
+      await rawExecute(`
+        CREATE TABLE IF NOT EXISTS stale_time_overrides (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          endpoint_pattern VARCHAR(255) NOT NULL UNIQUE,
+          stale_time_ms INT NOT NULL,
+          label VARCHAR(100) DEFAULT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+      `);
+      const rows = await rawQuery<{
+        id: number;
+        endpoint_pattern: string;
+        stale_time_ms: number;
+        label: string | null;
+        created_at: string;
+        updated_at: string;
+      }>('SELECT * FROM stale_time_overrides ORDER BY endpoint_pattern ASC');
+      return rows;
+    } catch {
+      return [];
+    }
+  }),
+
+  upsertStaleTimeOverride: protectedProcedure
+    .input(z.object({
+      endpointPattern: z.string().min(1).max(255),
+      staleTimeMs: z.number().min(1000).max(3600000),
+      label: z.string().max(100).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`
+        CREATE TABLE IF NOT EXISTS stale_time_overrides (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          endpoint_pattern VARCHAR(255) NOT NULL UNIQUE,
+          stale_time_ms INT NOT NULL,
+          label VARCHAR(100) DEFAULT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+      `);
+      await rawExecute(
+        `INSERT INTO stale_time_overrides (endpoint_pattern, stale_time_ms, label)
+         VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE stale_time_ms = VALUES(stale_time_ms), label = VALUES(label)`,
+        [input.endpointPattern, input.staleTimeMs, input.label ?? null]
+      );
+      return { success: true };
+    }),
+
+  deleteStaleTimeOverride: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute('DELETE FROM stale_time_overrides WHERE id = ?', [input.id]);
+      return { success: true };
+    }),
 });

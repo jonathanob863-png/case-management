@@ -12,12 +12,12 @@ import {
   Minus, Heart, Zap, FileText, Users, Radio, CheckCircle,
   XCircle, Clock, RefreshCw, Play, UserCheck, RotateCcw, Save,
   Plus, Trash2, ToggleLeft, ToggleRight, Pencil, History, Code2, TestTube2, Layers,
-  Database, Search, Download, Timer
+  Database, Search, Download, Timer, ChevronDown, Settings
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageLoadingState } from "@/components/PageLoadingState";
-import { STALE_REALTIME } from "../lib/queryConfig";
+import { STALE_REALTIME, STALE_STABLE } from "../lib/queryConfig";
 
 // ─── Score Colour Helpers ────────────────────────────────────────────────────
 
@@ -1464,6 +1464,15 @@ function SlowQueryPanel() {
    ═══════════════════════════════════════════════════════════════════════ */
 function ResponseTimePanel() {
   const [sortBy, setSortBy] = useState<'p99' | 'p95' | 'p50' | 'avg' | 'totalRequests'>('p99');
+  const [showAlertConfig, setShowAlertConfig] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showOverrides, setShowOverrides] = useState(false);
+  const [historyHours, setHistoryHours] = useState(24);
+  const [newOverridePattern, setNewOverridePattern] = useState('');
+  const [newOverrideMs, setNewOverrideMs] = useState(30000);
+  const [newOverrideLabel, setNewOverrideLabel] = useState('');
+  const [alertThreshold, setAlertThreshold] = useState(2000);
+  const [alertEnabled, setAlertEnabled] = useState(true);
 
   const globalQ = trpc.opsHealth.getGlobalLatency.useQuery(undefined, {
     staleTime: STALE_REALTIME,
@@ -1482,6 +1491,55 @@ function ResponseTimePanel() {
       endpointsQ.refetch();
     },
   });
+
+  const alertConfigQ = trpc.opsHealth.getRtAlertConfig.useQuery(undefined, {
+    staleTime: STALE_STABLE,
+  });
+
+  // Sync alert config to local state when data loads
+  const alertData = alertConfigQ.data;
+  useEffect(() => {
+    if (alertData) {
+      setAlertThreshold((alertData as any).thresholdMs);
+      setAlertEnabled((alertData as any).enabled);
+    }
+  }, [alertData]);
+
+  const setAlertMut = trpc.opsHealth.setRtAlertConfig.useMutation({
+    onSuccess: () => {
+      toast.success('Alert config updated');
+      alertConfigQ.refetch();
+    },
+  });
+
+  const historyQ = trpc.opsHealth.getLatencyHistory.useQuery(
+    { hours: historyHours },
+    { staleTime: STALE_STABLE, enabled: showHistory }
+  );
+
+  const overridesQ = trpc.opsHealth.getStaleTimeOverrides.useQuery(undefined, {
+    staleTime: STALE_STABLE,
+    enabled: showOverrides,
+  });
+
+  const upsertOverrideMut = trpc.opsHealth.upsertStaleTimeOverride.useMutation({
+    onSuccess: () => {
+      toast.success('Override saved');
+      overridesQ.refetch();
+      setNewOverridePattern('');
+      setNewOverrideMs(30000);
+      setNewOverrideLabel('');
+    },
+  });
+
+  const deleteOverrideMut = trpc.opsHealth.deleteStaleTimeOverride.useMutation({
+    onSuccess: () => {
+      toast.success('Override deleted');
+      overridesQ.refetch();
+    },
+  });
+
+  const alertConfig: any = alertConfigQ.data || {};
 
   const global: any = globalQ.data || {};
   const endpoints: any[] = endpointsQ.data || [];
@@ -1675,6 +1733,300 @@ function ResponseTimePanel() {
         <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> 300ms-1s</span>
         <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" /> &gt;1s</span>
         <span className="ml-auto">Samples: {global.sampleCount ?? 0} / {(global.trackedEndpoints ?? 0)} endpoints</span>
+      </div>
+
+      {/* Expandable Sections */}
+      <div className="space-y-3">
+        {/* p99 Alert Config */}
+        <Card>
+          <CardContent className="pt-4">
+            <button
+              onClick={() => setShowAlertConfig(!showAlertConfig)}
+              className="w-full flex items-center justify-between text-left"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle className={`w-4 h-4 ${alertConfig.alertActive ? 'text-red-400' : 'text-amber-400'}`} />
+                <span className="font-medium">p99 Alert Configuration</span>
+                {alertConfig.alertActive && (
+                  <Badge variant="destructive" className="text-xs">ALERT ACTIVE</Badge>
+                )}
+                {alertConfig.enabled === false && (
+                  <Badge variant="outline" className="text-xs text-muted-foreground">Disabled</Badge>
+                )}
+              </div>
+              <ChevronDown className={`w-4 h-4 transition-transform ${showAlertConfig ? 'rotate-180' : ''}`} />
+            </button>
+            {showAlertConfig && (
+              <div className="mt-4 space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                  <div>
+                    <label className="text-xs text-muted-foreground">Threshold (ms)</label>
+                    <input
+                      type="number"
+                      value={alertThreshold}
+                      onChange={(e) => setAlertThreshold(Number(e.target.value))}
+                      className="w-full mt-1 px-2 py-1 bg-muted rounded text-sm"
+                      min={100}
+                      max={30000}
+                      step={100}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Enabled</label>
+                    <div className="mt-1">
+                      <Button
+                        size="sm"
+                        variant={alertEnabled ? 'default' : 'outline'}
+                        onClick={() => setAlertEnabled(!alertEnabled)}
+                      >
+                        {alertEnabled ? 'Enabled' : 'Disabled'}
+                      </Button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Consecutive Breaches</label>
+                    <div className="mt-1 text-lg font-mono">
+                      {alertConfig.consecutiveBreaches ?? 0} / {alertConfig.sustainChecks ?? 5}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Last Checked p99</label>
+                    <div className={`mt-1 text-lg font-mono ${getLatencyColor(alertConfig.lastCheckedP99 ?? 0)}`}>
+                      {(alertConfig.lastCheckedP99 ?? 0).toFixed(0)}ms
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button
+                    size="sm"
+                    onClick={() => setAlertMut.mutate({ thresholdMs: alertThreshold, enabled: alertEnabled })}
+                    disabled={setAlertMut.isPending}
+                  >
+                    Save Alert Config
+                  </Button>
+                  {alertConfig.lastAlertAt && (
+                    <span className="text-xs text-muted-foreground">
+                      Last alert: {new Date(alertConfig.lastAlertAt).toLocaleString()} (cooldown: {alertConfig.cooldownMinutes ?? 30}min)
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Latency History */}
+        <Card>
+          <CardContent className="pt-4">
+            <button
+              onClick={() => setShowHistory(!showHistory)}
+              className="w-full flex items-center justify-between text-left"
+            >
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-blue-400" />
+                <span className="font-medium">Latency History (Hourly Snapshots)</span>
+              </div>
+              <ChevronDown className={`w-4 h-4 transition-transform ${showHistory ? 'rotate-180' : ''}`} />
+            </button>
+            {showHistory && (
+              <div className="mt-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-muted-foreground">Time range:</span>
+                  {[6, 12, 24, 48, 168].map(h => (
+                    <Button
+                      key={h}
+                      size="sm"
+                      variant={historyHours === h ? 'default' : 'outline'}
+                      onClick={() => setHistoryHours(h)}
+                    >
+                      {h < 24 ? `${h}h` : `${h / 24}d`}
+                    </Button>
+                  ))}
+                </div>
+                {historyQ.isLoading ? (
+                  <div className="text-center py-4 text-muted-foreground">Loading snapshots...</div>
+                ) : (historyQ.data?.length ?? 0) === 0 ? (
+                  <div className="text-center py-4 text-muted-foreground">
+                    No snapshots yet. Snapshots are taken every hour.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b text-muted-foreground text-left">
+                          <th className="pb-2 pr-3">Time</th>
+                          <th className="pb-2 pr-2 text-right">p50</th>
+                          <th className="pb-2 pr-2 text-right">p95</th>
+                          <th className="pb-2 pr-2 text-right">p99</th>
+                          <th className="pb-2 pr-2 text-right">Avg</th>
+                          <th className="pb-2 pr-2 text-right">Reqs</th>
+                          <th className="pb-2 pr-2 text-right">Endpoints</th>
+                          <th className="pb-2 text-right">Err%</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(historyQ.data || []).map((snap: any) => (
+                          <tr key={snap.id} className="border-b border-border/50">
+                            <td className="py-1.5 pr-3 text-xs whitespace-nowrap">
+                              {new Date(snap.created_at).toLocaleString()}
+                            </td>
+                            <td className={`py-1.5 pr-2 text-right font-mono ${getLatencyColor(snap.p50)}`}>
+                              {snap.p50.toFixed(0)}
+                            </td>
+                            <td className={`py-1.5 pr-2 text-right font-mono ${getLatencyColor(snap.p95)}`}>
+                              {snap.p95.toFixed(0)}
+                            </td>
+                            <td className={`py-1.5 pr-2 text-right font-mono ${getLatencyColor(snap.p99)}`}>
+                              {snap.p99.toFixed(0)}
+                            </td>
+                            <td className={`py-1.5 pr-2 text-right font-mono ${getLatencyColor(snap.avg_ms)}`}>
+                              {snap.avg_ms.toFixed(0)}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right font-mono">
+                              {snap.total_requests.toLocaleString()}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right font-mono">
+                              {snap.tracked_endpoints}
+                            </td>
+                            <td className={`py-1.5 text-right font-mono ${snap.error_rate > 5 ? 'text-red-400' : 'text-muted-foreground'}`}>
+                              {snap.error_rate.toFixed(1)}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* StaleTime Overrides */}
+        <Card>
+          <CardContent className="pt-4">
+            <button
+              onClick={() => setShowOverrides(!showOverrides)}
+              className="w-full flex items-center justify-between text-left"
+            >
+              <div className="flex items-center gap-2">
+                <Settings className="w-4 h-4 text-purple-400" />
+                <span className="font-medium">Endpoint staleTime Overrides</span>
+                {(overridesQ.data?.length ?? 0) > 0 && (
+                  <Badge variant="outline" className="text-xs">{overridesQ.data?.length} active</Badge>
+                )}
+              </div>
+              <ChevronDown className={`w-4 h-4 transition-transform ${showOverrides ? 'rotate-180' : ''}`} />
+            </button>
+            {showOverrides && (
+              <div className="mt-4 space-y-4">
+                <p className="text-xs text-muted-foreground">
+                  Override the default staleTime tier for specific tRPC endpoints. Use glob patterns (e.g., <code className="bg-muted px-1 rounded">opsHealth.*</code>) to match multiple endpoints.
+                </p>
+                {/* Add new override */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
+                  <div>
+                    <label className="text-xs text-muted-foreground">Endpoint Pattern</label>
+                    <input
+                      type="text"
+                      value={newOverridePattern}
+                      onChange={(e) => setNewOverridePattern(e.target.value)}
+                      placeholder="e.g. razor.getEntries"
+                      className="w-full mt-1 px-2 py-1.5 bg-muted rounded text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">staleTime (ms)</label>
+                    <select
+                      value={newOverrideMs}
+                      onChange={(e) => setNewOverrideMs(Number(e.target.value))}
+                      className="w-full mt-1 px-2 py-1.5 bg-muted rounded text-sm"
+                    >
+                      <option value={10000}>10s (Realtime)</option>
+                      <option value={30000}>30s (Active)</option>
+                      <option value={60000}>60s (Standard)</option>
+                      <option value={120000}>2min (Stable)</option>
+                      <option value={300000}>5min (Static)</option>
+                      <option value={600000}>10min (Immutable)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Label (optional)</label>
+                    <input
+                      type="text"
+                      value={newOverrideLabel}
+                      onChange={(e) => setNewOverrideLabel(e.target.value)}
+                      placeholder="e.g. RAZOR feed"
+                      className="w-full mt-1 px-2 py-1.5 bg-muted rounded text-sm"
+                    />
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (!newOverridePattern.trim()) { toast.error('Pattern is required'); return; }
+                      upsertOverrideMut.mutate({
+                        endpointPattern: newOverridePattern.trim(),
+                        staleTimeMs: newOverrideMs,
+                        label: newOverrideLabel.trim() || undefined,
+                      });
+                    }}
+                    disabled={upsertOverrideMut.isPending}
+                  >
+                    Add Override
+                  </Button>
+                </div>
+                {/* Existing overrides */}
+                {overridesQ.isLoading ? (
+                  <div className="text-center py-3 text-muted-foreground">Loading...</div>
+                ) : (overridesQ.data?.length ?? 0) === 0 ? (
+                  <div className="text-center py-3 text-muted-foreground">
+                    No overrides configured. Default staleTime tiers from queryConfig.ts apply.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b text-muted-foreground text-left">
+                          <th className="pb-2 pr-3">Pattern</th>
+                          <th className="pb-2 pr-3">Label</th>
+                          <th className="pb-2 pr-3 text-right">staleTime</th>
+                          <th className="pb-2 pr-3">Updated</th>
+                          <th className="pb-2 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(overridesQ.data || []).map((ov: any) => (
+                          <tr key={ov.id} className="border-b border-border/50">
+                            <td className="py-1.5 pr-3 font-mono text-xs">{ov.endpoint_pattern}</td>
+                            <td className="py-1.5 pr-3 text-xs text-muted-foreground">{ov.label || '—'}</td>
+                            <td className="py-1.5 pr-3 text-right font-mono">
+                              <Badge variant="outline" className="text-xs">
+                                {ov.stale_time_ms >= 60000 ? `${ov.stale_time_ms / 60000}min` : `${ov.stale_time_ms / 1000}s`}
+                              </Badge>
+                            </td>
+                            <td className="py-1.5 pr-3 text-xs text-muted-foreground">
+                              {new Date(ov.updated_at).toLocaleString()}
+                            </td>
+                            <td className="py-1.5 text-right">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-red-400 h-6 px-2"
+                                onClick={() => deleteOverrideMut.mutate({ id: ov.id })}
+                              >
+                                Delete
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
