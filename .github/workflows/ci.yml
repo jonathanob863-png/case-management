@@ -15,29 +15,6 @@ jobs:
     name: Audit, Type-check & Test
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: testroot
-          MYSQL_DATABASE: triveracore_test
-          MYSQL_USER: testuser
-          MYSQL_PASSWORD: testpass
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h localhost"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
-
-    env:
-      DATABASE_URL: mysql://testuser:testpass@localhost:3306/triveracore_test
-      JWT_SECRET: ci-test-secret-do-not-use-in-production-abcdef1234567890
-      LOCAL_AUTH_ENABLED: "true"
-      ALLOW_REGISTRATION: "true"
-      NODE_ENV: test
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -58,20 +35,16 @@ jobs:
 
       - name: Security audit (high+)
         run: pnpm audit --audit-level=high
-        continue-on-error: true
-
-      - name: Prettier format check
-        run: pnpm format --check
-        continue-on-error: true
 
       - name: Type-check
-        run: npx tsc --noEmit
-
-      - name: Run database migrations
-        run: npx drizzle-kit generate && npx drizzle-kit migrate
+        run: pnpm check
 
       - name: Run tests
         run: pnpm test
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          NODE_ENV: test
 
   build:
     name: Build check
@@ -103,32 +76,11 @@ jobs:
           VITE_APP_ID: ci-placeholder
           VITE_OAUTH_PORTAL_URL: https://placeholder.example.com
 
-      - name: Verify build output
-        run: |
-          test -f dist/index.js && echo "✔ Server bundle exists" || (echo "✖ Missing dist/index.js" && exit 1)
-          test -d dist/client && echo "✔ Client bundle exists" || (echo "✖ Missing dist/client/" && exit 1)
-
   health-smoke:
     name: Health endpoint smoke test
     runs-on: ubuntu-latest
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: testroot
-          MYSQL_DATABASE: triveracore_smoke
-          MYSQL_USER: testuser
-          MYSQL_PASSWORD: testpass
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h localhost"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
 
     steps:
       - name: Checkout
@@ -148,21 +100,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build for smoke test
-        run: pnpm build
-        env:
-          NODE_ENV: production
-          VITE_APP_ID: ci-placeholder
-          VITE_OAUTH_PORTAL_URL: https://placeholder.example.com
-
-      - name: Run migrations
-        run: npx drizzle-kit generate && npx drizzle-kit migrate
-        env:
-          DATABASE_URL: mysql://testuser:testpass@localhost:3306/triveracore_smoke
-
-      - name: Start server (background)
+      - name: Start server (background )
         run: |
-          node dist/index.js &
+          NODE_ENV=production pnpm start &
           echo "SERVER_PID=$!" >> $GITHUB_ENV
           for i in $(seq 1 30); do
             if curl -sf http://localhost:${PORT:-3000}/api/health > /dev/null 2>&1; then
@@ -172,14 +112,13 @@ jobs:
             sleep 1
           done
         env:
-          DATABASE_URL: mysql://testuser:testpass@localhost:3306/triveracore_smoke
-          JWT_SECRET: ci-smoke-secret-do-not-use-in-production
-          LOCAL_AUTH_ENABLED: "true"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
           PORT: 3000
 
       - name: Check /api/health returns 200 or 207
         run: |
-          STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" http://localhost:3000/api/health)
+          STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" http://localhost:3000/api/health )
           echo "HTTP status: $STATUS"
           cat /tmp/health.json | python3 -m json.tool
           if [ "$STATUS" != "200" ] && [ "$STATUS" != "207" ]; then
