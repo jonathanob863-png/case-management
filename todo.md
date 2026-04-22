@@ -4415,7 +4415,16 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Sync to GitHub (via checkpoint)
 
 ## Documentation (April 2026)
-- [ ] One-pager — what TriveraCore is, key capabilities, value proposition
-- [ ] User Guide — end-to-end walkthrough for analysts/operators
-- [ ] Owner Guide — admin setup, configuration, scheduling, notifications
-- [ ] Marketing Report — 1-2 page executive summary for stakeholders
+- [x] One-pager — what TriveraCore is, key capabilities, value proposition (TriveraCore-One-Pager.md)
+- [x] User Guide — end-to-end walkthrough for analysts/operators (TriveraCore-User-Guide.md)
+- [x] Owner Guide — admin setup, configuration, scheduling, notifications (TriveraCore-Owner-Guide.md)
+- [x] Marketing Report — 1-2 page executive summary for stakeholders (TriveraCore-Marketing-Report.md)
+
+## Accuracy Audit + GitHub Sync (April 2026)
+- [x] Audit README counts vs actual codebase — sidebar items 116→135, pages 177→191, tables 140+→135+, schedulers 17→21, codebase 226K→243K, files 564→587
+- [x] Update README header, tech stack, database section, scheduled jobs table (21 entries), and test file list
+- [x] Update Landing.tsx — compliance 7→9 frameworks (ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, COBIT), SOP Bot 122→87 procedures, Ops Health features updated
+- [x] Update DemoMode.tsx — compliance 7→9 frameworks, SOP Bot 122→87 procedures
+- [x] Hub.tsx Operations card already up to date from Round 7
+- [x] All 1,335 tests pass across 63 suites
+- [x] Checkpoint saved and synced to GitHub

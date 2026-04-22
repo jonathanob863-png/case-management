@@ -1,10 +1,10 @@
 # TriveraCore — Unified Intelligence, Investigations & Compliance Platform
 
-TriveraCore is a full-stack operations platform built for intelligence, investigations, executive protection, financial crime, and compliance teams. It consolidates over 160 operational modules into a single authenticated web application with 9 dedicated workspaces and 116 sidebar navigation items, covering the complete lifecycle from case intake through regulatory audit to executive reporting.
+TriveraCore is a full-stack operations platform built for intelligence, investigations, executive protection, financial crime, and compliance teams. It consolidates over 160 operational modules into a single authenticated web application with 9 dedicated workspaces and 135 sidebar navigation items, covering the complete lifecycle from case intake through regulatory audit to executive reporting.
 
-The platform ships with 200+ routes, 109 tRPC routers, 140+ database tables, 87 standard operating procedures, 90+ reusable UI components, 177 page-level views, 1,335+ automated tests across 63 test suites, 17 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
+The platform ships with 200+ routes, 109 tRPC routers, 135+ database tables, 87 standard operating procedures, 89 reusable UI components, 191 page-level views, 1,335+ automated tests across 63 test suites, 21 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
 
-**Codebase:** ~226,000 lines of TypeScript across 564 source files (90K+ server, 130K+ client, 6K schema).
+**Codebase:** ~243,000 lines of TypeScript across 587 source files (88K+ server, 133K+ client, 3K schema).
 
 ---
 
@@ -49,7 +49,7 @@ The platform ships with 200+ routes, 109 tRPC routers, 140+ database tables, 87 
 |---|---|
 | **Frontend** | React 19, TypeScript 5.9, Tailwind CSS 4, shadcn/ui, Wouter, Chart.js, D3.js, Three.js (3D globe), Globe.gl, i18next (7 languages) |
 | **Backend** | Express 4, tRPC 11, Superjson, Node.js 22 |
-| **Database** | MySQL 8+ / TiDB (Drizzle ORM, 136+ tables) |
+| **Database** | MySQL 8+ / TiDB (Drizzle ORM, 135+ tables) |
 | **Auth** | bcryptjs + JWT cookies (local) or OAuth 2.0 / SSO |
 | **AI** | OpenAI-compatible LLM via `invokeLLM` helper (pluggable: OpenAI, Anthropic, Azure, Ollama, custom) |
 | **Storage** | S3-compatible (AWS S3, Cloudflare R2, MinIO) |
@@ -362,7 +362,7 @@ TriveraCore supports multi-tenant deployments with automatic data isolation. Eve
 
 ## Database
 
-The platform uses 132 MySQL tables managed by Drizzle ORM (3,060 lines of schema). Key table groups include:
+The platform uses 135 MySQL tables managed by Drizzle ORM (3,166 lines of schema). Key table groups include:
 
 | Group | Tables | Purpose |
 |---|---|---|
@@ -375,6 +375,7 @@ The platform uses 132 MySQL tables managed by Drizzle ORM (3,060 lines of schema
 | **Financial** | `sanctions_entities`, `kyc_profiles`, `fincrime_cases` | Financial crime tracking |
 | **Operations** | `scorecard_metrics`, `schedule_entries`, `hours_entries`, `projects`, `project_tasks` | Team operations |
 | **Training** | `sops`, `training_plans`, `training_quizzes`, `quiz_attempts` | Training and knowledge |
+| **Ops Health** | `health_score_snapshots`, `health_score_anomalies`, `ops_auto_apply_config`, `ops_health_digest_config` | Infrastructure monitoring |
 | **Platform** | `tenants`, `notification_rules`, `activity_log`, `webhooks`, `api_keys` | Platform infrastructure |
 
 ---
@@ -393,7 +394,7 @@ Both modes use `protectedProcedure` for authenticated routes and `adminProcedure
 
 ## Scheduled Jobs
 
-The platform runs 17 background jobs via `setInterval`:
+The platform runs 21 background jobs via `managedInterval`:
 
 | Job | Interval | Purpose |
 |---|---|---|
@@ -401,18 +402,22 @@ The platform runs 17 background jobs via `setInterval`:
 | RSS Feed Polling | 15 min | Ingest new articles from 303+ feed sources |
 | RAZOR Auto-Refresh | Configurable | Poll OSINT feeds for Central Command |
 | SLA Breach Scanner | 5 min | Detect cases approaching SLA breach, auto-escalate |
-| Compliance Digest | 30 min | Send daily/weekly compliance email summaries |
-| Integrity Check | Daily | Automated SHA-256 evidence re-verification |
-| Retention Archive | Daily | Archive events older than configured retention period |
-| Email Drip Processor | Hourly | Process 4-trigger automated email sequences |
-| GDPR Notification | Daily | Data retention and GDPR compliance alerts |
-| PEP Rescreen | Weekly | Re-screen PEP/sanctions watchlist entries |
-| Webhook Retry | 2 min | Retry failed webhook deliveries with exponential backoff |
-| Calendar Reminders | Hourly | Email reminders for upcoming compliance deadlines |
-| Monitoring Digest | Configurable | Automated monitoring search result digests |
-| Cron Scheduler | 1 min | Execute user-configured scheduled tasks |
+| SLA 2nd-Tier Escalation | 30 min | Escalate cases overdue 24+ hours to regional lead |
+| Compliance Digest | Hourly | Send daily/weekly compliance email summaries |
+| Webhook Retry | 5 min | Retry failed webhook deliveries with exponential backoff |
+| Calendar Reminders | 30 min | Email reminders for upcoming compliance deadlines |
+| Corrective Action Scan | Daily (08:00 UTC) | Flag overdue ISO audit corrective actions |
+| Weekly Recap Scheduler | 15 min | DST-aware per-region weekly recap generation |
+| Monthly Compliance Report | Hourly (1st of month, 08:00 UTC) | Compliance summary email to admin users |
+| Weekly SOP Expiry Digest | Hourly (Monday 08:00 UTC) | SOPs expiring within 30 days digest to owner |
+| Daily SOP Review Reminder | Hourly (08:00 UTC) | Reminders for SOPs due for review within 7 days |
+| Performance Report | Hourly (Mon 08:00 / 1st 08:00 UTC) | Weekly and monthly performance PDF reports |
+| OSINT Health Cleanup | Daily | Prune OSINT health history rows older than 30 days |
+| Nightly Soft-Delete Purge | Daily (02:30 UTC) | Hard-delete records with `deletedAt` older than 90 days |
+| GDPR Notification | 15 min | Data retention and GDPR compliance alerts |
+| Cadence Work Scheduler | 10 min | Auto-create cases from templates based on cadence schedules |
 | Ops Health Digest | 1 min (checks 07:00 UTC) | Daily/weekly HTML email digest of health score, top 5 slowest endpoints, active alerts |
-| Health Score Snapshot | Hourly | Persist composite health score to `health_score_snapshots` table; anomaly detection triggers on >15-point drops |
+| Health Score Snapshot | Hourly | Persist composite health score with anomaly detection (>15-point drops trigger escalation) |
 | Index Auto-Apply | 5 min | Auto-create high-priority database indexes from slow query analysis; notifies owner on each apply |
 
 ---
@@ -612,6 +617,7 @@ Tests use **Vitest** and are located in `server/*.test.ts`. The test suite inclu
 | `aiTimeline.test.ts` | AI Timeline analysis, evidence chain, facial recognition, DPIA workflow |
 | `aiTimeline.extended.test.ts` | Extended AI timeline features |
 | `aiTimeline.integration.test.ts` | AI timeline integration tests |
+| `opsHealthDigest.test.ts` | Ops health digest, anomaly detection, PDF report, auto-apply, and health score snapshots |
 
 All tests mock the database layer and run without a live DB connection.
 

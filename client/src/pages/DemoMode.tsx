@@ -112,8 +112,8 @@ const WORKSPACES: WorkspaceTab[] = [
     icon: <Shield size={18} />,
     color: "#10b981",
     screenshot: SCREENSHOTS.compliance,
-    headline: "7 Audit Frameworks, AI Discipline, DPIA Workflows & Regulatory Compliance",
-    description: "A unified compliance hub covering seven audit frameworks — GDPR, ISO 27001, NIST CSF 2.0, SOC 2, SOX, ITIL 4, and AI governance. DPIA workflows with multi-stage approval, automated retention scheduling, AI Red Teaming, and an AI Discipline engine that enforces reasoning discipline across every model call with full audit trails.",
+    headline: "9 Regulatory Frameworks, AI Discipline, DPIA Workflows & Compliance",
+    description: "A unified compliance hub covering nine regulatory frameworks — ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT. DPIA workflows with multi-stage approval, automated retention scheduling, AI Red Teaming, and an AI Discipline engine that enforces reasoning discipline across every model call with full audit trails.",
     workflow: [
       { step: "Assess current posture", detail: "The Compliance Hub dashboard shows status across all frameworks — GDPR, ISO 27001, DORA, NIST, SOX, ITIL, SOC 2. Identify gaps at a glance." },
       { step: "Run attestation cycle", detail: "MCA/RCSA: managers self-assess controls across categories including sanctions, KYC, AML, GDPR, IT security, third-party risk, and operations." },
@@ -201,7 +201,7 @@ const WORKSPACES: WorkspaceTab[] = [
     color: "#ec4899",
     screenshot: SCREENSHOTS.knowledge,
     headline: "Automated Training Plans, 13-Week Onboarding & AI SOP Bot",
-    description: "Automated training plans assign the right modules to the right people based on role and skill gaps. A 13-week onboarding curriculum, role-based learning tracks, 23+ training modules with quizzes and downloadable certificates, and an AI-powered SOP Bot that answers questions across 122 procedures instantly. Team leaderboard tracks completion.",
+    description: "Automated training plans assign the right modules to the right people based on role and skill gaps. A 13-week onboarding curriculum, role-based learning tracks, 23+ training modules with quizzes and downloadable certificates, and an AI-powered SOP Bot that answers questions across 87 standard operating procedures instantly. Team leaderboard tracks completion.",
     workflow: [
       { step: "Onboard new analysts", detail: "Structured multi-week curriculum covering all platform modules. Progress tracking, completion certificates, and team leaderboard." },
       { step: "Reference SOPs", detail: "Standard operating procedures covering every operational workflow. Searchable, categorised, and linked to the relevant platform module." },
