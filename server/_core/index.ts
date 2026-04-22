@@ -1646,3 +1646,124 @@ managedInterval(async () => {
     console.error('[Cadence Scheduler] Error:', e?.message);
   }
 }, 10 * 60 * 1000); // Every 10 minutes
+
+// ─── Ops Health Email Digest Scheduler (daily/weekly at 07:00 UTC) ─────────
+managedInterval(async () => {
+  try {
+    const { checkAndSendDigest } = await import('../opsHealthDigest.js');
+    await checkAndSendDigest();
+  } catch (e: any) {
+    console.error('[OpsHealthDigest] Scheduler error:', e?.message);
+  }
+}, 60 * 1000);
+
+// ─── Health Score Snapshot (hourly) ────────────────────────────────────────────
+managedInterval(async () => {
+  try {
+    const { rawExecute, rawQuery } = await import('../rawDb.js');
+    await rawExecute(`
+      CREATE TABLE IF NOT EXISTS health_score_snapshots (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        total INT NOT NULL,
+        grade VARCHAR(2) NOT NULL,
+        rt_score INT NOT NULL DEFAULT 0,
+        sq_score INT NOT NULL DEFAULT 0,
+        err_score INT NOT NULL DEFAULT 0,
+        alert_score INT NOT NULL DEFAULT 0,
+        p99 DOUBLE DEFAULT 0,
+        slow_count INT DEFAULT 0,
+        error_rate DOUBLE DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    const { getGlobalLatencyStats } = await import('../responseTimeTracker.js');
+    const { getSlowQueryAlertStatus, getSlowQueryRing } = await import('../rawDb.js');
+
+    const latency = getGlobalLatencyStats();
+    const alertStatus = getSlowQueryAlertStatus();
+    const slowRing = getSlowQueryRing();
+
+    // Compute score (same logic as getHealthScore)
+    let rtScore = 25;
+    if (latency.totalRequests > 0) {
+      if (latency.p99 > 5000) rtScore = 0;
+      else if (latency.p99 > 2000) rtScore = 5;
+      else if (latency.p99 > 1000) rtScore = 12;
+      else if (latency.p99 > 500) rtScore = 20;
+    }
+    const slowCount = slowRing.length;
+    let sqScore = 25;
+    if (slowCount > 50) sqScore = 0;
+    else if (slowCount > 20) sqScore = 5;
+    else if (slowCount > 5) sqScore = 12;
+    else if (slowCount > 0) sqScore = 20;
+
+    let errScore = 25;
+    if (latency.totalRequests > 0) {
+      const errRate = latency.errorRate;
+      if (errRate > 10) errScore = 0;
+      else if (errRate > 5) errScore = 8;
+      else if (errRate > 1) errScore = 15;
+      else if (errRate > 0) errScore = 22;
+    }
+
+    let alertScore = 25;
+    if (alertStatus.alertFiring) alertScore = 0;
+    else if (alertStatus.inCooldown) alertScore = 15;
+
+    const total = rtScore + sqScore + errScore + alertScore;
+    const grade = total >= 90 ? 'A' : total >= 75 ? 'B' : total >= 60 ? 'C' : total >= 40 ? 'D' : 'F';
+
+    await rawExecute(
+      `INSERT INTO health_score_snapshots (total, grade, rt_score, sq_score, err_score, alert_score, p99, slow_count, error_rate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [total, grade, rtScore, sqScore, errScore, alertScore, latency.p99, slowCount, latency.errorRate]
+    );
+
+    // Cleanup: keep only 30 days of snapshots
+    await rawExecute(
+      `DELETE FROM health_score_snapshots WHERE created_at < DATE_SUB(NOW(), INTERVAL 30 DAY)`
+    );
+  } catch (e: any) {
+    console.error('[HealthScoreSnapshot] Error:', e?.message);
+  }
+}, 60 * 60 * 1000); // Every hour
+
+// ─── Index Auto-Apply Check (every 5 minutes) ─────────────────────────────────
+managedInterval(async () => {
+  try {
+    const { rawQuery, rawExecute, analyzeSlowQueriesForIndexes } = await import('../rawDb.js');
+    // Check if auto-apply is enabled
+    const configRows = await rawQuery<any>('SELECT enabled FROM ops_auto_apply_config LIMIT 1').catch(() => []);
+    if (configRows.length === 0 || configRows[0].enabled !== 1) return;
+
+    const suggestions = analyzeSlowQueriesForIndexes();
+    const highPriority = suggestions.filter((s: any) => s.priority === 'high');
+    if (highPriority.length === 0) return;
+
+    let applied = 0;
+    for (const suggestion of highPriority) {
+      try {
+        await rawExecute(suggestion.createStatement);
+        applied++;
+      } catch (e: any) {
+        // Skip if already exists
+        if (!e?.message?.includes('Duplicate key name')) {
+          console.warn(`[IndexAutoApply] Failed: ${e?.message}`);
+        }
+      }
+    }
+
+    if (applied > 0) {
+      console.log(`[IndexAutoApply] Auto-applied ${applied} high-priority index(es)`);
+      // Notify owner
+      const { notifyOwner } = await import('./notification.js');
+      await notifyOwner({
+        title: `Index Auto-Apply: ${applied} index(es) created`,
+        content: `The auto-apply system detected and created ${applied} high-priority database index(es) based on slow query analysis.\n\nIndexes applied:\n${highPriority.slice(0, applied).map((s: any) => `• ${s.createStatement}`).join('\n')}`,
+      });
+    }
+  } catch (e: any) {
+    console.error('[IndexAutoApply] Error:', e?.message);
+  }
+}, 5 * 60 * 1000); // Every 5 minutes

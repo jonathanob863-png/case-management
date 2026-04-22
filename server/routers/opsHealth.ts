@@ -638,4 +638,101 @@ export const opsHealthRouter = router({
         throw err;
       }
     }),
+
+  // ─── Ops Health Email Digest ──────────────────────────────────────────────
+  getDigestConfig: protectedProcedure.query(async () => {
+    const { getDigestConfig } = await import('../opsHealthDigest.js');
+    return getDigestConfig();
+  }),
+
+  setDigestConfig: protectedProcedure
+    .input(z.object({
+      enabled: z.boolean().optional(),
+      frequency: z.enum(['daily', 'weekly', 'off']).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const { setDigestConfig } = await import('../opsHealthDigest.js');
+      await setDigestConfig(input);
+      return { success: true };
+    }),
+
+  sendDigestNow: protectedProcedure.mutation(async () => {
+    const { sendOpsHealthDigest } = await import('../opsHealthDigest.js');
+    return sendOpsHealthDigest('manual');
+  }),
+
+  // ─── Index Auto-Apply Config ──────────────────────────────────────────────
+  getAutoApplyConfig: protectedProcedure.query(async () => {
+    try {
+      await rawExecute(`
+        CREATE TABLE IF NOT EXISTS ops_auto_apply_config (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          enabled TINYINT(1) DEFAULT 0,
+          updated_at BIGINT DEFAULT NULL
+        )
+      `);
+      const rows = await rawQuery<any>('SELECT * FROM ops_auto_apply_config LIMIT 1');
+      if (rows.length === 0) {
+        await rawExecute('INSERT INTO ops_auto_apply_config (enabled, updated_at) VALUES (0, ?)', [Date.now()]);
+        return { enabled: false };
+      }
+      return { enabled: rows[0].enabled === 1 };
+    } catch {
+      return { enabled: false };
+    }
+  }),
+
+  setAutoApplyConfig: protectedProcedure
+    .input(z.object({ enabled: z.boolean() }))
+    .mutation(async ({ input }) => {
+      await rawExecute(`
+        CREATE TABLE IF NOT EXISTS ops_auto_apply_config (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          enabled TINYINT(1) DEFAULT 0,
+          updated_at BIGINT DEFAULT NULL
+        )
+      `);
+      const rows = await rawQuery<any>('SELECT id FROM ops_auto_apply_config LIMIT 1');
+      if (rows.length === 0) {
+        await rawExecute('INSERT INTO ops_auto_apply_config (enabled, updated_at) VALUES (?, ?)', [input.enabled ? 1 : 0, Date.now()]);
+      } else {
+        await rawExecute('UPDATE ops_auto_apply_config SET enabled = ?, updated_at = ?', [input.enabled ? 1 : 0, Date.now()]);
+      }
+      return { success: true };
+    }),
+
+  // ─── Health Score History ─────────────────────────────────────────────────
+  getHealthScoreHistory: protectedProcedure
+    .input(z.object({
+      days: z.number().min(1).max(90).default(7),
+    }).optional())
+    .query(async ({ input }) => {
+      const days = input?.days ?? 7;
+      const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+        .toISOString().slice(0, 19).replace('T', ' ');
+      try {
+        await rawExecute(`
+          CREATE TABLE IF NOT EXISTS health_score_snapshots (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            total INT NOT NULL,
+            grade VARCHAR(2) NOT NULL,
+            rt_score INT NOT NULL DEFAULT 0,
+            sq_score INT NOT NULL DEFAULT 0,
+            err_score INT NOT NULL DEFAULT 0,
+            alert_score INT NOT NULL DEFAULT 0,
+            p99 DOUBLE DEFAULT 0,
+            slow_count INT DEFAULT 0,
+            error_rate DOUBLE DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+          )
+        `);
+        const rows = await rawQuery<any>(
+          'SELECT * FROM health_score_snapshots WHERE created_at >= ? ORDER BY created_at ASC',
+          [cutoff]
+        );
+        return rows;
+      } catch {
+        return [];
+      }
+    }),
 });

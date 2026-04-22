@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -202,7 +202,7 @@ export default function OpsHealthDashboard() {
           )}
 
           {/* History */}
-          {history.data && (history.data as any[]).length > 0 && (
+          {Array.isArray(history.data) && history.data.length > 0 && (
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-sm">Health History (Last 30 Days)</CardTitle></CardHeader>
               <CardContent>
@@ -219,7 +219,7 @@ export default function OpsHealthDashboard() {
                       <th className="text-left pl-3">Bottleneck</th>
                     </tr></thead>
                     <tbody>
-                      {(history.data as any[]).slice(-10).map((row: any) => (
+                      {(history.data ?? []).slice(-10).map((row: any) => (
                         <tr key={row.id} className="border-b border-border/30">
                           <td className="py-1.5">{new Date(Number(row.createdAt)).toLocaleDateString()}</td>
                           <td className={`text-right font-bold ${scoreColor(Number(row.compositeScore))}`}>{Number(row.compositeScore).toFixed(1)}</td>
@@ -237,6 +237,12 @@ export default function OpsHealthDashboard() {
               </CardContent>
             </Card>
           )}
+
+          {/* Health Score History Chart */}
+          <HealthScoreHistoryPanel />
+
+          {/* Email Digest Config */}
+          <DigestConfigPanel />
         </TabsContent>
 
         {/* ─── SAFETY GUARDRAILS TAB ────────────────────────────────────── */}
@@ -290,12 +296,12 @@ export default function OpsHealthDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {guardrailHistory.data && (guardrailHistory.data as any[]).length > 0 ? (
+              {Array.isArray(guardrailHistory.data) && guardrailHistory.data.length > 0 ? (
                 <div className="relative">
                   {/* Timeline line */}
                   <div className="absolute left-4 top-0 bottom-0 w-px bg-border/50" />
                   <div className="space-y-0">
-                    {(guardrailHistory.data as any[]).map((ev: any, idx: number) => {
+                    {(guardrailHistory.data ?? []).map((ev: any, idx: number) => {
                       const isConfirmed = ev.confirmed === 1 || ev.confirmed === true;
                       return (
                         <div key={ev.id} className="relative pl-10 py-3 group">
@@ -389,12 +395,12 @@ export default function OpsHealthDashboard() {
             </CardContent>
           </Card>
 
-          {canaries.data && (canaries.data as any[]).length > 0 && (
+          {Array.isArray(canaries.data) && canaries.data.length > 0 && (
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-sm">Canary Baselines</CardTitle></CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {(canaries.data as any[]).map((c: any) => {
+                  {(canaries.data ?? []).map((c: any) => {
                     const baseline = c.baselineMetrics ? JSON.parse(c.baselineMetrics) : null;
                     const current = c.currentMetrics ? JSON.parse(c.currentMetrics) : null;
                     return (
@@ -509,11 +515,13 @@ function RoleThresholdsPanel() {
 
   if (isLoading) return <div className="text-center py-12 text-muted-foreground">Loading thresholds...</div>;
 
-  const roles = ["admin", "manager", "analyst", "user", "requester"];
+  type RoleName = "admin" | "manager" | "analyst" | "user" | "requester";
+  type RiskLevel = typeof RISK_LEVELS[number];
+  const roles: RoleName[] = ["admin", "manager", "analyst", "user", "requester"];
 
   // Filter audit log for a specific role
   const roleAuditEntries = (role: string) =>
-    (auditLog.data as any[] || []).filter((e: any) => e.role === role);
+    (Array.isArray(auditLog.data) ? auditLog.data : []).filter((e: any) => e.role === role);
 
   return (
     <div className="space-y-4">
@@ -571,7 +579,7 @@ function RoleThresholdsPanel() {
                     <Button
                       size="sm"
                       onClick={() => {
-                        updateMut.mutate({ role: role as any, bypassBelow: currentBypass as any, requireTypedConfirm: currentTyped as any });
+                        updateMut.mutate({ role: role as RoleName, bypassBelow: currentBypass as RiskLevel, requireTypedConfirm: currentTyped as RiskLevel });
                         setEdits((prev) => { const next = { ...prev }; delete next[role]; return next; });
                       }}
                       disabled={updateMut.isPending}
@@ -584,7 +592,7 @@ function RoleThresholdsPanel() {
                       size="sm"
                       variant="outline"
                       onClick={() => {
-                        resetMut.mutate({ role: role as any });
+                        resetMut.mutate({ role: role as RoleName });
                         setEdits((prev) => { const next = { ...prev }; delete next[role]; return next; });
                       }}
                       disabled={resetMut.isPending}
@@ -642,8 +650,8 @@ function RoleThresholdsPanel() {
               <div className="mt-3 flex items-center gap-1">
                 {RISK_LEVELS.map((rl) => {
                   const idx = RISK_LEVELS.indexOf(rl);
-                  const bypassIdx = RISK_LEVELS.indexOf(currentBypass as any);
-                  const typedIdx = RISK_LEVELS.indexOf(currentTyped as any);
+                  const bypassIdx = RISK_LEVELS.indexOf(currentBypass as RiskLevel);
+                  const typedIdx = RISK_LEVELS.indexOf(currentTyped as RiskLevel);
                   let status = "confirm";
                   if (idx < bypassIdx) status = "bypass";
                   if (idx >= typedIdx) status = "typed";
@@ -815,7 +823,7 @@ function CustomRulesPanel() {
           <Button
             size="sm"
             disabled={!newPattern.trim() || !newReason.trim() || createMut.isPending}
-            onClick={() => createMut.mutate({ pattern: newPattern, riskLevel: newRiskLevel as any, reason: newReason })}
+            onClick={() => createMut.mutate({ pattern: newPattern, riskLevel: newRiskLevel as "low" | "medium" | "high" | "critical", reason: newReason })}
           >
             <Plus className="w-4 h-4 mr-1" />
             {createMut.isPending ? "Creating..." : "Create Rule"}
@@ -828,20 +836,20 @@ function CustomRulesPanel() {
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
             <Code2 className="w-4 h-4 text-primary" />
-            Active Rules ({(rules as any[] || []).length})
+            Active Rules ({(Array.isArray(rules) ? rules.length : 0)})
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
             <div className="text-center py-8 text-muted-foreground text-sm">Loading rules...</div>
-          ) : (rules as any[] || []).length === 0 ? (
+          ) : !Array.isArray(rules) || rules.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground text-sm">
               <Code2 className="w-8 h-8 mx-auto mb-2 opacity-30" />
               No custom rules yet. The 7 built-in rules are always active.
             </div>
           ) : (
             <div className="space-y-3">
-              {(rules as any[]).map((rule: any) => {
+              {(Array.isArray(rules) ? rules : []).map((rule: any) => {
                 const isEditing = editingId === rule.id;
                 return (
                   <div key={rule.id} className={`p-3 rounded border ${rule.enabled ? "border-border/30 bg-muted/10" : "border-border/20 bg-muted/5 opacity-60"}`}>
@@ -872,7 +880,7 @@ function CustomRulesPanel() {
                           />
                         </div>
                         <div className="flex items-center gap-2">
-                          <Button size="sm" onClick={() => updateMut.mutate({ id: rule.id, pattern: editPattern, riskLevel: editRiskLevel as any, reason: editReason })} disabled={updateMut.isPending}>
+                          <Button size="sm" onClick={() => updateMut.mutate({ id: rule.id, pattern: editPattern, riskLevel: editRiskLevel as "low" | "medium" | "high" | "critical", reason: editReason })} disabled={updateMut.isPending}>
                             <Save className="w-3 h-3 mr-1" /> Save
                           </Button>
                           <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>Cancel</Button>
@@ -1509,8 +1517,8 @@ function ResponseTimePanel() {
   const alertData = alertConfigQ.data;
   useEffect(() => {
     if (alertData) {
-      setAlertThreshold((alertData as any).thresholdMs);
-      setAlertEnabled((alertData as any).enabled);
+      setAlertThreshold(alertData.thresholdMs);
+      setAlertEnabled(alertData.enabled);
     }
   }, [alertData]);
 
@@ -1546,6 +1554,14 @@ function ResponseTimePanel() {
       toast.success('Override deleted');
       overridesQ.refetch();
     },
+  });
+
+  const purgeHistoryMut = trpc.opsHealth.purgeLatencyHistory.useMutation({
+    onSuccess: (res) => {
+      toast.success(`Purged ${res.deleted} old snapshots`);
+      historyQ.refetch();
+    },
+    onError: (e) => toast.error(e.message),
   });
 
   const alertConfig: any = alertConfigQ.data || {};
@@ -1851,12 +1867,22 @@ function ResponseTimePanel() {
                       {h < 24 ? `${h}h` : `${h / 24}d`}
                     </Button>
                   ))}
-                  <div className="ml-auto flex gap-1">
+                  <div className="ml-auto flex gap-2">
                     <Button size="sm" variant={historyView === 'chart' ? 'default' : 'outline'} onClick={() => setHistoryView('chart')} className="text-xs">
                       Chart
                     </Button>
                     <Button size="sm" variant={historyView === 'table' ? 'default' : 'outline'} onClick={() => setHistoryView('table')} className="text-xs">
                       Table
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs text-red-400 border-red-400/30 hover:bg-red-500/10"
+                      onClick={() => purgeHistoryMut.mutate({ olderThanDays: 30 })}
+                      disabled={purgeHistoryMut.isPending}
+                    >
+                      <Trash2 className="w-3 h-3 mr-1" />
+                      {purgeHistoryMut.isPending ? 'Purging...' : 'Purge >30d'}
                     </Button>
                   </div>
                 </div>
@@ -2054,9 +2080,8 @@ function ResponseTimePanel() {
 
 // ─── Latency Trend Chart ──────────────────────────────────────────────────────
 function LatencyChart({ data }: { data: any[] }) {
-  const canvasRef = React.useRef<HTMLCanvasElement>(null);
-
-  React.useEffect(() => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {{
     const canvas = canvasRef.current;
     if (!canvas || data.length === 0) return;
     const ctx = canvas.getContext('2d');
@@ -2231,6 +2256,14 @@ function IndexSuggestionsPanel() {
     onError: (err) => toast.error(err.message),
   });
 
+  const autoApplyQ = trpc.opsHealth.getAutoApplyConfig.useQuery(undefined, { staleTime: STALE_STABLE });
+  const setAutoApplyMut = trpc.opsHealth.setAutoApplyConfig.useMutation({
+    onSuccess: () => {
+      autoApplyQ.refetch();
+      toast.success('Auto-apply setting updated');
+    },
+  });
+
   const suggestions = suggestionsQ.data ?? [];
   const highCount = suggestions.filter(s => s.priority === "high" && !s.indexExists).length;
   const medCount = suggestions.filter(s => s.priority === "medium" && !s.indexExists).length;
@@ -2257,6 +2290,32 @@ function IndexSuggestionsPanel() {
           <RefreshCw className={`w-4 h-4 mr-1 ${suggestionsQ.isFetching ? "animate-spin" : ""}`} /> Refresh
         </Button>
       </div>
+
+      {/* Auto-Apply Toggle */}
+      <Card className="border-dashed">
+        <CardContent className="pt-3 pb-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Zap className="w-4 h-4 text-amber-400" />
+              <div>
+                <span className="text-sm font-medium">Auto-Apply High-Priority Indexes</span>
+                <p className="text-xs text-muted-foreground">Automatically create high-priority indexes when detected from slow query patterns. Owner is notified on each apply.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setAutoApplyMut.mutate({ enabled: !(autoApplyQ.data?.enabled ?? false) })}
+              disabled={setAutoApplyMut.isPending}
+              className="flex items-center gap-1 text-sm"
+            >
+              {autoApplyQ.data?.enabled ? (
+                <ToggleRight className="w-8 h-8 text-green-400" />
+              ) : (
+                <ToggleLeft className="w-8 h-8 text-muted-foreground" />
+              )}
+            </button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-4 gap-3">
@@ -2355,6 +2414,331 @@ function IndexSuggestionsPanel() {
   );
 }
 
+
+// ─── Health Score History Panel ──────────────────────────────────────────────
+function HealthScoreHistoryPanel() {
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyDays, setHistoryDays] = useState(7);
+  const [historyView, setHistoryView] = useState<'chart' | 'table'>('chart');
+
+  const historyQ = trpc.opsHealth.getHealthScoreHistory.useQuery(
+    { days: historyDays },
+    { staleTime: STALE_STABLE, enabled: showHistory }
+  );
+
+  const gradeColor = (grade: string) => {
+    switch (grade) {
+      case 'A': return '#22c55e';
+      case 'B': return '#84cc16';
+      case 'C': return '#eab308';
+      case 'D': return '#f97316';
+      default: return '#ef4444';
+    }
+  };
+
+  return (
+    <Card>
+      <CardContent className="pt-4">
+        <button
+          onClick={() => setShowHistory(!showHistory)}
+          className="w-full flex items-center justify-between text-left"
+        >
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-primary" />
+            <span className="font-medium">Health Score History</span>
+          </div>
+          <ChevronDown className={`w-4 h-4 transition-transform ${showHistory ? 'rotate-180' : ''}`} />
+        </button>
+        {showHistory && (
+          <div className="mt-4 space-y-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-sm text-muted-foreground">Range:</span>
+              {[1, 3, 7, 14, 30].map(d => (
+                <Button
+                  key={d}
+                  size="sm"
+                  variant={historyDays === d ? 'default' : 'outline'}
+                  onClick={() => setHistoryDays(d)}
+                >
+                  {d}d
+                </Button>
+              ))}
+              <div className="ml-auto flex gap-1">
+                <Button size="sm" variant={historyView === 'chart' ? 'default' : 'outline'} onClick={() => setHistoryView('chart')} className="text-xs">
+                  Chart
+                </Button>
+                <Button size="sm" variant={historyView === 'table' ? 'default' : 'outline'} onClick={() => setHistoryView('table')} className="text-xs">
+                  Table
+                </Button>
+              </div>
+            </div>
+            {historyQ.isLoading ? (
+              <div className="text-center py-4 text-muted-foreground">Loading health score history...</div>
+            ) : !Array.isArray(historyQ.data) || historyQ.data.length === 0 ? (
+              <div className="text-center py-4 text-muted-foreground">
+                No health score snapshots yet. Snapshots are taken every hour.
+              </div>
+            ) : historyView === 'chart' ? (
+              <HealthScoreChart data={historyQ.data} />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-muted-foreground text-left">
+                      <th className="pb-2 pr-3">Time</th>
+                      <th className="pb-2 pr-2 text-right">Score</th>
+                      <th className="pb-2 pr-2 text-center">Grade</th>
+                      <th className="pb-2 pr-2 text-right">RT</th>
+                      <th className="pb-2 pr-2 text-right">SQ</th>
+                      <th className="pb-2 pr-2 text-right">Err</th>
+                      <th className="pb-2 text-right">Alert</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(historyQ.data || []).map((snap: any) => (
+                      <tr key={snap.id} className="border-b border-border/50">
+                        <td className="py-1.5 pr-3 text-xs whitespace-nowrap">
+                          {new Date(snap.created_at).toLocaleString()}
+                        </td>
+                        <td className="py-1.5 pr-2 text-right font-bold" style={{ color: gradeColor(snap.grade) }}>
+                          {snap.total}
+                        </td>
+                        <td className="py-1.5 pr-2 text-center">
+                          <Badge variant="outline" className="text-xs" style={{ color: gradeColor(snap.grade), borderColor: gradeColor(snap.grade) + '40' }}>
+                            {snap.grade}
+                          </Badge>
+                        </td>
+                        <td className="py-1.5 pr-2 text-right font-mono text-xs">{snap.rt_score}/25</td>
+                        <td className="py-1.5 pr-2 text-right font-mono text-xs">{snap.sq_score}/25</td>
+                        <td className="py-1.5 pr-2 text-right font-mono text-xs">{snap.err_score}/25</td>
+                        <td className="py-1.5 text-right font-mono text-xs">{snap.alert_score}/25</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Health Score Chart (Canvas) ─────────────────────────────────────────────
+function HealthScoreChart({ data }: { data: any[] }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || data.length === 0) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { top: 20, right: 20, bottom: 30, left: 40 };
+    const cw = w - pad.left - pad.right;
+    const ch = h - pad.top - pad.bottom;
+
+    // Y axis: 0-100
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    ctx.font = '10px monospace';
+    ctx.fillStyle = '#64748b';
+    for (let v = 0; v <= 100; v += 25) {
+      const y = pad.top + ch - (v / 100) * ch;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + cw, y);
+      ctx.stroke();
+      ctx.fillText(String(v), pad.left - 25, y + 3);
+    }
+
+    // Grade color bands
+    const bands = [
+      { min: 0, max: 40, color: 'rgba(239,68,68,0.05)' },
+      { min: 40, max: 60, color: 'rgba(249,115,22,0.05)' },
+      { min: 60, max: 75, color: 'rgba(234,179,8,0.05)' },
+      { min: 75, max: 90, color: 'rgba(132,204,22,0.05)' },
+      { min: 90, max: 100, color: 'rgba(34,197,94,0.05)' },
+    ];
+    for (const band of bands) {
+      const y1 = pad.top + ch - (band.max / 100) * ch;
+      const y2 = pad.top + ch - (band.min / 100) * ch;
+      ctx.fillStyle = band.color;
+      ctx.fillRect(pad.left, y1, cw, y2 - y1);
+    }
+
+    // X axis labels
+    const step = Math.max(1, Math.floor(data.length / 8));
+    ctx.fillStyle = '#64748b';
+    data.forEach((d, i) => {
+      if (i % step !== 0 && i !== data.length - 1) return;
+      const x = pad.left + (i / (data.length - 1 || 1)) * cw;
+      const date = new Date(d.created_at);
+      const label = data.length > 48
+        ? date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+        : date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      ctx.fillText(label, x - 15, pad.top + ch + 18);
+    });
+
+    // Draw score line
+    const gradeColor = (score: number) =>
+      score >= 90 ? '#22c55e' : score >= 75 ? '#84cc16' : score >= 60 ? '#eab308' : score >= 40 ? '#f97316' : '#ef4444';
+
+    // Area fill
+    ctx.beginPath();
+    data.forEach((d, i) => {
+      const x = pad.left + (i / (data.length - 1 || 1)) * cw;
+      const y = pad.top + ch - (d.total / 100) * ch;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    const lastX = pad.left + cw;
+    ctx.lineTo(lastX, pad.top + ch);
+    ctx.lineTo(pad.left, pad.top + ch);
+    ctx.closePath();
+    const gradient = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
+    gradient.addColorStop(0, 'rgba(34,197,94,0.15)');
+    gradient.addColorStop(1, 'rgba(34,197,94,0.01)');
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    // Score line
+    ctx.beginPath();
+    ctx.lineWidth = 2;
+    data.forEach((d, i) => {
+      const x = pad.left + (i / (data.length - 1 || 1)) * cw;
+      const y = pad.top + ch - (d.total / 100) * ch;
+      ctx.strokeStyle = gradeColor(d.total);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Data points
+    data.forEach((d, i) => {
+      const x = pad.left + (i / (data.length - 1 || 1)) * cw;
+      const y = pad.top + ch - (d.total / 100) * ch;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = gradeColor(d.total);
+      ctx.fill();
+    });
+  }, [data]);
+
+  return (
+    <div style={{ height: '220px' }}>
+      <canvas ref={canvasRef} style={{ width: '100%', height: '100%' }} />
+    </div>
+  );
+}
+
+// ─── Digest Config Panel ────────────────────────────────────────────────────
+function DigestConfigPanel() {
+  const [showDigest, setShowDigest] = useState(false);
+  const digestConfigQ = trpc.opsHealth.getDigestConfig.useQuery(undefined, {
+    staleTime: STALE_STABLE,
+  });
+  const setDigestMut = trpc.opsHealth.setDigestConfig.useMutation({
+    onSuccess: () => {
+      digestConfigQ.refetch();
+      toast.success('Digest config updated');
+    },
+  });
+  const sendDigestMut = trpc.opsHealth.sendDigestNow.useMutation({
+    onSuccess: (res) => {
+      toast.success(`Digest sent — Score ${res.healthScore}/100 (${res.grade}), ${res.sent} recipient(s)`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const config = digestConfigQ.data;
+
+  return (
+    <Card>
+      <CardContent className="pt-4">
+        <button
+          onClick={() => setShowDigest(!showDigest)}
+          className="w-full flex items-center justify-between text-left"
+        >
+          <div className="flex items-center gap-2">
+            <FileText className="w-4 h-4 text-blue-400" />
+            <span className="font-medium">Email Digest</span>
+            {config?.enabled && (
+              <Badge variant="outline" className="text-xs text-green-400 border-green-400/30">
+                {config.frequency}
+              </Badge>
+            )}
+          </div>
+          <ChevronDown className={`w-4 h-4 transition-transform ${showDigest ? 'rotate-180' : ''}`} />
+        </button>
+        {showDigest && (
+          <div className="mt-4 space-y-4">
+            <p className="text-xs text-muted-foreground">
+              Schedule a daily or weekly HTML email summarizing the health score, top 5 slowest endpoints, and any triggered alerts. Sent to the shift handover notify-emails list.
+            </p>
+
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-sm">Schedule:</span>
+                <Select
+                  value={config?.frequency ?? 'daily'}
+                  onValueChange={(v) => setDigestMut.mutate({ frequency: v as 'daily' | 'weekly' | 'off' })}
+                >
+                  <SelectTrigger className="w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="daily">Daily</SelectItem>
+                    <SelectItem value="weekly">Weekly</SelectItem>
+                    <SelectItem value="off">Off</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <button
+                onClick={() => setDigestMut.mutate({ enabled: !(config?.enabled ?? false) })}
+                disabled={setDigestMut.isPending}
+                className="flex items-center gap-1 text-sm"
+              >
+                {config?.enabled ? (
+                  <ToggleRight className="w-8 h-8 text-green-400" />
+                ) : (
+                  <ToggleLeft className="w-8 h-8 text-muted-foreground" />
+                )}
+                <span className="text-xs">{config?.enabled ? 'Enabled' : 'Disabled'}</span>
+              </button>
+
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => sendDigestMut.mutate()}
+                disabled={sendDigestMut.isPending}
+                className="ml-auto"
+              >
+                <Zap className="w-3 h-3 mr-1" />
+                {sendDigestMut.isPending ? 'Sending...' : 'Send Digest Now'}
+              </Button>
+            </div>
+
+            {config?.lastSentAt && (
+              <p className="text-xs text-muted-foreground">
+                Last sent: {new Date(config.lastSentAt).toLocaleString()}
+              </p>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 // ─── Health Score Badge ───────────────────────────────────────────────────────
 function HealthScoreBadge() {
