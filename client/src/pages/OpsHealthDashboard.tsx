@@ -241,6 +241,12 @@ export default function OpsHealthDashboard() {
           {/* Health Score History Chart */}
           <HealthScoreHistoryPanel />
 
+          {/* Anomaly Detection History */}
+          <AnomalyHistoryPanel />
+
+          {/* PDF Report Download */}
+          <PdfReportPanel />
+
           {/* Email Digest Config */}
           <DigestConfigPanel />
         </TabsContent>
@@ -2637,6 +2643,194 @@ function HealthScoreChart({ data }: { data: any[] }) {
     <div style={{ height: '220px' }}>
       <canvas ref={canvasRef} style={{ width: '100%', height: '100%' }} />
     </div>
+  );
+}
+
+// ─── Anomaly History Panel ─────────────────────────────────────────────────
+function AnomalyHistoryPanel() {
+  const [showAnomalies, setShowAnomalies] = useState(false);
+  const anomalyQ = trpc.opsHealth.getAnomalyHistory.useQuery(
+    { days: 30 },
+    { staleTime: STALE_STABLE, enabled: showAnomalies }
+  );
+
+  return (
+    <Card>
+      <CardContent className="pt-4">
+        <button
+          onClick={() => setShowAnomalies(!showAnomalies)}
+          className="w-full flex items-center justify-between text-left"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-400" />
+            <span className="font-medium">Anomaly Detection</span>
+            <span className="text-xs text-muted-foreground">(auto-escalates on &gt;15pt drops)</span>
+          </div>
+          <ChevronDown className={`w-4 h-4 transition-transform ${showAnomalies ? 'rotate-180' : ''}`} />
+        </button>
+        {showAnomalies && (
+          <div className="mt-4">
+            {anomalyQ.isLoading ? (
+              <div className="text-center py-4 text-muted-foreground">Loading anomaly history...</div>
+            ) : !Array.isArray(anomalyQ.data) || anomalyQ.data.length === 0 ? (
+              <div className="text-center py-6 text-muted-foreground">
+                <AlertTriangle className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                <p className="text-sm">No anomalies detected in the last 30 days.</p>
+                <p className="text-xs mt-1">The system monitors hourly snapshots and alerts when the score drops by 15+ points.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground mb-3">
+                  {anomalyQ.data.length} anomal{anomalyQ.data.length === 1 ? 'y' : 'ies'} detected in the last 30 days
+                </p>
+                {anomalyQ.data.map((a: any) => (
+                  <div key={a.id} className="flex items-center gap-3 p-3 rounded-lg bg-red-500/5 border border-red-500/20">
+                    <div className="flex items-center gap-1">
+                      <TrendingDown className="w-4 h-4 text-red-400" />
+                      <span className="text-lg font-bold text-red-400">-{a.drop_amount}</span>
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-sm">
+                        <span className="text-muted-foreground">Score:</span>{' '}
+                        <span className="font-mono">{a.previous_score}</span>
+                        <span className="text-muted-foreground"> → </span>
+                        <span className="font-mono text-red-400">{a.current_score}</span>
+                        <span className="text-muted-foreground ml-2">Grade:</span>{' '}
+                        <span>{a.previous_grade} → {a.current_grade}</span>
+                      </div>
+                    </div>
+                    <div className="text-xs text-muted-foreground whitespace-nowrap">
+                      {new Date(a.created_at).toLocaleString()}
+                    </div>
+                    {a.notified === 1 && (
+                      <Badge variant="outline" className="text-xs text-green-400 border-green-400/30">Notified</Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── PDF Report Panel ──────────────────────────────────────────────────────
+function PdfReportPanel() {
+  const [generating, setGenerating] = useState(false);
+  const pdfQ = trpc.opsHealth.generatePdfReport.useQuery(undefined, {
+    enabled: false, // manual trigger only
+  });
+
+  const handleDownload = async () => {
+    setGenerating(true);
+    try {
+      const result = await pdfQ.refetch();
+      if (!result.data) {
+        toast.error('Failed to generate report data');
+        return;
+      }
+      const data = result.data;
+
+      // Build a comprehensive HTML report for print/PDF
+      const gradeColor = data.healthScore >= 90 ? '#22c55e' : data.healthScore >= 75 ? '#84cc16' : data.healthScore >= 60 ? '#eab308' : data.healthScore >= 40 ? '#f97316' : '#ef4444';
+      const reportHtml = `<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>Ops Health Report - ${new Date().toLocaleDateString()}</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #fff; color: #1e293b; max-width: 800px; margin: 0 auto; padding: 40px 32px; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin-top: 32px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+  .score-card { display: flex; align-items: center; gap: 24px; background: #f8fafc; border-radius: 12px; padding: 24px; margin: 16px 0; }
+  .score-big { font-size: 64px; font-weight: 900; line-height: 1; }
+  .grade-badge { display: inline-block; padding: 4px 16px; border-radius: 20px; font-size: 20px; font-weight: 700; }
+  .breakdown { display: flex; gap: 24px; margin-top: 12px; }
+  .breakdown div { text-align: center; }
+  .breakdown .label { font-size: 11px; color: #64748b; }
+  .breakdown .value { font-size: 20px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  th { text-align: left; padding: 8px 12px; background: #f1f5f9; font-size: 12px; text-transform: uppercase; color: #64748b; }
+  td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+  .anomaly-row { background: #fef2f2; }
+  .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8; text-align: center; }
+  @media print { body { padding: 20px; } }
+</style>
+</head><body>
+<h1>Operations Health Report</h1>
+<p style="color:#64748b;margin-top:0">Generated ${new Date(data.generatedAt).toLocaleString()}</p>
+
+<div class="score-card">
+  <div class="score-big" style="color:${gradeColor}">${data.healthScore}</div>
+  <div>
+    <div class="grade-badge" style="background:${gradeColor}22;color:${gradeColor}">Grade ${data.grade}</div>
+    <div class="breakdown">
+      <div><div class="label">Response Time</div><div class="value">${data.snapshots.length > 0 ? data.snapshots[data.snapshots.length - 1].rtScore : '-'}/25</div></div>
+      <div><div class="label">Slow Queries</div><div class="value">${data.snapshots.length > 0 ? data.snapshots[data.snapshots.length - 1].sqScore : '-'}/25</div></div>
+      <div><div class="label">Error Rate</div><div class="value">${data.snapshots.length > 0 ? data.snapshots[data.snapshots.length - 1].errScore : '-'}/25</div></div>
+      <div><div class="label">Alert Status</div><div class="value">${data.snapshots.length > 0 ? data.snapshots[data.snapshots.length - 1].alertScore : '-'}/25</div></div>
+    </div>
+  </div>
+</div>
+
+<h2>Score Trend (7 Days)</h2>
+${data.snapshots.length > 0 ? `<table><thead><tr><th>Time</th><th>Score</th><th>Grade</th><th>RT</th><th>SQ</th><th>Err</th><th>Alert</th></tr></thead><tbody>
+${data.snapshots.slice(-48).map((s: any) => `<tr><td>${new Date(s.createdAt).toLocaleString()}</td><td><strong>${s.total}</strong></td><td>${s.grade}</td><td>${s.rtScore}/25</td><td>${s.sqScore}/25</td><td>${s.errScore}/25</td><td>${s.alertScore}/25</td></tr>`).join('')}
+</tbody></table>` : '<p style="color:#94a3b8">No snapshot data available yet.</p>'}
+
+${data.anomalies.length > 0 ? `<h2>Anomalies Detected (7 Days)</h2>
+<table><thead><tr><th>Time</th><th>Drop</th><th>Previous</th><th>Current</th><th>Grade Change</th></tr></thead><tbody>
+${data.anomalies.map((a: any) => `<tr class="anomaly-row"><td>${new Date(a.createdAt).toLocaleString()}</td><td style="color:#ef4444;font-weight:700">-${a.dropAmount}</td><td>${a.previousScore}/100</td><td>${a.currentScore}/100</td><td>${a.previousGrade} → ${a.currentGrade}</td></tr>`).join('')}
+</tbody></table>` : ''}
+
+${data.indexSuggestions.length > 0 ? `<h2>Index Suggestions</h2>
+<table><thead><tr><th>Table</th><th>Columns</th><th>Priority</th><th>Reason</th></tr></thead><tbody>
+${data.indexSuggestions.map((s: any) => `<tr><td>${s.table}</td><td><code>${s.columns}</code></td><td>${s.priority}</td><td>${s.reason}</td></tr>`).join('')}
+</tbody></table>` : ''}
+
+<div class="footer">
+  <p>TriveraCore Operations Health Report — Confidential</p>
+</div>
+</body></html>`;
+
+      // Open in new tab for print/save as PDF
+      const blob = new Blob([reportHtml], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (win) {
+        win.onload = () => {
+          setTimeout(() => win.print(), 500);
+        };
+      }
+      toast.success('Report generated — use Print > Save as PDF');
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to generate report');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardContent className="pt-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Download className="w-4 h-4 text-blue-400" />
+            <span className="font-medium">Weekly PDF Report</span>
+            <span className="text-xs text-muted-foreground">Health score + trends + anomalies + index suggestions</span>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleDownload}
+            disabled={generating}
+          >
+            <Download className="w-3 h-3 mr-1" />
+            {generating ? 'Generating...' : 'Download Report'}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

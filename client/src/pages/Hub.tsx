@@ -195,7 +195,7 @@ const WORKSPACE_CARDS: Array<{
   { id: "financial",   label: "Financial Intelligence",  desc: "FinCrime, KYC/AML, crypto tracing, detection engine",  icon: DollarSign,    path: "/financial-investigations", color: "oklch(0.480 0.160 145)" },
   { id: "investigations", label: "Investigations",      desc: "HR, supply chain, entity graph, AI playbooks",         icon: Search,        path: "/hr-investigations",      color: "oklch(0.500 0.160 60)" },
   { id: "compliance",  label: "Compliance",             desc: "7 frameworks: GDPR, ISO, NIST, SOC 2, SOX, ITIL, AI Discipline", icon: Scale,         path: "/compliance",             color: "oklch(0.480 0.180 170)" },
-  { id: "operations",  label: "Operations & Team",      desc: "Ops health, safety guardrails, scorecard, hours, PTO",  icon: BarChart2,     path: "/td-dashboard",           color: "oklch(0.500 0.160 80)" },
+  { id: "operations",  label: "Operations & Team",      desc: "Ops health with anomaly detection, PDF reports, email digest, scorecard, hours, PTO",  icon: BarChart2,     path: "/td-dashboard",           color: "oklch(0.500 0.160 80)" },
   { id: "knowledge",   label: "Knowledge Base",         desc: "Automated training plans, 13-week onboarding, AI SOP Bot", icon: GraduationCap, path: "/sop-bot",                color: "oklch(0.480 0.140 200)" },
   { id: "admin",       label: "Administration",         desc: "Multi-tenant, identity governance, API analytics, config", icon: Settings,      path: "/admin",                  color: "oklch(0.400 0.080 250)" },
 ];

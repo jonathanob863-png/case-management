@@ -4406,3 +4406,16 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Ops Health email digest — daily/weekly HTML email summary with health score card (grade + 4 component breakdown), top 5 slowest endpoints table, active alert section; DigestConfigPanel with enable toggle, frequency selector (daily/weekly/off), Send Now button; scheduled at 07:00 UTC via managedInterval; sends to shift handover notify-emails + owner
 - [x] Index auto-apply — ToggleRight/ToggleLeft toggle in IndexSuggestionsPanel; ops_auto_apply_config table; 5-minute scheduler checks for high-priority suggestions and auto-creates indexes; owner notified on each auto-apply with list of created indexes
 - [x] Health score history — health_score_snapshots table with total/grade/rt_score/sq_score/err_score/alert_score/p99/slow_count/error_rate; hourly snapshot scheduler with 30-day cleanup; HealthScoreHistoryPanel with collapsible chart/table toggle, 1d/3d/7d/14d/30d range selector; HealthScoreChart canvas with grade-colored line, area fill, grid bands, and data points
+
+## Ops Health Round 7 — Anomaly Detection + PDF Report (April 2026)
+- [x] Anomaly detection on health score history — hourly snapshot scheduler compares current vs previous score; >15pt drop triggers notifyOwner + notifyTeamEmails to shift handover list; logs to health_score_anomalies table; AnomalyHistoryPanel with collapsible list showing score/grade changes with timestamps and notification badges
+- [x] Consolidated Ops Health PDF report — generatePdfReport tRPC procedure aggregates digest HTML, 7-day snapshots, anomaly history, index suggestions; PdfReportPanel with Download Report button opens print-ready HTML in new tab for Save as PDF
+- [x] Update website UI — Hub Operations card description updated; Ops Health tab now includes AnomalyHistoryPanel and PdfReportPanel between HealthScoreHistoryPanel and DigestConfigPanel
+- [x] Update README — Ops Health Dashboard subsection with 9-tab feature table, anomaly detection/email digest/PDF report descriptions; Scheduled Jobs updated to 17; test counts updated to 1,335+/63; Recently Shipped updated with 5 new entries
+- [x] Sync to GitHub (via checkpoint)
+
+## Documentation (April 2026)
+- [ ] One-pager — what TriveraCore is, key capabilities, value proposition
+- [ ] User Guide — end-to-end walkthrough for analysts/operators
+- [ ] Owner Guide — admin setup, configuration, scheduling, notifications
+- [ ] Marketing Report — 1-2 page executive summary for stakeholders

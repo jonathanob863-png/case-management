@@ -2,7 +2,7 @@
 
 TriveraCore is a full-stack operations platform built for intelligence, investigations, executive protection, financial crime, and compliance teams. It consolidates over 160 operational modules into a single authenticated web application with 9 dedicated workspaces and 116 sidebar navigation items, covering the complete lifecycle from case intake through regulatory audit to executive reporting.
 
-The platform ships with 200+ routes, 109 tRPC routers, 140+ database tables, 87 standard operating procedures, 90+ reusable UI components, 177 page-level views, 1,326+ automated tests across 62 test suites, 14 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
+The platform ships with 200+ routes, 109 tRPC routers, 140+ database tables, 87 standard operating procedures, 90+ reusable UI components, 177 page-level views, 1,335+ automated tests across 63 test suites, 17 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
 
 **Codebase:** ~226,000 lines of TypeScript across 564 source files (90K+ server, 130K+ client, 6K schema).
 
@@ -56,7 +56,7 @@ The platform ships with 200+ routes, 109 tRPC routers, 140+ database tables, 87 
 | **Maps** | Google Maps JavaScript API (geocoding, directions, drawing, Places, choropleth) |
 | **Payments** | Stripe Checkout with webhook handling |
 | **Email** | SMTP with HTML templates + 4-trigger drip sequence engine |
-| **Testing** | Vitest (1,326+ tests across 62 suites) |
+| **Testing** | Vitest (1,335+ tests across 63 suites) |
 | **Build** | Vite 6 (frontend) + esbuild (server) |
 | **Typography** | Playfair Display (headings), Inter (body), JetBrains Mono (code) via Google Fonts |
 
@@ -191,6 +191,29 @@ Additional compliance modules include MCA/RCSA Attestation (`/attestation`), AI 
 | **Scorecard** | `/scorecard` | Regional KPIs with anomaly detection, trend charts, and CSV import |
 | **Project Dashboard** | `/projects` | Kanban and Gantt views for project management |
 | **Automated Reports** | `/automated-reports` | Report generation with approval pipeline and email delivery |
+| **Ops Health Dashboard** | `/ops-health` | 9-tab infrastructure dashboard (see below) |
+
+### Ops Health Dashboard
+
+The Ops Health Dashboard (`/ops-health`) provides real-time infrastructure monitoring across 9 tabs and 33+ tRPC procedures:
+
+| Tab | Features |
+|---|---|
+| **Health Score** | Composite 0–100 score (4 dimensions: response time, slow queries, error rate, alert status), letter grade A–F, hourly history chart with 1d–30d range selector, anomaly detection (auto-escalates on >15-point drops), downloadable PDF report, email digest configuration |
+| **Response Time** | Per-endpoint p50/p95/p99 latency, global stats, latency history ring buffer with purge, configurable alert thresholds (per-role overrides), breach tracking |
+| **Slow Queries** | Live slow query ring buffer, AI-powered index suggestions with auto-apply toggle, query pattern analysis, alert configuration |
+| **Safety Guardrails** | Built-in + custom guardrail rules, guardrail tester, audit log, guardrail history |
+| **Canary Deployments** | Canary status tracking, rollback controls, deployment history |
+| **Circuit Breakers** | LLM circuit breaker state, failure tracking, manual reset |
+| **Compliance Digest** | Compliance framework status summary, scheduled digest emails |
+| **Audit Log** | Full audit trail of all ops health actions |
+| **Index Suggestions** | Database index recommendations with priority scoring, one-click apply, auto-apply scheduler (5-minute cycle for high-priority suggestions) |
+
+**Anomaly Detection** — The hourly snapshot scheduler compares each new health score against the previous snapshot. If the score drops by 15 or more points, the system automatically notifies the project owner and the shift handover email list, and logs the anomaly to the `health_score_anomalies` table.
+
+**Email Digest** — Configurable daily or weekly HTML email summarising the composite health score, top 5 slowest endpoints, and active alerts. Sent to the shift handover notify-emails list at 07:00 UTC.
+
+**PDF Report** — On-demand downloadable report combining the health score card, 7-day score trend table, anomaly history, and index suggestions. Opens in a print-ready HTML window for Save as PDF.
 
 ---
 
@@ -370,7 +393,7 @@ Both modes use `protectedProcedure` for authenticated routes and `adminProcedure
 
 ## Scheduled Jobs
 
-The platform runs 14 background jobs via `setInterval`:
+The platform runs 17 background jobs via `setInterval`:
 
 | Job | Interval | Purpose |
 |---|---|---|
@@ -388,6 +411,9 @@ The platform runs 14 background jobs via `setInterval`:
 | Calendar Reminders | Hourly | Email reminders for upcoming compliance deadlines |
 | Monitoring Digest | Configurable | Automated monitoring search result digests |
 | Cron Scheduler | 1 min | Execute user-configured scheduled tasks |
+| Ops Health Digest | 1 min (checks 07:00 UTC) | Daily/weekly HTML email digest of health score, top 5 slowest endpoints, active alerts |
+| Health Score Snapshot | Hourly | Persist composite health score to `health_score_snapshots` table; anomaly detection triggers on >15-point drops |
+| Index Auto-Apply | 5 min | Auto-create high-priority database indexes from slow query analysis; notifies owner on each apply |
 
 ---
 
@@ -544,7 +570,7 @@ Create a `.env` file in the project root. See `server/_core/env.ts` for the full
 pnpm test
 ```
 
-Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **1,326+ tests across 62 test files**. Key test files include:
+Tests use **Vitest** and are located in `server/*.test.ts`. The test suite includes **1,335+ tests across 63 test files**. Key test files include:
 
 | Test File | Coverage |
 |---|---|
@@ -704,6 +730,11 @@ Configure alerting with environment variables:
 - **Choropleth Activity Tab** — CountryRiskPanel on Geo Intel Map now includes an Activity tab showing recent OSINT events for the selected country with severity badges, category icons, and navigation to RAZOR feed.
 - **Agent Security Scanning SOP** — Standard operating procedure for running snyk/agent-scan against agentic AI pipelines, with CI integration guidance and remediation workflow.
 - **Skill Architecture Pattern** — SKILL.yaml metadata standard documented for standardising TriveraCore agent skill definitions, following the progressive disclosure pattern from scientific-agent-skills.
+- **Ops Health Anomaly Detection** — Hourly health score snapshots with automatic anomaly detection. When the composite score drops by 15+ points between consecutive snapshots, the system auto-escalates to the project owner and shift handover email list, and logs the event to `health_score_anomalies` for audit.
+- **Ops Health Email Digest** — Configurable daily or weekly HTML email summarising the composite health score (with 4-dimension breakdown), top 5 slowest endpoints, and active alerts. Includes DigestConfigPanel with enable toggle, frequency selector, and Send Now button.
+- **Ops Health PDF Report** — On-demand downloadable report combining health score card, 7-day score trend table, anomaly history, and index suggestions. Opens in a print-ready HTML window for browser Save as PDF.
+- **Index Auto-Apply** — Toggle in the Suggested Indexes tab that enables automatic creation of high-priority database indexes every 5 minutes, with owner notification on each apply.
+- **Health Score History** — Hourly persistence of composite score to `health_score_snapshots` table with 30-day retention. HealthScoreHistoryPanel with collapsible chart/table toggle and 1d/3d/7d/14d/30d range selector. Canvas-based chart with grade-colored line, area fill, and grid bands.
 
 ---
 

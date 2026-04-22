@@ -735,4 +735,100 @@ export const opsHealthRouter = router({
         return [];
       }
     }),
+
+  // ─── Anomaly History ──────────────────────────────────────────────────
+  getAnomalyHistory: protectedProcedure
+    .input(z.object({
+      days: z.number().min(1).max(90).default(30),
+    }).optional())
+    .query(async ({ input }) => {
+      const days = input?.days ?? 30;
+      const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+        .toISOString().slice(0, 19).replace('T', ' ');
+      try {
+        await rawExecute(`
+          CREATE TABLE IF NOT EXISTS health_score_anomalies (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            previous_score INT NOT NULL,
+            current_score INT NOT NULL,
+            drop_amount INT NOT NULL,
+            previous_grade VARCHAR(2),
+            current_grade VARCHAR(2),
+            notified TINYINT(1) DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+          )
+        `);
+        return await rawQuery<any>(
+          'SELECT * FROM health_score_anomalies WHERE created_at >= ? ORDER BY created_at DESC',
+          [cutoff]
+        );
+      } catch {
+        return [];
+      }
+    }),
+
+  // ─── Generate Ops Health PDF Report ────────────────────────────────────
+  generatePdfReport: protectedProcedure
+    .query(async () => {
+      const { generateOpsHealthDigest } = await import('../../opsHealthDigest.js');
+      const { html, subject, healthScore, grade } = await generateOpsHealthDigest();
+
+      // Get index suggestions
+      const { analyzeSlowQueriesForIndexes } = await import('../../rawDb.js');
+      const suggestions = analyzeSlowQueriesForIndexes();
+
+      // Get anomaly history (last 7 days)
+      let anomalies: any[] = [];
+      try {
+        const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+          .toISOString().slice(0, 19).replace('T', ' ');
+        anomalies = await rawQuery<any>(
+          'SELECT * FROM health_score_anomalies WHERE created_at >= ? ORDER BY created_at DESC LIMIT 10',
+          [cutoff]
+        );
+      } catch { /* table may not exist */ }
+
+      // Get recent snapshots for trend
+      let snapshots: any[] = [];
+      try {
+        const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+          .toISOString().slice(0, 19).replace('T', ' ');
+        snapshots = await rawQuery<any>(
+          'SELECT * FROM health_score_snapshots WHERE created_at >= ? ORDER BY created_at ASC',
+          [cutoff]
+        );
+      } catch { /* table may not exist */ }
+
+      return {
+        digestHtml: html,
+        subject,
+        healthScore,
+        grade,
+        indexSuggestions: suggestions.map((s: any) => ({
+          table: s.table,
+          columns: s.columns,
+          priority: s.priority,
+          createStatement: s.createStatement,
+          reason: s.reason,
+        })),
+        anomalies: anomalies.map((a: any) => ({
+          previousScore: a.previous_score,
+          currentScore: a.current_score,
+          dropAmount: a.drop_amount,
+          previousGrade: a.previous_grade,
+          currentGrade: a.current_grade,
+          createdAt: a.created_at,
+        })),
+        snapshots: snapshots.map((s: any) => ({
+          total: s.total,
+          grade: s.grade,
+          rtScore: s.rt_score,
+          sqScore: s.sq_score,
+          errScore: s.err_score,
+          alertScore: s.alert_score,
+          createdAt: s.created_at,
+        })),
+        generatedAt: new Date().toISOString(),
+      };
+    }),
 });

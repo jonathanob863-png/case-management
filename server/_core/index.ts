@@ -1720,6 +1720,64 @@ managedInterval(async () => {
       [total, grade, rtScore, sqScore, errScore, alertScore, latency.p99, slowCount, latency.errorRate]
     );
 
+    // ─── Anomaly Detection ───────────────────────────────────────────────
+    // Compare current score against the previous snapshot; if drop > 15 points, escalate
+    try {
+      const prevRows = await rawQuery<any>(
+        'SELECT total, grade FROM health_score_snapshots ORDER BY created_at DESC LIMIT 2'
+      );
+      // prevRows[0] is the one we just inserted, prevRows[1] is the previous
+      if (prevRows.length >= 2) {
+        const currentTotal = prevRows[0].total;
+        const previousTotal = prevRows[1].total;
+        const drop = previousTotal - currentTotal;
+        if (drop >= 15) {
+          console.warn(`[HealthAnomaly] Score dropped ${drop} points (${previousTotal} → ${currentTotal})`);
+          const { notifyOwner } = await import('./notification.js');
+          const dropGrade = currentTotal >= 90 ? 'A' : currentTotal >= 75 ? 'B' : currentTotal >= 60 ? 'C' : currentTotal >= 40 ? 'D' : 'F';
+          const prevGrade = previousTotal >= 90 ? 'A' : previousTotal >= 75 ? 'B' : previousTotal >= 60 ? 'C' : previousTotal >= 40 ? 'D' : 'F';
+          await notifyOwner({
+            title: `Health Score Anomaly: ${drop}-point drop detected (${prevGrade}→${dropGrade})`,
+            content: `The health score dropped by ${drop} points in the last hour.\n\nPrevious: ${previousTotal}/100 (Grade ${prevGrade})\nCurrent: ${currentTotal}/100 (Grade ${dropGrade})\n\nBreakdown:\n• Response Time: ${rtScore}/25\n• Slow Queries: ${sqScore}/25\n• Error Rate: ${errScore}/25\n• Alert Status: ${alertScore}/25\n\nPlease investigate immediately.`,
+          });
+          // Also send to shift handover emails
+          try {
+            const shiftRows = await rawQuery<any>('SELECT notify_emails FROM razor_shift_handover_config LIMIT 1');
+            if (shiftRows.length > 0 && shiftRows[0].notify_emails) {
+              const emails = shiftRows[0].notify_emails.split(',').map((e: string) => e.trim()).filter(Boolean);
+              if (emails.length > 0) {
+                const { notifyTeamEmails } = await import('./notification.js');
+                await notifyTeamEmails(emails, {
+                  title: `Health Score Anomaly: ${drop}-point drop (${prevGrade}→${dropGrade})`,
+                  content: `Score dropped ${drop} points (${previousTotal}→${currentTotal}) in the last hour. Investigate immediately.`,
+                });
+              }
+            }
+          } catch { /* shift handover table may not exist */ }
+
+          // Log anomaly to DB for history
+          await rawExecute(`
+            CREATE TABLE IF NOT EXISTS health_score_anomalies (
+              id INT AUTO_INCREMENT PRIMARY KEY,
+              previous_score INT NOT NULL,
+              current_score INT NOT NULL,
+              drop_amount INT NOT NULL,
+              previous_grade VARCHAR(2),
+              current_grade VARCHAR(2),
+              notified TINYINT(1) DEFAULT 1,
+              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+          `);
+          await rawExecute(
+            'INSERT INTO health_score_anomalies (previous_score, current_score, drop_amount, previous_grade, current_grade) VALUES (?, ?, ?, ?, ?)',
+            [previousTotal, currentTotal, drop, prevGrade, dropGrade]
+          );
+        }
+      }
+    } catch (anomalyErr: any) {
+      console.error('[HealthAnomaly] Detection error:', anomalyErr?.message);
+    }
+
     // Cleanup: keep only 30 days of snapshots
     await rawExecute(
       `DELETE FROM health_score_snapshots WHERE created_at < DATE_SUB(NOW(), INTERVAL 30 DAY)`
