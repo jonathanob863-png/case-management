@@ -259,6 +259,121 @@ export function getSlowQueryRing(): SlowQueryEntry[] {
   return [...slowQueryRing];
 }
 
+// ─── Auto-Index Suggestions ──────────────────────────────────────────────────
+// Analyzes slow queries to find repeated table+column patterns in WHERE/ORDER BY
+// and suggests indexes that could improve performance.
+
+interface IndexSuggestion {
+  table: string;
+  columns: string[];
+  reason: string;
+  queryCount: number;
+  avgDurationMs: number;
+  sampleQuery: string;
+  priority: 'high' | 'medium' | 'low';
+}
+
+/** Parse a SQL query to extract table name and WHERE/ORDER BY columns */
+function parseSqlPatterns(sql: string): { table: string; whereColumns: string[]; orderColumns: string[] } | null {
+  const normalized = sql.replace(/\s+/g, ' ').trim().toUpperCase();
+  
+  // Extract table name from SELECT...FROM or UPDATE...SET or DELETE FROM
+  let table = '';
+  const fromMatch = sql.match(/FROM\s+([`'"]?)(\w+)\1/i);
+  const updateMatch = sql.match(/UPDATE\s+([`'"]?)(\w+)\1/i);
+  const deleteMatch = sql.match(/DELETE\s+FROM\s+([`'"]?)(\w+)\1/i);
+  if (fromMatch) table = fromMatch[2];
+  else if (updateMatch) table = updateMatch[2];
+  else if (deleteMatch) table = deleteMatch[2];
+  if (!table) return null;
+
+  // Extract WHERE columns (simple patterns: col = ?, col IN (?), col LIKE ?)
+  const whereColumns: string[] = [];
+  const whereMatch = sql.match(/WHERE\s+(.+?)(?:ORDER|GROUP|LIMIT|HAVING|$)/is);
+  if (whereMatch) {
+    const whereClause = whereMatch[1];
+    const colMatches = whereClause.matchAll(/([`'"]?)(\w+)\1\s*(?:=|IN|LIKE|>|<|>=|<=|!=|IS)\s/gi);
+    for (const m of colMatches) {
+      const col = m[2].toLowerCase();
+      // Skip common non-column words
+      if (!['and', 'or', 'not', 'null', 'true', 'false', 'select', 'from'].includes(col)) {
+        whereColumns.push(col);
+      }
+    }
+  }
+
+  // Extract ORDER BY columns
+  const orderColumns: string[] = [];
+  const orderMatch = sql.match(/ORDER\s+BY\s+(.+?)(?:LIMIT|$)/is);
+  if (orderMatch) {
+    const orderClause = orderMatch[1];
+    const colMatches = orderClause.matchAll(/([`'"]?)(\w+)\1(?:\s+(?:ASC|DESC))?/gi);
+    for (const m of colMatches) {
+      const col = m[2].toLowerCase();
+      if (!['asc', 'desc'].includes(col)) {
+        orderColumns.push(col);
+      }
+    }
+  }
+
+  return { table: table.toLowerCase(), whereColumns: [...new Set(whereColumns)], orderColumns: [...new Set(orderColumns)] };
+}
+
+/** Analyze slow queries and generate index suggestions */
+export function getAutoIndexSuggestions(): IndexSuggestion[] {
+  // Combine ring buffer entries
+  const entries = [...slowQueryRing];
+  if (entries.length === 0) return [];
+
+  // Group by table+columns pattern
+  const patternMap = new Map<string, {
+    table: string;
+    columns: string[];
+    queries: { sql: string; durationMs: number }[];
+  }>();
+
+  for (const entry of entries) {
+    const parsed = parseSqlPatterns(entry.sql);
+    if (!parsed || parsed.whereColumns.length === 0) continue;
+
+    const key = `${parsed.table}:${parsed.whereColumns.sort().join(',')}`;
+    const existing = patternMap.get(key);
+    if (existing) {
+      existing.queries.push({ sql: entry.sql, durationMs: entry.durationMs });
+    } else {
+      patternMap.set(key, {
+        table: parsed.table,
+        columns: parsed.whereColumns,
+        queries: [{ sql: entry.sql, durationMs: entry.durationMs }],
+      });
+    }
+  }
+
+  // Convert to suggestions, sorted by impact
+  const suggestions: IndexSuggestion[] = [];
+  for (const [, pattern] of patternMap) {
+    const avgMs = Math.round(pattern.queries.reduce((s, q) => s + q.durationMs, 0) / pattern.queries.length);
+    const count = pattern.queries.length;
+    const priority = count >= 5 && avgMs >= 1000 ? 'high' : count >= 3 || avgMs >= 800 ? 'medium' : 'low';
+
+    suggestions.push({
+      table: pattern.table,
+      columns: pattern.columns,
+      reason: `${count} slow queries (avg ${avgMs}ms) filter on ${pattern.columns.join(', ')}`,
+      queryCount: count,
+      avgDurationMs: avgMs,
+      sampleQuery: pattern.queries[0].sql.slice(0, 200),
+      priority,
+    });
+  }
+
+  return suggestions.sort((a, b) => {
+    const priorityOrder = { high: 0, medium: 1, low: 2 };
+    if (priorityOrder[a.priority] !== priorityOrder[b.priority]) return priorityOrder[a.priority] - priorityOrder[b.priority];
+    return b.queryCount * b.avgDurationMs - a.queryCount * a.avgDurationMs;
+  });
+}
+
 /** Run a SELECT — returns rows array */
 export async function rawQuery<T = any>(sql: string, params: any[] = []): Promise<T[]> {
   const p = await getRawDb();

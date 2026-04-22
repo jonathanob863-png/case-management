@@ -29,7 +29,7 @@ function formatMinutes(min: number): string {
 }
 
 export default function SlaBreachDashboard() {
-  const dashboardQuery = trpc.aiTimeline.getSlaBreachDashboard.useQuery(undefined, { staleTime: STALE_REALTIME, refetchInterval: 30000, // Auto-refresh every 30s });
+  const dashboardQuery = trpc.aiTimeline.getSlaBreachDashboard.useQuery(undefined, { staleTime: STALE_REALTIME, refetchInterval: 30000 });
   const roleQuery = trpc.aiTimeline.checkUserRole.useQuery(undefined, { staleTime: STALE_REALTIME });
   const userRole = roleQuery.data?.role ?? "user";
   const canEditSla = roleQuery.data?.canEditSlaConfig ?? false;

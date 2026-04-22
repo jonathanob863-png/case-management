@@ -534,4 +534,108 @@ export const opsHealthRouter = router({
       await rawExecute('DELETE FROM stale_time_overrides WHERE id = ?', [input.id]);
       return { success: true };
     }),
+
+  // ─── Auto-Index Suggestions ───────────────────────────────────────────────────────
+  getAutoIndexSuggestions: protectedProcedure.query(async () => {
+    const { getAutoIndexSuggestions } = await import('../rawDb.js');
+    const suggestions = getAutoIndexSuggestions();
+
+    // Also check which indexes already exist to filter out duplicates
+    const existingIndexes: string[] = [];
+    try {
+      const rows = await rawQuery<{ Key_name: string; Table: string; Column_name: string }>(
+        `SELECT DISTINCT TABLE_NAME as \`Table\`, INDEX_NAME as Key_name, COLUMN_NAME as Column_name
+         FROM INFORMATION_SCHEMA.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE()`
+      );
+      for (const row of rows) {
+        existingIndexes.push(`${row.Table.toLowerCase()}:${row.Column_name.toLowerCase()}`);
+      }
+    } catch {
+      // If schema query fails, return suggestions without filtering
+    }
+
+    return suggestions.map(s => ({
+      ...s,
+      indexExists: s.columns.every(col => existingIndexes.includes(`${s.table}:${col}`)),
+      createStatement: `CREATE INDEX idx_${s.table}_${s.columns.join('_')} ON ${s.table} (${s.columns.join(', ')})`,
+    }));
+  }),
+
+  // ─── Composite Health Score ─────────────────────────────────────────────────
+  getHealthScore: protectedProcedure.query(async () => {
+    const { getGlobalLatencyStats } = await import('../responseTimeTracker.js');
+    const { getSlowQueryAlertStatus, getSlowQueryRing } = await import('../rawDb.js');
+
+    const latency = getGlobalLatencyStats();
+    const alertStatus = getSlowQueryAlertStatus();
+    const slowRing = getSlowQueryRing();
+
+    // Score components (each 0-25, total 0-100)
+    // 1. Response Time Score (p99 < 500ms = 25, < 1000ms = 20, < 2000ms = 12, < 5000ms = 5, else 0)
+    let rtScore = 25;
+    if (latency.totalRequests > 0) {
+      if (latency.p99 > 5000) rtScore = 0;
+      else if (latency.p99 > 2000) rtScore = 5;
+      else if (latency.p99 > 1000) rtScore = 12;
+      else if (latency.p99 > 500) rtScore = 20;
+    }
+
+    // 2. Slow Query Score (0 slow = 25, 1-5 = 20, 6-20 = 12, 21-50 = 5, 50+ = 0)
+    const slowCount = slowRing.length;
+    let sqScore = 25;
+    if (slowCount > 50) sqScore = 0;
+    else if (slowCount > 20) sqScore = 5;
+    else if (slowCount > 5) sqScore = 12;
+    else if (slowCount > 0) sqScore = 20;
+
+    // 3. Error Rate Score (0% = 25, <1% = 22, <5% = 15, <10% = 8, else 0)
+    let errScore = 25;
+    if (latency.totalRequests > 0) {
+      const errRate = latency.errorRate;
+      if (errRate > 10) errScore = 0;
+      else if (errRate > 5) errScore = 8;
+      else if (errRate > 1) errScore = 15;
+      else if (errRate > 0) errScore = 22;
+    }
+
+    // 4. Alert Status Score (no alerts = 25, cooldown active = 15, alert firing = 0)
+    let alertScore = 25;
+    if (alertStatus.alertFiring) alertScore = 0;
+    else if (alertStatus.inCooldown) alertScore = 15;
+
+    const total = rtScore + sqScore + errScore + alertScore;
+    const grade = total >= 90 ? 'A' : total >= 75 ? 'B' : total >= 60 ? 'C' : total >= 40 ? 'D' : 'F';
+    const color = total >= 90 ? '#22c55e' : total >= 75 ? '#84cc16' : total >= 60 ? '#eab308' : total >= 40 ? '#f97316' : '#ef4444';
+
+    return {
+      total,
+      grade,
+      color,
+      breakdown: {
+        responseTime: { score: rtScore, max: 25, p99: latency.p99, totalRequests: latency.totalRequests },
+        slowQueries: { score: sqScore, max: 25, count: slowCount },
+        errorRate: { score: errScore, max: 25, rate: latency.errorRate, totalRequests: latency.totalRequests },
+        alertStatus: { score: alertScore, max: 25, firing: alertStatus.alertFiring, cooldown: alertStatus.inCooldown },
+      },
+    };
+  }),
+
+  applyIndexSuggestion: protectedProcedure
+    .input(z.object({ createStatement: z.string() }))
+    .mutation(async ({ input }) => {
+      // Validate it's a CREATE INDEX statement
+      if (!input.createStatement.trim().toUpperCase().startsWith('CREATE INDEX')) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Only CREATE INDEX statements are allowed' });
+      }
+      try {
+        await rawExecute(input.createStatement);
+        return { success: true, message: 'Index created successfully' };
+      } catch (err: any) {
+        if (err?.message?.includes('Duplicate key name')) {
+          return { success: false, message: 'Index already exists' };
+        }
+        throw err;
+      }
+    }),
 });

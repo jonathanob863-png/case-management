@@ -105,14 +105,17 @@ export default function OpsHealthDashboard() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Heart className="w-6 h-6 text-primary" />
-            Operations Health
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Composite health score across 5 operational dimensions — inspired by autonomous ops monitoring
-          </p>
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2">
+              <Heart className="w-6 h-6 text-primary" />
+              Operations Health
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Composite health score across 5 operational dimensions — inspired by autonomous ops monitoring
+            </p>
+          </div>
+          <HealthScoreBadge />
         </div>
         <Button variant="outline" size="sm" onClick={() => health.refetch()}>
           <RefreshCw className="w-4 h-4 mr-1" /> Refresh
@@ -129,6 +132,7 @@ export default function OpsHealthDashboard() {
           <TabsTrigger value="syshealth"><Activity className="w-4 h-4 mr-1" /> System Health</TabsTrigger>
           <TabsTrigger value="slowqueries"><Database className="w-4 h-4 mr-1" /> Slow Queries</TabsTrigger>
           <TabsTrigger value="responsetime"><Timer className="w-4 h-4 mr-1" /> Response Time</TabsTrigger>
+          <TabsTrigger value="indexsuggestions"><Search className="w-4 h-4 mr-1" /> Suggested Indexes</TabsTrigger>
         </TabsList>
 
         {/* ─── HEALTH SCORE TAB ─────────────────────────────────────────── */}
@@ -449,6 +453,10 @@ export default function OpsHealthDashboard() {
 
         <TabsContent value="responsetime" className="space-y-6">
           <ResponseTimePanel />
+        </TabsContent>
+
+        <TabsContent value="indexsuggestions" className="space-y-6">
+          <IndexSuggestionsPanel />
         </TabsContent>
       </Tabs>
     </div>
@@ -1467,6 +1475,7 @@ function ResponseTimePanel() {
   const [showAlertConfig, setShowAlertConfig] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showOverrides, setShowOverrides] = useState(false);
+  const [historyView, setHistoryView] = useState<'chart' | 'table'>('chart');
   const [historyHours, setHistoryHours] = useState(24);
   const [newOverridePattern, setNewOverridePattern] = useState('');
   const [newOverrideMs, setNewOverrideMs] = useState(30000);
@@ -1830,7 +1839,7 @@ function ResponseTimePanel() {
             </button>
             {showHistory && (
               <div className="mt-4 space-y-3">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
                   <span className="text-sm text-muted-foreground">Time range:</span>
                   {[6, 12, 24, 48, 168].map(h => (
                     <Button
@@ -1842,6 +1851,14 @@ function ResponseTimePanel() {
                       {h < 24 ? `${h}h` : `${h / 24}d`}
                     </Button>
                   ))}
+                  <div className="ml-auto flex gap-1">
+                    <Button size="sm" variant={historyView === 'chart' ? 'default' : 'outline'} onClick={() => setHistoryView('chart')} className="text-xs">
+                      Chart
+                    </Button>
+                    <Button size="sm" variant={historyView === 'table' ? 'default' : 'outline'} onClick={() => setHistoryView('table')} className="text-xs">
+                      Table
+                    </Button>
+                  </div>
                 </div>
                 {historyQ.isLoading ? (
                   <div className="text-center py-4 text-muted-foreground">Loading snapshots...</div>
@@ -1849,6 +1866,8 @@ function ResponseTimePanel() {
                   <div className="text-center py-4 text-muted-foreground">
                     No snapshots yet. Snapshots are taken every hour.
                   </div>
+                ) : historyView === 'chart' ? (
+                  <LatencyChart data={historyQ.data || []} />
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -2027,6 +2046,368 @@ function ResponseTimePanel() {
             )}
           </CardContent>
         </Card>
+      </div>
+    </div>
+  );
+}
+
+
+// ─── Latency Trend Chart ──────────────────────────────────────────────────────
+function LatencyChart({ data }: { data: any[] }) {
+  const canvasRef = React.useRef<HTMLCanvasElement>(null);
+
+  React.useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || data.length === 0) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+    const W = rect.width;
+    const H = rect.height;
+
+    // Margins
+    const ml = 55, mr = 15, mt = 20, mb = 50;
+    const cw = W - ml - mr;
+    const ch = H - mt - mb;
+
+    // Clear
+    ctx.clearRect(0, 0, W, H);
+
+    // Data
+    const p50s = data.map((d: any) => d.p50);
+    const p95s = data.map((d: any) => d.p95);
+    const p99s = data.map((d: any) => d.p99);
+    const times = data.map((d: any) => new Date(d.created_at));
+    const allVals = [...p50s, ...p95s, ...p99s];
+    const maxVal = Math.max(...allVals, 1) * 1.1;
+    const minVal = 0;
+
+    // Y-axis scale
+    const yScale = (v: number) => mt + ch - ((v - minVal) / (maxVal - minVal)) * ch;
+    const xScale = (i: number) => ml + (i / Math.max(data.length - 1, 1)) * cw;
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    const gridCount = 5;
+    for (let i = 0; i <= gridCount; i++) {
+      const y = mt + (ch / gridCount) * i;
+      ctx.beginPath();
+      ctx.moveTo(ml, y);
+      ctx.lineTo(ml + cw, y);
+      ctx.stroke();
+    }
+
+    // Y-axis labels
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.font = '11px ui-monospace, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i <= gridCount; i++) {
+      const val = minVal + ((maxVal - minVal) / gridCount) * (gridCount - i);
+      const y = mt + (ch / gridCount) * i;
+      ctx.fillText(`${val.toFixed(0)}ms`, ml - 8, y);
+    }
+
+    // X-axis labels
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const labelCount = Math.min(data.length, 8);
+    const step = Math.max(1, Math.floor(data.length / labelCount));
+    for (let i = 0; i < data.length; i += step) {
+      const x = xScale(i);
+      const t = times[i];
+      const label = `${t.getMonth() + 1}/${t.getDate()} ${t.getHours().toString().padStart(2, '0')}:${t.getMinutes().toString().padStart(2, '0')}`;
+      ctx.fillText(label, x, mt + ch + 8);
+    }
+
+    // Draw line helper
+    const drawLine = (values: number[], color: string, lineWidth: number) => {
+      if (values.length < 2) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      values.forEach((v, i) => {
+        const x = xScale(i);
+        const y = yScale(v);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Area fill
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      values.forEach((v, i) => {
+        const x = xScale(i);
+        const y = yScale(v);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineTo(xScale(values.length - 1), mt + ch);
+      ctx.lineTo(xScale(0), mt + ch);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+
+    // Draw lines: p99 (red), p95 (amber), p50 (green)
+    drawLine(p99s, '#ef4444', 2.5);
+    drawLine(p95s, '#f59e0b', 2);
+    drawLine(p50s, '#22c55e', 1.5);
+
+    // Legend
+    const legendY = H - 12;
+    const legends = [
+      { label: 'p50', color: '#22c55e' },
+      { label: 'p95', color: '#f59e0b' },
+      { label: 'p99', color: '#ef4444' },
+    ];
+    let lx = ml;
+    ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    legends.forEach(({ label, color }) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lx, legendY);
+      ctx.lineTo(lx + 18, legendY);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fillText(label, lx + 22, legendY);
+      lx += 65;
+    });
+
+    // Dots on last point
+    [p50s, p95s, p99s].forEach((vals, idx) => {
+      const colors = ['#22c55e', '#f59e0b', '#ef4444'];
+      const last = vals[vals.length - 1];
+      const x = xScale(vals.length - 1);
+      const y = yScale(last);
+      ctx.fillStyle = colors[idx];
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }, [data]);
+
+  if (data.length === 0) {
+    return <div className="text-center py-8 text-muted-foreground">No snapshot data to chart.</div>;
+  }
+
+  return (
+    <div className="w-full" style={{ height: 280 }}>
+      <canvas
+        ref={canvasRef}
+        style={{ width: '100%', height: '100%' }}
+        className="rounded"
+      />
+    </div>
+  );
+}
+
+
+// ─── Index Suggestions Panel ──────────────────────────────────────────────────
+function IndexSuggestionsPanel() {
+  const suggestionsQ = trpc.opsHealth.getAutoIndexSuggestions.useQuery(undefined, { staleTime: STALE_STABLE });
+  const applyMut = trpc.opsHealth.applyIndexSuggestion.useMutation({
+    onSuccess: (data) => {
+      if (data.success) {
+        toast.success(data.message || "Index created successfully");
+        suggestionsQ.refetch();
+      } else {
+        toast.error(data.message || "Failed to create index");
+      }
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const suggestions = suggestionsQ.data ?? [];
+  const highCount = suggestions.filter(s => s.priority === "high" && !s.indexExists).length;
+  const medCount = suggestions.filter(s => s.priority === "medium" && !s.indexExists).length;
+  const lowCount = suggestions.filter(s => s.priority === "low" && !s.indexExists).length;
+  const existingCount = suggestions.filter(s => s.indexExists).length;
+
+  const priorityColors = {
+    high: "bg-red-500/10 text-red-400 border-red-500/30",
+    medium: "bg-yellow-500/10 text-yellow-400 border-yellow-500/30",
+    low: "bg-blue-500/10 text-blue-400 border-blue-500/30",
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-semibold">Auto-Index Suggestions</h3>
+          <p className="text-sm text-muted-foreground">
+            Analyzed from slow query patterns — suggests missing indexes to improve performance
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => suggestionsQ.refetch()} disabled={suggestionsQ.isFetching}>
+          <RefreshCw className={`w-4 h-4 mr-1 ${suggestionsQ.isFetching ? "animate-spin" : ""}`} /> Refresh
+        </Button>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-4 gap-3">
+        <Card>
+          <CardContent className="pt-3 pb-2 text-center">
+            <p className="text-2xl font-bold text-red-400">{highCount}</p>
+            <p className="text-xs text-muted-foreground">High Priority</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-3 pb-2 text-center">
+            <p className="text-2xl font-bold text-yellow-400">{medCount}</p>
+            <p className="text-xs text-muted-foreground">Medium Priority</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-3 pb-2 text-center">
+            <p className="text-2xl font-bold text-blue-400">{lowCount}</p>
+            <p className="text-xs text-muted-foreground">Low Priority</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-3 pb-2 text-center">
+            <p className="text-2xl font-bold text-green-400">{existingCount}</p>
+            <p className="text-xs text-muted-foreground">Already Indexed</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Suggestions List */}
+      {suggestionsQ.isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <RefreshCw className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : suggestions.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <CheckCircle className="w-10 h-10 mx-auto mb-3 text-green-400 opacity-60" />
+            <p className="text-muted-foreground">No index suggestions — slow query buffer is empty or all patterns are already indexed.</p>
+            <p className="text-xs text-muted-foreground mt-1">Suggestions appear as slow queries accumulate in the ring buffer.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {suggestions.filter(s => !s.indexExists).map((s, i) => (
+            <Card key={i} className={`border ${s.priority === "high" ? "border-red-500/30" : s.priority === "medium" ? "border-yellow-500/30" : "border-blue-500/30"}`}>
+              <CardContent className="pt-4 pb-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Badge variant="outline" className={`text-[10px] ${priorityColors[s.priority]}`}>
+                        {s.priority.toUpperCase()}
+                      </Badge>
+                      <span className="font-mono text-sm font-medium">{s.table}</span>
+                      <span className="text-xs text-muted-foreground">({s.columns.join(", ")})</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{s.reason}</p>
+                    <div className="mt-2 p-2 bg-muted/30 rounded font-mono text-xs text-muted-foreground overflow-x-auto">
+                      {s.createStatement}
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1 truncate">
+                      Sample: {s.sampleQuery}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={() => applyMut.mutate({ createStatement: s.createStatement })}
+                    disabled={applyMut.isPending}
+                  >
+                    {applyMut.isPending ? <RefreshCw className="w-3 h-3 animate-spin mr-1" /> : null}
+                    Apply Index
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+
+          {/* Already Indexed */}
+          {existingCount > 0 && (
+            <div className="pt-2">
+              <p className="text-xs text-muted-foreground mb-2">Already indexed ({existingCount})</p>
+              {suggestions.filter(s => s.indexExists).map((s, i) => (
+                <div key={i} className="flex items-center gap-2 py-1 text-xs text-muted-foreground opacity-60">
+                  <CheckCircle className="w-3 h-3 text-green-400" />
+                  <span className="font-mono">{s.table}.{s.columns.join(",")}</span>
+                  <span>— {s.queryCount} queries, avg {s.avgDurationMs}ms</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+// ─── Health Score Badge ───────────────────────────────────────────────────────
+function HealthScoreBadge() {
+  const scoreQ = trpc.opsHealth.getHealthScore.useQuery(undefined, { staleTime: STALE_REALTIME });
+  const data = scoreQ.data;
+
+  if (!data) return null;
+
+  const { total, grade, color, breakdown } = data;
+
+  // SVG ring gauge
+  const radius = 28;
+  const circumference = 2 * Math.PI * radius;
+  const progress = (total / 100) * circumference;
+
+  return (
+    <div className="relative group">
+      <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border/50">
+        <svg width="68" height="68" viewBox="0 0 68 68">
+          {/* Background ring */}
+          <circle cx="34" cy="34" r={radius} fill="none" stroke="currentColor" strokeWidth="5" className="text-muted/30" />
+          {/* Progress ring */}
+          <circle
+            cx="34" cy="34" r={radius} fill="none"
+            stroke={color} strokeWidth="5"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference - progress}
+            strokeLinecap="round"
+            transform="rotate(-90 34 34)"
+            style={{ transition: "stroke-dashoffset 0.5s ease" }}
+          />
+          {/* Grade text */}
+          <text x="34" y="30" textAnchor="middle" fill={color} fontSize="18" fontWeight="bold">{grade}</text>
+          <text x="34" y="44" textAnchor="middle" fill="currentColor" fontSize="10" className="text-muted-foreground">{total}/100</text>
+        </svg>
+        <div className="text-xs space-y-0.5">
+          <div className="flex items-center gap-1.5">
+            <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: breakdown.responseTime.score >= 20 ? "#22c55e" : breakdown.responseTime.score >= 12 ? "#eab308" : "#ef4444" }} />
+            <span className="text-muted-foreground">p99: {breakdown.responseTime.score}/{breakdown.responseTime.max}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: breakdown.slowQueries.score >= 20 ? "#22c55e" : breakdown.slowQueries.score >= 12 ? "#eab308" : "#ef4444" }} />
+            <span className="text-muted-foreground">Slow: {breakdown.slowQueries.score}/{breakdown.slowQueries.max}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: breakdown.errorRate.score >= 20 ? "#22c55e" : breakdown.errorRate.score >= 12 ? "#eab308" : "#ef4444" }} />
+            <span className="text-muted-foreground">Err: {breakdown.errorRate.score}/{breakdown.errorRate.max}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: breakdown.alertStatus.score >= 20 ? "#22c55e" : breakdown.alertStatus.score >= 12 ? "#eab308" : "#ef4444" }} />
+            <span className="text-muted-foreground">Alert: {breakdown.alertStatus.score}/{breakdown.alertStatus.max}</span>
+          </div>
+        </div>
       </div>
     </div>
   );
