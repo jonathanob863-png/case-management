@@ -295,6 +295,17 @@ export default function HowItWorks() {
           </p>
         </div>
 
+        {/* ── Platform overview infographic ─────────────────────────────────── */}
+        <div style={{ marginBottom: 56 }}>
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: C.muted, marginBottom: 6 }}>Visual overview</div>
+            <h2 style={{ fontSize: 22, fontWeight: 800, color: C.fg, letterSpacing: "-0.015em" }}>Platform Architecture</h2>
+          </div>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+            <img src="/manus-storage/01-platform-overview_dd918958.png" alt="TriveraCore Platform Overview" style={{ width: "100%", display: "block" }} />
+          </div>
+        </div>
+
         {/* ── End-to-end flow ──────────────────────────────────────────────────── */}
         <div style={{ marginBottom: 56 }}>
           <div style={{ marginBottom: 20 }}>
@@ -326,6 +337,17 @@ export default function HowItWorks() {
                 );
               })}
             </div>
+          </div>
+        </div>
+
+        {/* ── Case lifecycle infographic ──────────────────────────────────── */}
+        <div style={{ marginBottom: 56 }}>
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: C.muted, marginBottom: 6 }}>Visual guide</div>
+            <h2 style={{ fontSize: 22, fontWeight: 800, color: C.fg, letterSpacing: "-0.015em" }}>End-to-End Case Lifecycle</h2>
+          </div>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+            <img src="/manus-storage/02-case-lifecycle_9cbf1914.png" alt="Case Lifecycle" style={{ width: "100%", display: "block" }} />
           </div>
         </div>
 
@@ -410,6 +432,17 @@ export default function HowItWorks() {
           </div>
         </div>
 
+        {/* ── Compliance infographic ───────────────────────────────────────── */}
+        <div style={{ marginBottom: 56 }}>
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: C.muted, marginBottom: 6 }}>Visual guide</div>
+            <h2 style={{ fontSize: 22, fontWeight: 800, color: C.fg, letterSpacing: "-0.015em" }}>Compliance Framework Map</h2>
+          </div>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+            <img src="/manus-storage/03-compliance-framework_571027c9.png" alt="Compliance Framework" style={{ width: "100%", display: "block" }} />
+          </div>
+        </div>
+
         {/* ── AI Red Teaming deep-dive ─────────────────────────────────────────── */}
         <div style={{ marginBottom: 56 }}>
           <div style={{ marginBottom: 20 }}>
@@ -474,6 +507,33 @@ export default function HowItWorks() {
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        {/* ── AI Red Teaming + AI Tiers infographics ──────────────────────── */}
+        <div style={{ marginBottom: 56 }}>
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: C.muted, marginBottom: 6 }}>Visual guides</div>
+            <h2 style={{ fontSize: 22, fontWeight: 800, color: C.fg, letterSpacing: "-0.015em" }}>AI Governance & Analyst Tiers</h2>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+              <img src="/manus-storage/04-ai-red-teaming_3294b2c1.png" alt="AI Red Teaming" style={{ width: "100%", display: "block" }} />
+            </div>
+            <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+              <img src="/manus-storage/05-ai-tiers_3fe9e9c0.png" alt="AI Analyst Tiers" style={{ width: "100%", display: "block" }} />
+            </div>
+          </div>
+        </div>
+
+        {/* ── RAZOR Intelligence infographic ───────────────────────────────────── */}
+        <div style={{ marginBottom: 56 }}>
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: C.muted, marginBottom: 6 }}>Visual guide</div>
+            <h2 style={{ fontSize: 22, fontWeight: 800, color: C.fg, letterSpacing: "-0.015em" }}>RAZOR Intelligence Hub</h2>
+          </div>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+            <img src="/manus-storage/06-razor-intelligence_cca37fc9.png" alt="RAZOR Intelligence" style={{ width: "100%", display: "block" }} />
           </div>
         </div>
 

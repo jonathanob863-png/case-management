@@ -4434,3 +4434,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Write director-friendly report document — plain language, no jargon, shows how sections flow together (TriveraCore-How-It-Works-Director-Brief.md)
 - [x] Build How It Works page on the website — rewritten with 6 working areas, end-to-end flow diagram, compliance deep-dive (9 frameworks), AI red teaming deep-dive (9 tabs), key differentiators, platform stats
 - [x] Test, checkpoint, and deliver — 1,335 tests pass across 63 suites
+
+## Infographics + PDF Deck (April 2026)
+- [ ] Generate RAZOR Intelligence infographic — 7 views and how intelligence feeds into cases
+- [ ] Add all 6 infographics to the How It Works page on the website
+- [ ] Create printable PDF deck combining all infographics with director brief
+- [ ] Test, checkpoint, and deliver

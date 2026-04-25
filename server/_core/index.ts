@@ -6,6 +6,7 @@ import net from "net";
 import helmet from "helmet";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
+import { registerStorageProxy } from "./storageProxy";
 import { registerLocalAuthRoutes } from "../routers/localAuth";
 import { registerForgotPasswordRoutes } from "../routers/forgotPassword";
 import { apiKeyMiddleware, createApiV1Router } from "../routers/apiKeys";
@@ -171,6 +172,8 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  // Storage proxy for /manus-storage/* paths
+  registerStorageProxy(app);
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
   // Apply strict rate limiting to all auth endpoints
