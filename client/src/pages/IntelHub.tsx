@@ -20,6 +20,9 @@ import {
   Save, FolderOpen, ChevronDown, Trash2, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { lazy, Suspense } from "react";
+
+const SentinelGlobe = lazy(() => import("@/components/SentinelGlobe"));
 
 // ── Severity config ──────────────────────────────────────────────────────────
 const SEV: Record<string, { color: string; label: string }> = {
@@ -129,6 +132,7 @@ export default function IntelHub() {
   const heatmapRef = useRef<google.maps.visualization.HeatmapLayer | null>(null);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [showNewsPanel, setShowNewsPanel] = useState(false);
+  const [mapView, setMapView] = useState<"2d" | "3d">("2d");
 
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>(() =>
     Object.fromEntries(LAYERS.map(l => [l.key, l.defaultOn])) as Record<LayerKey, boolean>
@@ -647,6 +651,107 @@ export default function IntelHub() {
   const alertCount = useMemo(() => (alerts as any[]).filter((a: any) => !a.acknowledged).length, [alerts]);
   const locCount = (locations as any[]).length + uploadedLocations.length;
 
+  // ── Sentinel Globe data transforms ──────────────────────────────────────
+  const sentinelPoints = useMemo(() => {
+    const pts: import("@/components/SentinelGlobe").SentinelPoint[] = [];
+    // RAZOR incidents with coordinates
+    if (layers.razor) {
+      (filteredRazor as any[]).forEach((e: any) => {
+        const lat = Number(e.lat ?? e.latitude);
+        const lng = Number(e.lng ?? e.longitude);
+        if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
+        pts.push({
+          id: e.id,
+          lat, lng,
+          label: e.title ?? "Untitled",
+          severity: e.severity ?? "info",
+          category: "razor",
+          detail: e.region ?? e.layer ?? "",
+          timestamp: typeof e.createdAt === "number" ? e.createdAt : new Date(e.createdAt).getTime(),
+        });
+      });
+    }
+    // Monitored locations
+    if (layers.locations) {
+      (locations as any[]).forEach((loc: any) => {
+        const lat = Number(loc.lat ?? loc.latitude);
+        const lng = Number(loc.lng ?? loc.longitude);
+        if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
+        pts.push({
+          id: `loc-${loc.id}`,
+          lat, lng,
+          label: loc.name ?? loc.label ?? "Location",
+          severity: "info",
+          category: "location",
+          detail: loc.type ?? loc.country ?? "",
+        });
+      });
+    }
+    // Personnel
+    if (layers.personnel) {
+      (personnel as any[]).forEach((p: any) => {
+        const lat = Number(p.lat ?? p.latitude);
+        const lng = Number(p.lng ?? p.longitude);
+        if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
+        pts.push({
+          id: `per-${p.id}`,
+          lat, lng,
+          label: p.name ?? "Personnel",
+          severity: "low",
+          category: "personnel",
+          detail: p.role ?? p.department ?? "",
+        });
+      });
+    }
+    // Uploaded locations
+    if (layers.uploaded) {
+      uploadedLocations.forEach((u) => {
+        pts.push({
+          id: u.id,
+          lat: u.lat,
+          lng: u.lng,
+          label: u.name ?? "Uploaded",
+          severity: "info",
+          category: "uploaded",
+          detail: u.country ?? u.type ?? "",
+        });
+      });
+    }
+    return pts;
+  }, [filteredRazor, locations, personnel, uploadedLocations, layers]);
+
+  const sentinelArcs = useMemo(() => {
+    // Create arcs between critical RAZOR entries to show threat corridors
+    const crits = sentinelPoints.filter(p => p.severity === "critical" && p.category === "razor");
+    const arcs: import("@/components/SentinelGlobe").SentinelArc[] = [];
+    for (let i = 0; i < crits.length - 1 && i < 20; i++) {
+      arcs.push({
+        startLat: crits[i].lat,
+        startLng: crits[i].lng,
+        endLat: crits[i + 1].lat,
+        endLng: crits[i + 1].lng,
+        color: "#ef4444",
+        label: `${crits[i].label} → ${crits[i + 1].label}`,
+      });
+    }
+    return arcs;
+  }, [sentinelPoints]);
+
+  const sentinelChoropleth = useMemo(() => {
+    const map: Record<string, number> = {};
+    (countryRisks as any[]).forEach((cr: any) => {
+      const iso = cr.iso_code ?? cr.isoCode ?? cr.country_code ?? cr.countryCode ?? "";
+      if (!iso) return;
+      const rating = cr.risk_rating ?? cr.riskRating ?? "";
+      // Map risk rating text to a numeric score for the choropleth
+      const scoreMap: Record<string, number> = {
+        "Critical": 95, "High": 80, "Medium-High": 65, "Medium": 50, "Medium-Low": 35, "Low": 20,
+      };
+      map[iso] = scoreMap[rating] ?? 30;
+    });
+    return map;
+  }, [countryRisks]);
+
   // ── Bulk upload parser ────────────────────────────────────────────────────
   const parseFile = useCallback((file: File) => {
     const reader = new FileReader();
@@ -808,6 +913,20 @@ export default function IntelHub() {
           >
             <Globe className="w-3 h-3" /> News Search
           </button>
+          <div className="flex bg-card rounded-md p-0.5 border border-border">
+            <button
+              onClick={() => setMapView("2d")}
+              className={`px-2.5 py-1 rounded text-xs font-mono transition-colors ${
+                mapView === "2d" ? "bg-blue-600 text-foreground" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >2D Map</button>
+            <button
+              onClick={() => setMapView("3d")}
+              className={`px-2.5 py-1 rounded text-xs font-mono transition-colors ${
+                mapView === "3d" ? "bg-indigo-600 text-foreground" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >3D Sentinel</button>
+          </div>
         </div>
       </div>
 
@@ -946,7 +1065,31 @@ export default function IntelHub() {
 
         {/* ── Map canvas ── */}
         <div className="flex-1 relative overflow-hidden">
-          <MapView onMapReady={handleMapReady} className="w-full h-full" />
+          {mapView === "2d" ? (
+            <MapView onMapReady={handleMapReady} className="w-full h-full" />
+          ) : (
+            <Suspense fallback={
+              <div className="w-full h-full flex items-center justify-center bg-background">
+                <div className="text-center">
+                  <Globe className="w-10 h-10 text-primary mx-auto mb-2 animate-pulse" />
+                  <p className="text-muted-foreground text-xs font-mono">Loading Sentinel Globe...</p>
+                </div>
+              </div>
+            }>
+              <SentinelGlobe
+                className="w-full h-full"
+                points={sentinelPoints}
+                arcs={sentinelArcs}
+                showArcs={true}
+                choropleth={sentinelChoropleth}
+                showChoropleth={layers.countryRisk}
+                onPointClick={(pt) => {
+                  const entry = (razorEntries as any[]).find((e: any) => String(e.id) === String(pt.id));
+                  if (entry) setSelected({ type: "razor", data: entry });
+                }}
+              />
+            </Suspense>
+          )}
 
           {/* Legend */}
           <div className="absolute bottom-4 left-4 bg-background/90 border border-border rounded-lg px-3 py-2 text-xs font-mono space-y-1 backdrop-blur-sm">

@@ -4440,3 +4440,6 @@ Analysts and managers can register office locations and individual people (trave
 - [ ] Add all 6 infographics to the How It Works page on the website
 - [ ] Create printable PDF deck combining all infographics with director brief
 - [ ] Test, checkpoint, and deliver
+
+## Intel Hub Sentinel Globe (April 2026)
+- [x] Add Sentinel-style 3D globe to Intel Hub — toggle between 2D Google Map and 3D Sentinel globe; reusable SentinelGlobe component with night-lights earth, severity-colored markers, threat corridor arcs, country risk choropleth; data fed from RAZOR incidents, monitored locations, personnel, uploaded locations, and country risk register
