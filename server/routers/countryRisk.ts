@@ -538,16 +538,133 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
       let parsed: any;
       try { parsed = JSON.parse(raw); } catch { parsed = { executiveSummary: raw, corridorRiskRating: "Unknown", corridorRiskScore: 0, comparisonTable: [], sharedThreats: [], uniqueThreatsA: [], uniqueThreatsB: [], travelRecommendations: [], mitigations: [], analystNotes: "" }; }
 
+      const countryAName = cA?.country_name ?? input.countryA;
+      const countryBName = cB?.country_name ?? input.countryB;
+      const countryCodeAVal = cA?.country_code ?? "";
+      const countryCodeBVal = cB?.country_code ?? "";
+      const generatedAt = new Date().toISOString();
+      const generatedBy = ctx.user.name ?? ctx.user.email ?? "System";
+
+      // Persist to DB
+      try {
+        await rawExecute(
+          `INSERT INTO corridor_reports
+           (country_a, country_b, country_code_a, country_code_b, corridor_risk_rating, corridor_risk_score,
+            executive_summary, comparison_table_json, shared_threats_json, unique_threats_a_json,
+            unique_threats_b_json, travel_recommendations_json, mitigations_json, analyst_notes,
+            osint_count_a, osint_count_b, created_by, created_by_name, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+          [
+            countryAName, countryBName, countryCodeAVal, countryCodeBVal,
+            parsed.corridorRiskRating ?? "Unknown", parsed.corridorRiskScore ?? 0,
+            parsed.executiveSummary ?? "",
+            JSON.stringify(parsed.comparisonTable ?? []),
+            JSON.stringify(parsed.sharedThreats ?? []),
+            JSON.stringify(parsed.uniqueThreatsA ?? []),
+            JSON.stringify(parsed.uniqueThreatsB ?? []),
+            JSON.stringify(parsed.travelRecommendations ?? []),
+            JSON.stringify(parsed.mitigations ?? []),
+            parsed.analystNotes ?? "",
+            osintA.length, osintB.length,
+            ctx.user.id, generatedBy,
+          ]
+        );
+      } catch (dbErr) {
+        logger.warn({ err: (dbErr as Error).message }, "[CorridorReport] Failed to persist report to DB");
+      }
+
       return {
-        countryA: cA?.country_name ?? input.countryA,
-        countryB: cB?.country_name ?? input.countryB,
-        countryCodeA: cA?.country_code ?? "",
-        countryCodeB: cB?.country_code ?? "",
+        countryA: countryAName,
+        countryB: countryBName,
+        countryCodeA: countryCodeAVal,
+        countryCodeB: countryCodeBVal,
         ...parsed,
         osintCountA: osintA.length,
         osintCountB: osintB.length,
-        generatedAt: new Date().toISOString(),
-        generatedBy: ctx.user.name ?? ctx.user.email ?? "System",
+        generatedAt,
+        generatedBy,
       };
+    }),
+
+  /** List saved corridor reports (newest first) */
+  corridorHistory: protectedProcedure
+    .input(z.object({
+      limit: z.number().min(1).max(100).default(20),
+      offset: z.number().min(0).default(0),
+      countryFilter: z.string().max(128).optional(),
+    }))
+    .query(async ({ input }) => {
+      let sql = "SELECT * FROM corridor_reports WHERE 1=1";
+      const params: any[] = [];
+      if (input.countryFilter) {
+        sql += " AND (country_a LIKE ? OR country_b LIKE ?)";
+        params.push(`%${input.countryFilter}%`, `%${input.countryFilter}%`);
+      }
+      sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?";
+      params.push(input.limit, input.offset);
+      const rows = await rawQuery(sql, params) as any[];
+
+      // Parse JSON fields
+      return rows.map((r: any) => ({
+        id: r.id,
+        countryA: r.country_a,
+        countryB: r.country_b,
+        countryCodeA: r.country_code_a,
+        countryCodeB: r.country_code_b,
+        corridorRiskRating: r.corridor_risk_rating,
+        corridorRiskScore: r.corridor_risk_score,
+        executiveSummary: r.executive_summary,
+        comparisonTable: JSON.parse(r.comparison_table_json || "[]"),
+        sharedThreats: JSON.parse(r.shared_threats_json || "[]"),
+        uniqueThreatsA: JSON.parse(r.unique_threats_a_json || "[]"),
+        uniqueThreatsB: JSON.parse(r.unique_threats_b_json || "[]"),
+        travelRecommendations: JSON.parse(r.travel_recommendations_json || "[]"),
+        mitigations: JSON.parse(r.mitigations_json || "[]"),
+        analystNotes: r.analyst_notes,
+        osintCountA: r.osint_count_a,
+        osintCountB: r.osint_count_b,
+        createdBy: r.created_by,
+        createdByName: r.created_by_name,
+        createdAt: r.created_at,
+      }));
+    }),
+
+  /** Get a single corridor report by ID */
+  corridorGet: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery("SELECT * FROM corridor_reports WHERE id = ? LIMIT 1", [input.id]) as any[];
+      if (rows.length === 0) return null;
+      const r = rows[0];
+      return {
+        id: r.id,
+        countryA: r.country_a,
+        countryB: r.country_b,
+        countryCodeA: r.country_code_a,
+        countryCodeB: r.country_code_b,
+        corridorRiskRating: r.corridor_risk_rating,
+        corridorRiskScore: r.corridor_risk_score,
+        executiveSummary: r.executive_summary,
+        comparisonTable: JSON.parse(r.comparison_table_json || "[]"),
+        sharedThreats: JSON.parse(r.shared_threats_json || "[]"),
+        uniqueThreatsA: JSON.parse(r.unique_threats_a_json || "[]"),
+        uniqueThreatsB: JSON.parse(r.unique_threats_b_json || "[]"),
+        travelRecommendations: JSON.parse(r.travel_recommendations_json || "[]"),
+        mitigations: JSON.parse(r.mitigations_json || "[]"),
+        analystNotes: r.analyst_notes,
+        osintCountA: r.osint_count_a,
+        osintCountB: r.osint_count_b,
+        createdBy: r.created_by,
+        createdByName: r.created_by_name,
+        createdAt: r.created_at,
+      };
+    }),
+
+  /** Delete a corridor report */
+  corridorDelete: protectedProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await rawExecute("DELETE FROM corridor_reports WHERE id = ?", [input.id]);
+      return { success: true };
     }),
 });

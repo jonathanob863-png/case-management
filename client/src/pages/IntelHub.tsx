@@ -138,6 +138,7 @@ export default function IntelHub() {
     Object.fromEntries(LAYERS.map(l => [l.key, l.defaultOn])) as Record<LayerKey, boolean>
   );
   const [selected, setSelected] = useState<SelectedItem>(null);
+  const [corridorArc, setCorridorArc] = useState<import("@/components/SentinelGlobe").SentinelArc | null>(null);
   const [feedOpen, setFeedOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [sevFilter, setSevFilter] = useState<string>("all");
@@ -1084,6 +1085,7 @@ export default function IntelHub() {
                 choropleth={sentinelChoropleth}
                 showChoropleth={layers.countryRisk}
                 showHeatmap={showHeatmap}
+                corridorArc={corridorArc}
                 onPointClick={(pt) => {
                   const entry = (razorEntries as any[]).find((e: any) => String(e.id) === String(pt.id));
                   if (entry) setSelected({ type: "razor", data: entry });
@@ -1153,7 +1155,7 @@ export default function IntelHub() {
               {selected.type === "location" && <LocationDetail item={selected.data} proximityKm={proximityKm} onProximityChange={setProximityKm} onFly={flyTo} />}
               {selected.type === "personnel"&& <PersonnelDetail item={selected.data} />}
               {selected.type === "alert"    && <AlertDetail    item={selected.data} />}
-              {selected.type === "country"  && <CountryDetail  item={selected.data} razorEntries={razorEntries as any[]} countryRisks={countryRisks as any[]} onFly={flyTo} mapView={mapView} />}
+              {selected.type === "country"  && <CountryDetail  item={selected.data} razorEntries={razorEntries as any[]} countryRisks={countryRisks as any[]} onFly={flyTo} mapView={mapView} onCorridorArc={setCorridorArc} />}
               {selected.type === "uploaded" && <UploadedDetail item={selected.data} proximityKm={proximityKm} onProximityChange={setProximityKm} onFly={flyTo} />}
             </div>
           </div>
@@ -1640,7 +1642,7 @@ function AlertDetail({ item }: { item: any }) {
   );
 }
 
-function CountryDetail({ item, razorEntries = [], countryRisks = [], onFly, mapView }: { item: any; razorEntries?: any[]; countryRisks?: any[]; onFly?: (lat: number, lng: number, zoom?: number) => void; mapView?: "2d" | "3d" }) {
+function CountryDetail({ item, razorEntries = [], countryRisks = [], onFly, mapView, onCorridorArc }: { item: any; razorEntries?: any[]; countryRisks?: any[]; onFly?: (lat: number, lng: number, zoom?: number) => void; mapView?: "2d" | "3d"; onCorridorArc?: (arc: import("@/components/SentinelGlobe").SentinelArc | null) => void }) {
   const riskRating = item.risk_rating ?? item.riskRating ?? "";
   const riskColor = RISK_FILL[riskRating]?.slice(0, 7) ?? "#64748b";
   const countryName = item.country_name ?? item.countryName ?? item.name ?? "";
@@ -1792,23 +1794,49 @@ function CountryDetail({ item, razorEntries = [], countryRisks = [], onFly, mapV
       )}
 
       {/* Threat Corridor Report */}
-      <ThreatCorridorSection countryName={countryName} countryRisks={countryRisks} />
+      <ThreatCorridorSection countryName={countryName} countryRisks={countryRisks} onCorridorArc={onCorridorArc} />
     </div>
   );
 }
 
-/* ─── Threat Corridor Section ──────────────────────────────────────────────────────────────── */
-function ThreatCorridorSection({ countryName, countryRisks }: { countryName: string; countryRisks: any[] }) {
+//* ─── Threat Corridor Section ─────────────────────────────────────────────────────────────── */
+function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { countryName: string; countryRisks: any[]; onCorridorArc?: (arc: import("@/components/SentinelGlobe").SentinelArc | null) => void }) {
   const [compareCountry, setCompareCountry] = useState("");
   const [showPicker, setShowPicker] = useState(false);
   const [report, setReport] = useState<any>(null);
   const [showReport, setShowReport] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+
+  const historyQ = trpc.countryRisk.corridorHistory.useQuery(
+    { limit: 10, countryFilter: countryName },
+    { enabled: showHistory }
+  );
+  const deleteMutation = trpc.countryRisk.corridorDelete.useMutation({
+    onSuccess: () => { historyQ.refetch(); toast.success("Report deleted"); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  // Build arc between the two countries when a report is generated
+  const buildCorridorArc = useCallback((reportData: any) => {
+    if (!onCorridorArc || !reportData) return;
+    const ccA = CC[reportData.countryCodeA];
+    const ccB = CC[reportData.countryCodeB];
+    if (ccA && ccB) {
+      onCorridorArc({
+        startLat: ccA[0], startLng: ccA[1],
+        endLat: ccB[0], endLng: ccB[1],
+        color: "#8b5cf6",
+        label: `${reportData.countryA} ↔ ${reportData.countryB} Corridor`,
+      });
+    }
+  }, [onCorridorArc]);
 
   const corridorMutation = trpc.countryRisk.threatCorridor.useMutation({
     onSuccess: (data) => {
       setReport(data);
       setShowReport(true);
       setShowPicker(false);
+      buildCorridorArc(data);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -1995,12 +2023,95 @@ function ThreatCorridorSection({ countryName, countryRisks }: { countryName: str
           {/* Actions */}
           <div className="flex gap-1.5">
             <button
-              onClick={() => { setShowReport(false); setShowPicker(true); }}
+              onClick={async () => {
+                const { generateCorridorPdf } = await import("@/utils/corridorPdfExport");
+                generateCorridorPdf(report);
+                toast.success("PDF downloaded");
+              }}
+              className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded text-xs font-mono font-semibold"
+              style={{ background: "rgba(16,185,129,0.15)", color: "#34d399", border: "1px solid rgba(16,185,129,0.3)" }}
+            >
+              <Download className="w-3 h-3" /> PDF
+            </button>
+            <button
+              onClick={() => { setShowReport(false); setShowPicker(true); onCorridorArc?.(null); }}
               className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded text-xs font-mono text-muted-foreground hover:text-foreground border border-white/10"
             >
-              <RefreshCw className="w-3 h-3" /> New Report
+              <RefreshCw className="w-3 h-3" /> New
+            </button>
+            <button
+              onClick={() => { setShowReport(false); setShowHistory(true); onCorridorArc?.(null); }}
+              className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded text-xs font-mono text-muted-foreground hover:text-foreground border border-white/10"
+            >
+              <FolderOpen className="w-3 h-3" /> History
             </button>
           </div>
+        </div>
+      )}
+
+      {/* History panel */}
+      {showHistory && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono font-bold text-foreground/80">Previous Reports</span>
+            <button onClick={() => { setShowHistory(false); }} className="text-muted-foreground hover:text-foreground">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {historyQ.isLoading && <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>}
+          {historyQ.data?.length === 0 && <p className="text-xs text-muted-foreground text-center py-3">No saved reports for this country.</p>}
+          {historyQ.data?.map((h: any) => (
+            <div key={h.id} className="p-2 rounded border border-white/10 space-y-1 hover:bg-white/5 transition-colors">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono font-semibold text-foreground/80">
+                  {h.countryA} ↔ {h.countryB}
+                </span>
+                <span className="text-[10px] font-mono" style={{ color: CORRIDOR_RISK_COLOR[h.corridorRiskRating] ?? "#64748b" }}>
+                  {h.corridorRiskRating}
+                </span>
+              </div>
+              <p className="text-[10px] text-foreground/60 line-clamp-2">{h.executiveSummary}</p>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-muted-foreground">
+                  {new Date(h.createdAt).toLocaleDateString()} • {h.createdByName}
+                </span>
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => {
+                      setReport(h);
+                      setShowHistory(false);
+                      setShowReport(true);
+                      buildCorridorArc(h);
+                    }}
+                    className="text-[10px] font-mono text-blue-400 hover:text-blue-300"
+                  >
+                    View
+                  </button>
+                  <button
+                    onClick={async () => {
+                      const { generateCorridorPdf } = await import("@/utils/corridorPdfExport");
+                      generateCorridorPdf(h);
+                    }}
+                    className="text-[10px] font-mono text-emerald-400 hover:text-emerald-300"
+                  >
+                    PDF
+                  </button>
+                  <button
+                    onClick={() => { if (confirm("Delete this report?")) deleteMutation.mutate({ id: h.id }); }}
+                    className="text-[10px] font-mono text-red-400 hover:text-red-300"
+                  >
+                    Del
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+          <button
+            onClick={() => { setShowHistory(false); setShowPicker(false); }}
+            className="w-full flex items-center justify-center gap-1 px-2 py-1.5 rounded text-xs font-mono text-muted-foreground hover:text-foreground border border-white/10"
+          >
+            Back
+          </button>
         </div>
       )}
     </div>

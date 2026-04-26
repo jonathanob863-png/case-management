@@ -575,6 +575,36 @@ const TABLES: { name: string; ddl: string }[] = [
       INDEX idx_creator (createdById)
     )`,
   },
+
+  // ─── Threat Corridor Reports ──────────────────────────────────────────────────────────
+  {
+    name: "corridor_reports",
+    ddl: `CREATE TABLE IF NOT EXISTS corridor_reports (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      country_a VARCHAR(128) NOT NULL,
+      country_b VARCHAR(128) NOT NULL,
+      country_code_a VARCHAR(8),
+      country_code_b VARCHAR(8),
+      corridor_risk_rating VARCHAR(32),
+      corridor_risk_score INT DEFAULT 0,
+      executive_summary TEXT,
+      comparison_table_json LONGTEXT,
+      shared_threats_json LONGTEXT,
+      unique_threats_a_json LONGTEXT,
+      unique_threats_b_json LONGTEXT,
+      travel_recommendations_json LONGTEXT,
+      mitigations_json LONGTEXT,
+      analyst_notes TEXT,
+      osint_count_a INT DEFAULT 0,
+      osint_count_b INT DEFAULT 0,
+      created_by INT NOT NULL,
+      created_by_name VARCHAR(255),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_countries (country_code_a, country_code_b),
+      INDEX idx_created_by (created_by),
+      INDEX idx_created_at (created_at)
+    )`,
+  },
 ];
 
 /**

@@ -4458,3 +4458,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Fly To button on country drill-down panel — auto-rotates globe to centre on selected country using pointOfView()
 - [x] Real-time incident pulse animations — new RAZOR entries flash ring animation at coordinates for 10 seconds
 - [x] Threat corridor report — select two countries on globe, generate PDF with risk profiles, shared threat actors, travel advisory
+
+## Corridor Report Enhancements (April 2026)
+- [x] PDF export — add Download PDF button that renders the corridor report into a formatted document
+- [x] Corridor arc visualisation — draw a visible arc between two countries on the globe when a corridor report is generated
+- [x] Corridor report history — persist generated corridor reports to DB so analysts can review, compare, and share previous assessments

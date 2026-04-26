@@ -36,6 +36,7 @@ export interface SentinelGlobeProps {
   points: SentinelPoint[];
   arcs?: SentinelArc[];
   showArcs?: boolean;
+  corridorArc?: SentinelArc | null;  // highlighted corridor arc (thick, pulsing)
   choropleth?: Record<string, number>;  // ISO-2 → risk score 0-100
   showChoropleth?: boolean;
   showHeatmap?: boolean;
@@ -69,6 +70,7 @@ export default function SentinelGlobe({
   points,
   arcs = [],
   showArcs = true,
+  corridorArc = null,
   choropleth = {},
   showChoropleth = true,
   showHeatmap = false,
@@ -264,26 +266,34 @@ export default function SentinelGlobe({
     }
   }, [ringsData, ready]);
 
-  // Update arcs
+  // Update arcs (including corridor arc)
   useEffect(() => {
     if (!globeRef.current || !ready) return;
+    const allArcs: any[] = [];
     if (showArcs && arcs.length > 0) {
+      allArcs.push(...arcs.map(a => ({ ...a, _corridor: false })));
+    }
+    if (corridorArc) {
+      allArcs.push({ ...corridorArc, _corridor: true });
+    }
+    if (allArcs.length > 0) {
       globeRef.current
-        .arcsData(arcs)
+        .arcsData(allArcs)
         .arcStartLat("startLat")
         .arcStartLng("startLng")
         .arcEndLat("endLat")
         .arcEndLng("endLng")
-        .arcColor("color")
-        .arcDashLength(0.4)
-        .arcDashGap(0.2)
-        .arcDashAnimateTime(1800)
-        .arcStroke(0.5)
+        .arcColor((d: any) => d._corridor ? ["#10b981", "#06b6d4"] : d.color)
+        .arcDashLength((d: any) => d._corridor ? 0.6 : 0.4)
+        .arcDashGap((d: any) => d._corridor ? 0.15 : 0.2)
+        .arcDashAnimateTime((d: any) => d._corridor ? 1200 : 1800)
+        .arcStroke((d: any) => d._corridor ? 1.8 : 0.5)
+        .arcAltitude((d: any) => d._corridor ? 0.35 : 0.15)
         .arcLabel("label");
     } else {
       globeRef.current.arcsData([]);
     }
-  }, [arcs, showArcs, ready]);
+  }, [arcs, showArcs, corridorArc, ready]);
 
   // Update heatmap
   useEffect(() => {
