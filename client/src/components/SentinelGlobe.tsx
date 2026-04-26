@@ -192,6 +192,17 @@ export default function SentinelGlobe({
           </div>`;
         });
 
+      // Rings layer for incident pulse animations
+      globe
+        .ringsData([])
+        .ringLat("lat")
+        .ringLng("lng")
+        .ringColor("color")
+        .ringMaxRadius("maxR")
+        .ringPropagationSpeed("speed")
+        .ringRepeatPeriod("period")
+        .ringAltitude(0.002);
+
       globe.controls().autoRotate = autoRotate;
       globe.controls().autoRotateSpeed = 0.25;
       globe.controls().enableZoom = true;
@@ -223,12 +234,35 @@ export default function SentinelGlobe({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Pulse ring data for critical/high incidents
+  const ringsData = useMemo(() => {
+    return points
+      .filter(p => p.severity === "critical" || p.severity === "high")
+      .map(p => ({
+        lat: p.lat,
+        lng: p.lng,
+        maxR: p.severity === "critical" ? 5 : 3,
+        speed: p.severity === "critical" ? 3 : 2,
+        period: p.severity === "critical" ? 1200 : 2000,
+        color: () => p.severity === "critical"
+          ? `rgba(239,68,68,${1 - Math.random() * 0.3})`
+          : `rgba(249,115,22,${1 - Math.random() * 0.3})`,
+      }));
+  }, [points]);
+
   // Update points
   useEffect(() => {
     if (globeRef.current && ready) {
       globeRef.current.pointsData(pointsData);
     }
   }, [pointsData, ready]);
+
+  // Update pulse rings
+  useEffect(() => {
+    if (globeRef.current && ready) {
+      globeRef.current.ringsData(ringsData);
+    }
+  }, [ringsData, ready]);
 
   // Update arcs
   useEffect(() => {

@@ -4448,3 +4448,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] MarkerClusterer on Intel Hub 2D map — already implemented (RAZOR, monitored locations, uploaded locations all clustered)
 - [x] Country drill-down panel on Sentinel globe — onCountryClick callback on choropleth polygons opens CountryDetail with full risk profile (6 sub-scores: terrorism/crime/civil unrest/health/natural disaster/transport), trend badge, threat summary, travel advice, political stability, security environment, matched RAZOR incidents by country, analyst info
 - [x] Heatmap toggle on Sentinel globe — hexBin layer with severity-weighted incident density, 4-tier colour scale (green→yellow→orange→red), altitude proportional to weight; existing Heatmap ON/OFF button now works in both 2D and 3D views; fixed OSINT feed limit from 300→200 to comply with server validation
+
+## Remove Pricing, Case Studies, Partners (April 2026)
+- [x] Remove Pricing page/section — route, nav item, page file, any Landing.tsx references
+- [x] Remove Case Studies page/section — route, nav item, page file, any Landing.tsx references
+- [x] Remove Partners page/section — route, nav item, page file, any Landing.tsx references
+
+## Sentinel Globe Enhancements v6 (April 2026)
+- [x] Fly To button on country drill-down panel — auto-rotates globe to centre on selected country using pointOfView()
+- [x] Real-time incident pulse animations — new RAZOR entries flash ring animation at coordinates for 10 seconds
+- [x] Threat corridor report — select two countries on globe, generate PDF with risk profiles, shared threat actors, travel advisory

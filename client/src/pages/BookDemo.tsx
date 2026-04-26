@@ -124,9 +124,7 @@ export default function BookDemo() {
         </a>
         <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
           <a href="/" style={{ fontSize: 13, color: muted, textDecoration: "none" }}>Platform</a>
-          <a href="/pricing" style={{ fontSize: 13, color: muted, textDecoration: "none" }}>Pricing</a>
           <a href="/compare" style={{ fontSize: 13, color: muted, textDecoration: "none" }}>Compare</a>
-          <a href="/case-studies" style={{ fontSize: 13, color: muted, textDecoration: "none" }}>Case Studies</a>
           <a href="/book-demo" style={{ fontSize: 13, color: "var(--foreground)", textDecoration: "none", fontWeight: 600 }}>Book a Demo</a>
           <a href="/hub" style={{ fontSize: 13, color: muted, textDecoration: "none" }}>Sign In</a>
         </div>
@@ -376,11 +374,6 @@ export default function BookDemo() {
               A confirmation will be sent to <strong style={{ color: "var(--foreground)" }}>{email}</strong>.
             </p>
             <div style={{ display: "flex", gap: 16, justifyContent: "center" }}>
-              <a href="/pricing" style={{ textDecoration: "none" }}>
-                <Button variant="outline" style={{ borderColor: border, color: "var(--foreground)" }}>
-                  View Pricing <ChevronRight size={12} style={{ marginLeft: 4 }} />
-                </Button>
-              </a>
               <a href="/white-paper" style={{ textDecoration: "none" }}>
                 <Button variant="outline" style={{ borderColor: border, color: "var(--foreground)" }}>
                   Download White Paper <ChevronRight size={12} style={{ marginLeft: 4 }} />
@@ -397,9 +390,7 @@ export default function BookDemo() {
           &copy; {new Date().getFullYear()} TriveraCore — Unified Intelligence Operations Platform
         </span>
         <div style={{ display: "flex", gap: 20 }}>
-          <a href="/pricing" style={{ fontSize: 12, color: muted, textDecoration: "none" }}>Pricing</a>
           <a href="/compare" style={{ fontSize: 12, color: muted, textDecoration: "none" }}>Compare</a>
-          <a href="/case-studies" style={{ fontSize: 12, color: muted, textDecoration: "none" }}>Case Studies</a>
           <a href="/white-paper" style={{ fontSize: 12, color: muted, textDecoration: "none" }}>White Paper</a>
         </div>
       </footer>

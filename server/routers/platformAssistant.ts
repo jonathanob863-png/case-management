@@ -260,7 +260,6 @@ const PAGE_MAP: Record<string, { path: string; description: string }> = {
   "playbooks": { path: "/investigation-playbooks", description: "Investigation Playbooks — step-by-step investigation guides" },
   "stix": { path: "/stix-feeds", description: "STIX Feed Manager — structured threat information exchange" },
   "knowledge": { path: "/knowledge", description: "Knowledge Base — articles and reference materials" },
-  "pricing": { path: "/pricing", description: "Pricing — subscription plans and features" },
   "book demo": { path: "/book-demo", description: "Book a Demo — schedule a platform demonstration" },
 };
 

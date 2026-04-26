@@ -216,9 +216,7 @@ export default function Faq() {
           <span className="text-sm font-semibold tracking-wide" style={{ color: "#e2e8f0" }}>TRIVERACORE</span>
         </button>
         <div className="hidden md:flex items-center gap-6">
-          <button onClick={() => setLocation("/pricing")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Pricing</button>
           <button onClick={() => setLocation("/compare")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Compare</button>
-          <button onClick={() => setLocation("/case-studies")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Case Studies</button>
           <button onClick={() => setLocation("/roi-calculator")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>ROI Calculator</button>
           <button onClick={() => setLocation("/book-demo")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Book a Demo</button>
         </div>
@@ -408,14 +406,14 @@ export default function Faq() {
         <div className="max-w-5xl mx-auto">
           <div className="grid sm:grid-cols-3 gap-6">
             <button
-              onClick={() => setLocation("/pricing")}
+              onClick={() => setLocation("/how-it-works")}
               className="flex items-center gap-4 p-5 rounded-xl text-left"
               style={{ background: "#fff", border: "1px solid #e2e8f0", cursor: "pointer" }}
             >
               <CreditCard className="w-8 h-8 flex-shrink-0" style={{ color: "#059669" }} />
               <div>
-                <div className="text-sm font-semibold" style={{ color: "#0f172a" }}>View Pricing</div>
-                <div className="text-xs" style={{ color: "#64748b" }}>Flat site licence from £8,500/mo</div>
+                <div className="text-sm font-semibold" style={{ color: "#0f172a" }}>How It Works</div>
+                <div className="text-xs" style={{ color: "#64748b" }}>Director-friendly platform walkthrough</div>
               </div>
             </button>
             <button

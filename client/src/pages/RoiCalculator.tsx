@@ -131,9 +131,7 @@ export default function RoiCalculator() {
         </a>
         <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
           <a href="/" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Platform</a>
-          <a href="/pricing" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Pricing</a>
           <a href="/compare" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Compare</a>
-          <a href="/case-studies" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Case Studies</a>
           <a href="/roi-calculator" style={{ fontSize: 13, color: "var(--foreground)", textDecoration: "none", fontWeight: 600 }}>ROI Calculator</a>
           <a href="/hub" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Sign In</a>
         </div>
@@ -351,9 +349,6 @@ export default function RoiCalculator() {
 
             {/* CTAs */}
             <div style={{ display: "flex", gap: 10 }}>
-              <Button asChild size="lg" style={{ flex: 1, background: "oklch(0.620 0.230 250)", color: "#fff", fontWeight: 700, borderRadius: 10 }}>
-                <a href="/pricing">View Full Pricing <ArrowRight size={16} style={{ marginLeft: 6 }} /></a>
-              </Button>
               <Button asChild variant="outline" size="lg" style={{ flex: 1, borderColor: "oklch(1 0 0 / 15%)", fontWeight: 600, borderRadius: 10 }}>
                 <a href="/white-paper">Download White Paper</a>
               </Button>
@@ -378,9 +373,7 @@ export default function RoiCalculator() {
       <footer style={{ borderTop: "1px solid oklch(1 0 0 / 6%)", padding: "24px 40px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ fontSize: 12, color: "oklch(0.500 0.010 250)" }}>© 2026 TriveraCore. All rights reserved.</div>
         <div style={{ display: "flex", gap: 20 }}>
-          <a href="/pricing" style={{ fontSize: 12, color: "oklch(0.500 0.010 250)", textDecoration: "none" }}>Pricing</a>
           <a href="/compare" style={{ fontSize: 12, color: "oklch(0.500 0.010 250)", textDecoration: "none" }}>Compare</a>
-          <a href="/case-studies" style={{ fontSize: 12, color: "oklch(0.500 0.010 250)", textDecoration: "none" }}>Case Studies</a>
           <a href="/white-paper" style={{ fontSize: 12, color: "oklch(0.500 0.010 250)", textDecoration: "none" }}>White Paper</a>
         </div>
       </footer>

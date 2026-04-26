@@ -123,7 +123,6 @@ export default function WhitePaper() {
         </a>
         <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
           <a href="/" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Platform</a>
-          <a href="/pricing" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Pricing</a>
           <a href="/compare" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Compare</a>
           <a href="/white-paper" style={{ fontSize: 13, color: "var(--foreground)", textDecoration: "none", fontWeight: 600 }}>White Paper</a>
           <a href="/hub" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Sign In</a>
@@ -274,11 +273,6 @@ export default function WhitePaper() {
                   <div style={{ background: "oklch(0.5 0 0 / 4%)", borderRadius: 8, padding: "10px 16px", display: "inline-block", marginBottom: 16 }}>
                     <span style={{ fontSize: 11, color: "oklch(0.580 0.012 250)" }}>Reference: </span>
                     <span style={{ fontSize: 13, fontWeight: 700, color: "var(--primary)", fontFamily: "monospace" }}>{refNumber}</span>
-                  </div>
-                  <div>
-                    <a href="/pricing" style={{ fontSize: 13, color: "oklch(0.620 0.230 250)", textDecoration: "none", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      View Pricing <ChevronRight size={12} />
-                    </a>
                   </div>
                 </div>
               )}

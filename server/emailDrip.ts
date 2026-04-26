@@ -81,9 +81,9 @@ function getTemplate(key: string, name: string, _metadata?: Record<string, unkno
 <li><strong>AI-Assisted Intelligence</strong> — The Sentinel AI engine auto-classifies threats, drafts investigation reports, and generates weekly recaps — reducing analyst workload by 60%.</li>
 <li><strong>Compliance by Design</strong> — 198 built-in controls across ISO 27001, DORA, NIST, SOX, and ITIL mean compliance is embedded, not bolted on.</li>
 </ol>
-<p>Want to see how this works in practice? Our case studies show real-world results.</p>`,
-      ctaText: "View Case Studies",
-      ctaUrl: `${url}/case-studies`,
+<p>Want to see how this works in practice? Explore our interactive demo.</p>`,
+      ctaText: "Interactive Demo",
+      ctaUrl: `${url}/demo`,
     },
     whitepaper_demo_invite: {
       title: "See TriveraCore in Action",
@@ -135,12 +135,12 @@ function getTemplate(key: string, name: string, _metadata?: Record<string, unkno
 <p><strong>Next steps:</strong></p>
 <ul>
 <li><strong>Start a free trial</strong> — 30 days, unlimited seats, no credit card required</li>
-<li><strong>Review pricing</strong> — Flat site licence with 20–30% savings vs separate tools</li>
+<li><strong>Explore the platform</strong> — Flat site licence with 20–30% savings vs separate tools</li>
 <li><strong>Compare alternatives</strong> — See how TriveraCore stacks up against individual tools</li>
 </ul>
 <p>If you have any questions or would like to discuss a tailored implementation plan, simply reply to this email.</p>`,
       ctaText: "Start Free Trial",
-      ctaUrl: `${url}/pricing`,
+      ctaUrl: `${url}/hub`,
     },
 
     // ── Trial Signup Drip ──
@@ -186,7 +186,7 @@ function getTemplate(key: string, name: string, _metadata?: Record<string, unkno
     trial_ending: {
       title: "Your Trial Ends in 7 Days",
       body: `<p>Hi ${firstName},</p>
-<p>Your TriveraCore trial expires in 7 days. If you have found value in the platform, now is a great time to review our pricing and choose a plan that fits your team.</p>
+<p>Your TriveraCore trial expires in 7 days. If you have found value in the platform, now is a great time to contact our team and choose a plan that fits your organisation.</p>
 <p><strong>What you keep:</strong></p>
 <ul>
 <li>All cases, reports, and data created during the trial</li>
@@ -194,8 +194,8 @@ function getTemplate(key: string, name: string, _metadata?: Record<string, unkno
 <li>All team member accounts and permissions</li>
 </ul>
 <p>Flat site licence — unlimited seats, 20–30% below buying separate tools.</p>`,
-      ctaText: "View Pricing",
-      ctaUrl: `${url}/pricing`,
+      ctaText: "Contact Us",
+      ctaUrl: `${url}/book-demo`,
     },
 
     // ── General Inquiry Drip ──

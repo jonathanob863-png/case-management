@@ -72,7 +72,6 @@ export default function Payments() {
         </a>
         <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
           <a href="/hub" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Dashboard</a>
-          <a href="/pricing" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Pricing</a>
           <a href="/payments" style={{ fontSize: 13, color: "var(--foreground)", textDecoration: "none", fontWeight: 600 }}>Payments</a>
         </div>
       </nav>
@@ -95,8 +94,8 @@ export default function Payments() {
                 Status: <span style={{ color: subscription.status === "active" ? "oklch(0.680 0.180 145)" : "oklch(0.680 0.180 25)", fontWeight: 600 }}>{subscription.status || "Inactive"}</span>
               </div>
             </div>
-            <Button variant="outline" onClick={() => window.location.href = "/pricing"} style={{ borderColor: "var(--border)", color: "oklch(0.720 0.008 250)" }} className="gap-2">
-              Manage Plan <ArrowRight size={13} />
+            <Button variant="outline" onClick={() => window.location.href = "/hub"} style={{ borderColor: "var(--border)", color: "oklch(0.720 0.008 250)" }} className="gap-2">
+              Go to Dashboard <ArrowRight size={13} />
             </Button>
           </div>
         )}
@@ -114,8 +113,8 @@ export default function Payments() {
             <p style={{ fontSize: 13, color: "oklch(0.580 0.012 250)", marginBottom: 24 }}>
               Your payment history will appear here once you subscribe to a plan.
             </p>
-            <Button onClick={() => window.location.href = "/pricing"} className="gap-2">
-              View Plans <ArrowRight size={13} />
+            <Button onClick={() => window.location.href = "/hub"} className="gap-2">
+              Go to Dashboard <ArrowRight size={13} />
             </Button>
           </div>
         ) : (

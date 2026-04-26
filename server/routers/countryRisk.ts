@@ -438,4 +438,116 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
         categoryBreakdown: categoryCounts,
       };
     }),
+
+  /**
+   * Threat Corridor Report — two-country comparison
+   * Generates a structured intelligence comparison between two countries
+   * using country risk register data + recent RAZOR OSINT activity.
+   */
+  threatCorridor: protectedProcedure
+    .input(z.object({
+      countryA: z.string().min(1).max(128),
+      countryB: z.string().min(1).max(128),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      // Fetch both country risk profiles
+      const [rowsA, rowsB] = await Promise.all([
+        rawQuery("SELECT * FROM country_risk_register WHERE country_name LIKE ? OR country_code = ? LIMIT 1", [`%${input.countryA}%`, input.countryA]) as Promise<any[]>,
+        rawQuery("SELECT * FROM country_risk_register WHERE country_name LIKE ? OR country_code = ? LIMIT 1", [`%${input.countryB}%`, input.countryB]) as Promise<any[]>,
+      ]);
+      const cA = rowsA[0];
+      const cB = rowsB[0];
+
+      // Fetch recent OSINT for both
+      const [osintA, osintB] = await Promise.all([
+        rawQuery(
+          `SELECT title, summary, severity, category, created_at FROM razor_osint_entries
+           WHERE (location LIKE ? OR location LIKE ?) AND dismissed = 0
+           ORDER BY created_at DESC LIMIT 10`,
+          [`%${cA?.country_name ?? input.countryA}%`, `%${cA?.country_code ?? input.countryA}%`]
+        ) as Promise<any[]>,
+        rawQuery(
+          `SELECT title, summary, severity, category, created_at FROM razor_osint_entries
+           WHERE (location LIKE ? OR location LIKE ?) AND dismissed = 0
+           ORDER BY created_at DESC LIMIT 10`,
+          [`%${cB?.country_name ?? input.countryB}%`, `%${cB?.country_code ?? input.countryB}%`]
+        ) as Promise<any[]>,
+      ]);
+
+      const buildProfile = (c: any, name: string) => {
+        if (!c) return `${name}: No risk register entry found.`;
+        return `${c.country_name} (${c.country_code}) — Region: ${c.region}\nRisk Rating: ${c.risk_rating} | Trend: ${c.trend}\nTerrorism: ${c.terrorism_score}/100 | Crime: ${c.crime_score}/100 | Civil Unrest: ${c.civil_unrest_score}/100\nHealth: ${c.health_score}/100 | Natural Disaster: ${c.natural_disaster_score}/100 | Transport: ${c.transport_score}/100\nSummary: ${c.summary ?? "N/A"}\nTravel Advice: ${c.travel_advice ?? "N/A"}\nKey Threats: ${c.key_threats ?? "N/A"}`;
+      };
+
+      const buildOsint = (entries: any[]) => {
+        if (entries.length === 0) return "No recent OSINT activity.";
+        return entries.map((e: any) => `- [${(e.severity ?? "medium").toUpperCase()}] ${e.title}: ${(e.summary ?? "").slice(0, 200)}`).join("\n");
+      };
+
+      const resp = await invokeLLM({
+        messages: [
+          {
+            role: "system",
+            content: `You are a senior intelligence analyst producing a Threat Corridor Report — a structured comparison of two countries for travel risk, operational planning, and executive briefing. Produce a professional, evidence-based report in JSON format.`,
+          },
+          {
+            role: "user",
+            content: `Generate a Threat Corridor Report comparing:\n\n--- COUNTRY A ---\n${buildProfile(cA, input.countryA)}\n\nRecent OSINT:\n${buildOsint(osintA)}\n\n--- COUNTRY B ---\n${buildProfile(cB, input.countryB)}\n\nRecent OSINT:\n${buildOsint(osintB)}\n\nReturn JSON with these keys:\n- executiveSummary (string, 3-4 sentences)\n- corridorRiskRating ("Low" | "Medium" | "High" | "Critical")\n- corridorRiskScore (1-100)\n- comparisonTable (array of { dimension: string, countryA: string, countryB: string, delta: string })\n  Include dimensions: Terrorism, Crime, Civil Unrest, Health, Natural Disaster, Transport, Overall Rating, Trend\n- sharedThreats (array of strings — threats common to both)\n- uniqueThreatsA (array of strings — threats unique to country A)\n- uniqueThreatsB (array of strings — threats unique to country B)\n- travelRecommendations (array of strings)\n- mitigations (array of strings)\n- analystNotes (string, 2-3 sentences of additional context)`,
+          },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "threat_corridor_report",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                executiveSummary: { type: "string" },
+                corridorRiskRating: { type: "string" },
+                corridorRiskScore: { type: "integer" },
+                comparisonTable: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      dimension: { type: "string" },
+                      countryA: { type: "string" },
+                      countryB: { type: "string" },
+                      delta: { type: "string" },
+                    },
+                    required: ["dimension", "countryA", "countryB", "delta"],
+                    additionalProperties: false,
+                  },
+                },
+                sharedThreats: { type: "array", items: { type: "string" } },
+                uniqueThreatsA: { type: "array", items: { type: "string" } },
+                uniqueThreatsB: { type: "array", items: { type: "string" } },
+                travelRecommendations: { type: "array", items: { type: "string" } },
+                mitigations: { type: "array", items: { type: "string" } },
+                analystNotes: { type: "string" },
+              },
+              required: ["executiveSummary", "corridorRiskRating", "corridorRiskScore", "comparisonTable", "sharedThreats", "uniqueThreatsA", "uniqueThreatsB", "travelRecommendations", "mitigations", "analystNotes"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+
+      const raw = String(resp.choices?.[0]?.message?.content ?? "{}");
+      let parsed: any;
+      try { parsed = JSON.parse(raw); } catch { parsed = { executiveSummary: raw, corridorRiskRating: "Unknown", corridorRiskScore: 0, comparisonTable: [], sharedThreats: [], uniqueThreatsA: [], uniqueThreatsB: [], travelRecommendations: [], mitigations: [], analystNotes: "" }; }
+
+      return {
+        countryA: cA?.country_name ?? input.countryA,
+        countryB: cB?.country_name ?? input.countryB,
+        countryCodeA: cA?.country_code ?? "",
+        countryCodeB: cB?.country_code ?? "",
+        ...parsed,
+        osintCountA: osintA.length,
+        osintCountB: osintB.length,
+        generatedAt: new Date().toISOString(),
+        generatedBy: ctx.user.name ?? ctx.user.email ?? "System",
+      };
+    }),
 });

@@ -223,7 +223,6 @@ export default function Compare() {
         </a>
         <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
           <a href="/" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Platform</a>
-          <a href="/pricing" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Pricing</a>
           <a href="/compare" style={{ fontSize: 13, color: "var(--foreground)", textDecoration: "none", fontWeight: 600 }}>Compare</a>
           <a href="/white-paper" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>White Paper</a>
           <a href="/hub" style={{ fontSize: 13, color: "oklch(0.620 0.012 250)", textDecoration: "none" }}>Sign In</a>
@@ -449,9 +448,9 @@ export default function Compare() {
             Replace 6 enterprise tools with one unified platform — at 20–30% less than buying them separately.
           </p>
           <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-            <a href="/pricing">
+            <a href="/book-demo">
               <Button style={{ fontWeight: 700, fontSize: 14, padding: "10px 24px" }}>
-                View Pricing <ArrowRight size={14} style={{ marginLeft: 6 }} />
+                Book a Demo <ArrowRight size={14} style={{ marginLeft: 6 }} />
               </Button>
             </a>
             <a href="/white-paper">

@@ -239,9 +239,7 @@ export default function Landing() {
           <a href="#capabilities" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Capabilities</a>
           <button onClick={() => setLocation("/platform-flow")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Architecture</button>
           <a href="#contact" className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8" }}>Contact</a>
-          <button onClick={() => setLocation("/case-studies")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Case Studies</button>
           <button onClick={() => setLocation("/roi-calculator")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>ROI</button>
-          <button onClick={() => setLocation("/partners")} className="text-xs font-medium tracking-wide" style={{ color: "#94a3b8", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Partners</button>
         </nav>
 
         <div className="flex items-center gap-3">
@@ -618,7 +616,6 @@ export default function Landing() {
                 <div><div className="text-xl font-bold" style={{ color: "#059669" }}>&pound;340K</div><div className="text-xs" style={{ color: "#94a3b8" }}>Annual Savings</div></div>
                 <div><div className="text-xl font-bold" style={{ color: "#059669" }}>4&rarr;1</div><div className="text-xs" style={{ color: "#94a3b8" }}>Tools Consolidated</div></div>
               </div>
-              <button onClick={() => setLocation("/case-studies")} className="mt-6 text-xs font-semibold flex items-center gap-1" style={{ color: "#059669", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Read Full Case Study <ChevronRight className="w-3 h-3" /></button>
             </div>
             {/* Sentinel Risk Advisory */}
             <div className="p-8 rounded-2xl" style={{ background: "#f8fafc", border: "1px solid #e2e8f0" }}>
@@ -637,7 +634,6 @@ export default function Landing() {
                 <div><div className="text-xl font-bold" style={{ color: "#f59e0b" }}>75%</div><div className="text-xs" style={{ color: "#94a3b8" }}>Throughput Increase</div></div>
                 <div><div className="text-xl font-bold" style={{ color: "#f59e0b" }}>5&rarr;1</div><div className="text-xs" style={{ color: "#94a3b8" }}>Tools Consolidated</div></div>
               </div>
-              <button onClick={() => setLocation("/case-studies")} className="mt-6 text-xs font-semibold flex items-center gap-1" style={{ color: "#f59e0b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Read Full Case Study <ChevronRight className="w-3 h-3" /></button>
             </div>
           </div>
         </div>
@@ -834,11 +830,9 @@ export default function Landing() {
                   <li><a href="#capabilities" className="text-xs" style={{ color: "#64748b" }}>Capabilities</a></li>
                   <li><button onClick={() => setLocation("/platform-flow")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Architecture</button></li>
                   <li><button onClick={() => setLocation("/demo")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Interactive Demo</button></li>
-                  <li><button onClick={() => setLocation("/case-studies")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Case Studies</button></li>
                   <li><button onClick={() => setLocation("/roi-calculator")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>ROI Calculator</button></li>
                   <li><button onClick={() => setLocation("/book-demo")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Book a Demo</button></li>
                   <li><button onClick={() => setLocation("/faq")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>FAQ</button></li>
-                  <li><button onClick={() => setLocation("/partners")} className="text-xs" style={{ color: "#64748b", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Partners</button></li>
                 </ul>
               </div>
               <div>
