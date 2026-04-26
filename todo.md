@@ -4443,3 +4443,8 @@ Analysts and managers can register office locations and individual people (trave
 
 ## Intel Hub Sentinel Globe (April 2026)
 - [x] Add Sentinel-style 3D globe to Intel Hub — toggle between 2D Google Map and 3D Sentinel globe; reusable SentinelGlobe component with night-lights earth, severity-colored markers, threat corridor arcs, country risk choropleth; data fed from RAZOR incidents, monitored locations, personnel, uploaded locations, and country risk register
+
+## Intel Hub Enhancements v5 (April 2026)
+- [x] MarkerClusterer on Intel Hub 2D map — already implemented (RAZOR, monitored locations, uploaded locations all clustered)
+- [x] Country drill-down panel on Sentinel globe — onCountryClick callback on choropleth polygons opens CountryDetail with full risk profile (6 sub-scores: terrorism/crime/civil unrest/health/natural disaster/transport), trend badge, threat summary, travel advice, political stability, security environment, matched RAZOR incidents by country, analyst info
+- [x] Heatmap toggle on Sentinel globe — hexBin layer with severity-weighted incident density, 4-tier colour scale (green→yellow→orange→red), altitude proportional to weight; existing Heatmap ON/OFF button now works in both 2D and 3D views; fixed OSINT feed limit from 300→200 to comply with server validation

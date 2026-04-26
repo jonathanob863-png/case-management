@@ -164,7 +164,7 @@ export default function IntelHub() {
   }, []);
 
   // ── Data queries ─────────────────────────────────────────────────────────
-  const osintQuery = trpc.razor.getOsintFeed.useQuery({ limit: 300 }, { staleTime: 60_000 });
+  const osintQuery = trpc.razor.getOsintFeed.useQuery({ limit: 200 }, { staleTime: 60_000 });
   const razorEntries = osintQuery.data?.items ?? (Array.isArray(osintQuery.data) ? osintQuery.data as any[] : []);
   const razorLoading = osintQuery.isLoading;
   const refetchRazor = osintQuery.refetch;
@@ -1083,9 +1083,24 @@ export default function IntelHub() {
                 showArcs={true}
                 choropleth={sentinelChoropleth}
                 showChoropleth={layers.countryRisk}
+                showHeatmap={showHeatmap}
                 onPointClick={(pt) => {
                   const entry = (razorEntries as any[]).find((e: any) => String(e.id) === String(pt.id));
                   if (entry) setSelected({ type: "razor", data: entry });
+                }}
+                onCountryClick={(iso, name) => {
+                  // Find the matching country risk entry and open the drill-down panel
+                  const cr = (countryRisks as any[]).find((c: any) => {
+                    const crIso = c.iso_code ?? c.isoCode ?? c.country_code ?? c.countryCode ?? "";
+                    const crName = c.country_name ?? c.countryName ?? c.name ?? "";
+                    return crIso === iso || crName === name;
+                  });
+                  if (cr) {
+                    setSelected({ type: "country", data: cr });
+                  } else {
+                    // Create a minimal country object for display
+                    setSelected({ type: "country", data: { countryName: name, isoCode: iso, riskRating: "UNASSESSED" } });
+                  }
                 }}
               />
             </Suspense>
@@ -1138,7 +1153,7 @@ export default function IntelHub() {
               {selected.type === "location" && <LocationDetail item={selected.data} proximityKm={proximityKm} onProximityChange={setProximityKm} onFly={flyTo} />}
               {selected.type === "personnel"&& <PersonnelDetail item={selected.data} />}
               {selected.type === "alert"    && <AlertDetail    item={selected.data} />}
-              {selected.type === "country"  && <CountryDetail  item={selected.data} />}
+              {selected.type === "country"  && <CountryDetail  item={selected.data} razorEntries={razorEntries as any[]} countryRisks={countryRisks as any[]} />}
               {selected.type === "uploaded" && <UploadedDetail item={selected.data} proximityKm={proximityKm} onProximityChange={setProximityKm} onFly={flyTo} />}
             </div>
           </div>
@@ -1625,25 +1640,147 @@ function AlertDetail({ item }: { item: any }) {
   );
 }
 
-function CountryDetail({ item }: { item: any }) {
+function CountryDetail({ item, razorEntries = [], countryRisks = [] }: { item: any; razorEntries?: any[]; countryRisks?: any[] }) {
   const riskRating = item.risk_rating ?? item.riskRating ?? "";
   const riskColor = RISK_FILL[riskRating]?.slice(0, 7) ?? "#64748b";
+  const countryName = item.country_name ?? item.countryName ?? item.name ?? "";
+  const isoCode = item.iso_code ?? item.isoCode ?? item.country_code ?? item.countryCode ?? "";
+  const trend = item.trend ?? "Stable";
+  const trendColor = trend === "Improving" ? "#22c55e" : trend === "Deteriorating" ? "#ef4444" : "#eab308";
+
+  // Sub-scores
+  const subScores = [
+    { label: "Terrorism", value: item.terrorism_score ?? item.terrorismScore, max: 100 },
+    { label: "Crime", value: item.crime_score ?? item.crimeScore, max: 100 },
+    { label: "Civil Unrest", value: item.civil_unrest_score ?? item.civilUnrestScore, max: 100 },
+    { label: "Health", value: item.health_score ?? item.healthScore, max: 100 },
+    { label: "Natural Disaster", value: item.natural_disaster_score ?? item.naturalDisasterScore, max: 100 },
+    { label: "Transport", value: item.transport_score ?? item.transportScore, max: 100 },
+  ].filter(s => s.value != null && s.value !== undefined);
+
+  // Match RAZOR incidents to this country by region or location
+  const countryIncidents = useMemo(() => {
+    const nameLC = countryName.toLowerCase();
+    const isoLC = isoCode.toLowerCase();
+    return razorEntries.filter((e: any) => {
+      const loc = (e.location ?? "").toLowerCase();
+      const reg = (e.region ?? "").toLowerCase();
+      return loc.includes(nameLC) || reg.includes(nameLC) || loc.includes(isoLC);
+    }).slice(0, 10);
+  }, [razorEntries, countryName, isoCode]);
+
   return (
     <div className="space-y-3">
+      {/* Header */}
       <div className="flex items-center gap-2">
         <Shield className="w-4 h-4" style={{ color: riskColor }} />
-        <span className="text-sm font-semibold text-foreground">{item.country_name ?? item.countryName ?? item.name}</span>
+        <span className="text-sm font-semibold text-foreground">{countryName}</span>
         <span className="ml-auto text-xs font-mono font-bold" style={{ color: riskColor }}>{riskRating}</span>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <DetailRow label="ISO Code" value={item.iso_code ?? item.isoCode} />
-        <DetailRow label="Region" value={item.region} />
-        <DetailRow label="Political Risk" value={item.political_risk ?? item.politicalRisk} />
-        <DetailRow label="Security Risk" value={item.security_risk ?? item.securityRisk} />
-        <DetailRow label="Travel Advisory" value={item.travel_advisory ?? item.travelAdvisory} />
-        <DetailRow label="Last Updated" value={timeAgo(item.updatedAt)} />
+
+      {/* Trend badge */}
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-mono text-muted-foreground">Trend:</span>
+        <span className="text-xs font-mono font-bold" style={{ color: trendColor }}>{trend}</span>
       </div>
-      {item.summary && <DetailRow label="Summary" value={item.summary} />}
+
+      {/* Basic info */}
+      <div className="grid grid-cols-2 gap-2">
+        <DetailRow label="ISO Code" value={isoCode} />
+        <DetailRow label="Region" value={item.region} />
+        <DetailRow label="Travel Advisory" value={item.travel_advisory ?? item.travelAdvisory} />
+        <DetailRow label="Last Reviewed" value={item.last_reviewed_at ? new Date(item.last_reviewed_at).toLocaleDateString() : (item.updatedAt ? timeAgo(item.updatedAt) : "—")} />
+      </div>
+
+      {/* Sub-scores */}
+      {subScores.length > 0 && (
+        <div className="space-y-1.5">
+          <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Risk Sub-Scores</span>
+          {subScores.map(s => {
+            const pct = Math.min((s.value / s.max) * 100, 100);
+            const barColor = pct >= 70 ? "#ef4444" : pct >= 40 ? "#eab308" : "#22c55e";
+            return (
+              <div key={s.label} className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground w-24 shrink-0">{s.label}</span>
+                <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: barColor }} />
+                </div>
+                <span className="text-xs font-mono w-8 text-right" style={{ color: barColor }}>{s.value}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Summary */}
+      {item.summary && (
+        <div className="space-y-1">
+          <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Summary</span>
+          <p className="text-xs text-foreground/80 leading-relaxed">{item.summary}</p>
+        </div>
+      )}
+
+      {/* Threat summary */}
+      {(item.threat_summary ?? item.threatSummary) && (
+        <div className="space-y-1">
+          <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Threat Summary</span>
+          <p className="text-xs text-foreground/80 leading-relaxed">{item.threat_summary ?? item.threatSummary}</p>
+        </div>
+      )}
+
+      {/* Travel advice */}
+      {(item.travel_advice ?? item.travelAdvice) && (
+        <div className="space-y-1">
+          <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Travel Advice</span>
+          <p className="text-xs text-foreground/80 leading-relaxed">{item.travel_advice ?? item.travelAdvice}</p>
+        </div>
+      )}
+
+      {/* RAZOR incidents for this country */}
+      {countryIncidents.length > 0 && (
+        <div className="space-y-1.5">
+          <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">RAZOR Incidents ({countryIncidents.length})</span>
+          <div className="space-y-1 max-h-48 overflow-y-auto">
+            {countryIncidents.map((e: any) => {
+              const sev = e.severity ?? "low";
+              const sevColor = SEV[sev]?.color ?? "#3b82f6";
+              return (
+                <div key={e.id} className="flex items-start gap-2 p-1.5 rounded bg-white/5 border border-white/5">
+                  <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: sevColor }} />
+                  <div className="min-w-0">
+                    <div className="text-xs text-foreground truncate">{e.title}</div>
+                    <div className="text-[10px] text-muted-foreground">{e.source} · {timeAgo(e.created_at ?? e.createdAt)}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Political stability */}
+      {(item.political_stability ?? item.politicalStability) && (
+        <div className="space-y-1">
+          <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Political Stability</span>
+          <p className="text-xs text-foreground/80 leading-relaxed">{item.political_stability ?? item.politicalStability}</p>
+        </div>
+      )}
+
+      {/* Security environment */}
+      {(item.security_environment ?? item.securityEnvironment) && (
+        <div className="space-y-1">
+          <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Security Environment</span>
+          <p className="text-xs text-foreground/80 leading-relaxed">{item.security_environment ?? item.securityEnvironment}</p>
+        </div>
+      )}
+
+      {/* Analyst */}
+      {item.analyst && (
+        <div className="pt-2 border-t border-border">
+          <DetailRow label="Analyst" value={item.analyst} />
+          {item.reviewed_by && <DetailRow label="Reviewed By" value={item.reviewed_by ?? item.reviewedBy} />}
+        </div>
+      )}
     </div>
   );
 }

@@ -2,12 +2,13 @@
  * SentinelGlobe — Reusable 3D globe component for the Intel Hub
  *
  * Uses globe.gl (same library as MonitorCore) with night-lights earth,
- * severity-coloured event points, animated arcs, and country risk choropleth.
+ * severity-coloured event points, animated arcs, country risk choropleth,
+ * heatmap layer, and country drill-down click support.
  *
  * Props accept generic arrays so the parent can feed any data source.
  */
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
-import { Globe as GlobeIcon, Loader2 } from "lucide-react";
+import { Globe as GlobeIcon, Loader2, Flame } from "lucide-react";
 
 // ── Public types ─────────────────────────────────────────────────────────────
 export interface SentinelPoint {
@@ -19,6 +20,7 @@ export interface SentinelPoint {
   category?: string;       // e.g. "razor" | "location" | "personnel" | "alert"
   detail?: string;
   timestamp?: number;
+  countryCode?: string;    // ISO-2 for drill-down matching
 }
 
 export interface SentinelArc {
@@ -36,7 +38,9 @@ export interface SentinelGlobeProps {
   showArcs?: boolean;
   choropleth?: Record<string, number>;  // ISO-2 → risk score 0-100
   showChoropleth?: boolean;
+  showHeatmap?: boolean;
   onPointClick?: (pt: SentinelPoint) => void;
+  onCountryClick?: (countryIso: string, countryName: string) => void;
   autoRotate?: boolean;
   className?: string;
 }
@@ -67,13 +71,16 @@ export default function SentinelGlobe({
   showArcs = true,
   choropleth = {},
   showChoropleth = true,
+  showHeatmap = false,
   onPointClick,
+  onCountryClick,
   autoRotate = true,
   className = "",
 }: SentinelGlobeProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const globeRef = useRef<any>(null);
+  const geoJsonRef = useRef<any>(null);
   const [ready, setReady] = useState(false);
 
   // Transform points into globe.gl point data
@@ -87,6 +94,26 @@ export default function SentinelGlobe({
     })),
     [points]
   );
+
+  // Heatmap data — aggregate points into weighted positions
+  const heatmapData = useMemo(() => {
+    if (!showHeatmap) return [];
+    // Group by approximate grid cells (2° resolution)
+    const grid: Record<string, { lat: number; lng: number; weight: number; count: number }> = {};
+    points.forEach(p => {
+      const key = `${Math.round(p.lat / 2) * 2}_${Math.round(p.lng / 2) * 2}`;
+      if (!grid[key]) {
+        grid[key] = { lat: p.lat, lng: p.lng, weight: 0, count: 0 };
+      }
+      const sevWeight = p.severity === "critical" ? 4 : p.severity === "high" ? 3 : p.severity === "medium" ? 2 : 1;
+      grid[key].weight += sevWeight;
+      grid[key].count += 1;
+      // Average the position
+      grid[key].lat = (grid[key].lat * (grid[key].count - 1) + p.lat) / grid[key].count;
+      grid[key].lng = (grid[key].lng * (grid[key].count - 1) + p.lng) / grid[key].count;
+    });
+    return Object.values(grid);
+  }, [points, showHeatmap]);
 
   // Initialise globe
   useEffect(() => {
@@ -137,11 +164,45 @@ export default function SentinelGlobe({
         .polygonsData([])
         .polygonCapColor(() => "rgba(0,0,0,0)")
         .polygonSideColor(() => "rgba(0,0,0,0)")
-        .polygonStrokeColor(() => "rgba(0,0,0,0)");
+        .polygonStrokeColor(() => "rgba(0,0,0,0)")
+        // Heatmap (using hexBin layer) — initialise empty
+        .hexBinPointsData([])
+        .hexBinPointLat("lat")
+        .hexBinPointLng("lng")
+        .hexBinPointWeight("weight")
+        .hexBinResolution(3)
+        .hexAltitude((d: any) => Math.min(d.sumWeight * 0.015, 0.5))
+        .hexTopColor((d: any) => {
+          const w = d.sumWeight;
+          if (w >= 12) return "rgba(239,68,68,0.85)";
+          if (w >= 8)  return "rgba(249,115,22,0.75)";
+          if (w >= 4)  return "rgba(234,179,8,0.65)";
+          return "rgba(34,197,94,0.5)";
+        })
+        .hexSideColor((d: any) => {
+          const w = d.sumWeight;
+          if (w >= 12) return "rgba(239,68,68,0.4)";
+          if (w >= 8)  return "rgba(249,115,22,0.3)";
+          if (w >= 4)  return "rgba(234,179,8,0.25)";
+          return "rgba(34,197,94,0.2)";
+        })
+        .hexLabel((d: any) => {
+          return `<div style="background:#0f172a;border:1px solid #334155;padding:6px 10px;border-radius:5px;font-family:monospace;font-size:12px;color:#e2e8f0">
+            <span style="color:#f97316;font-weight:bold">${d.points?.length ?? 0}</span> incidents · weight <span style="color:#eab308">${Math.round(d.sumWeight)}</span>
+          </div>`;
+        });
 
       globe.controls().autoRotate = autoRotate;
       globe.controls().autoRotateSpeed = 0.25;
       globe.controls().enableZoom = true;
+
+      // Pre-fetch GeoJSON for choropleth + country click
+      fetch("https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson")
+        .then(r => r.json())
+        .then((geojson: any) => {
+          geoJsonRef.current = geojson;
+        })
+        .catch(console.error);
 
       setReady(true);
     }).catch(console.error);
@@ -190,46 +251,73 @@ export default function SentinelGlobe({
     }
   }, [arcs, showArcs, ready]);
 
-  // Update choropleth
+  // Update heatmap
+  useEffect(() => {
+    if (!globeRef.current || !ready) return;
+    if (showHeatmap && heatmapData.length > 0) {
+      globeRef.current.hexBinPointsData(heatmapData);
+    } else {
+      globeRef.current.hexBinPointsData([]);
+    }
+  }, [heatmapData, showHeatmap, ready]);
+
+  // Update choropleth with country click support
   useEffect(() => {
     if (!globeRef.current || !ready) return;
     if (!showChoropleth || Object.keys(choropleth).length === 0) {
       globeRef.current.polygonsData([]);
       return;
     }
-    fetch("https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson")
-      .then(r => r.json())
-      .then((geojson: any) => {
-        if (!globeRef.current) return;
-        const features = geojson.features ?? [];
-        globeRef.current
-          .polygonsData(features)
-          .polygonAltitude(0.006)
-          .polygonCapColor((feat: any) => {
-            const iso = feat.id ?? feat.properties?.iso_a2 ?? "";
-            const score = choropleth[iso];
-            if (!score) return "rgba(255,255,255,0.03)";
-            if (score >= 90) return "rgba(239,68,68,0.30)";
-            if (score >= 70) return "rgba(249,115,22,0.25)";
-            if (score >= 45) return "rgba(234,179,8,0.20)";
-            return "rgba(34,197,94,0.12)";
-          })
-          .polygonSideColor(() => "rgba(0,0,0,0)")
-          .polygonStrokeColor(() => "rgba(255,255,255,0.05)")
-          .polygonLabel((feat: any) => {
-            const iso = feat.id ?? feat.properties?.iso_a2 ?? "";
-            const score = choropleth[iso];
-            const name = feat.properties?.name ?? iso;
-            if (!score) return "";
-            const level = score >= 90 ? "CRITICAL" : score >= 70 ? "HIGH" : score >= 45 ? "MEDIUM" : "LOW";
-            const color = score >= 90 ? "#ef4444" : score >= 70 ? "#f97316" : score >= 45 ? "#eab308" : "#22c55e";
-            return `<div style="background:#0f172a;border:1px solid #334155;padding:6px 10px;border-radius:5px;font-family:monospace;font-size:12px;color:#e2e8f0">
-              <span style="color:${color};font-weight:bold">${level}</span> — ${name} (${score})
-            </div>`;
-          });
-      })
-      .catch(console.error);
-  }, [choropleth, showChoropleth, ready]);
+
+    const applyGeoJson = (geojson: any) => {
+      if (!globeRef.current) return;
+      const features = geojson.features ?? [];
+      globeRef.current
+        .polygonsData(features)
+        .polygonAltitude(0.006)
+        .polygonCapColor((feat: any) => {
+          const iso = feat.id ?? feat.properties?.iso_a2 ?? "";
+          const score = choropleth[iso];
+          if (!score) return "rgba(255,255,255,0.03)";
+          if (score >= 90) return "rgba(239,68,68,0.30)";
+          if (score >= 70) return "rgba(249,115,22,0.25)";
+          if (score >= 45) return "rgba(234,179,8,0.20)";
+          return "rgba(34,197,94,0.12)";
+        })
+        .polygonSideColor(() => "rgba(0,0,0,0)")
+        .polygonStrokeColor(() => "rgba(255,255,255,0.05)")
+        .onPolygonClick((feat: any) => {
+          if (!onCountryClick) return;
+          const iso = feat.id ?? feat.properties?.iso_a2 ?? "";
+          const name = feat.properties?.name ?? iso;
+          if (iso) onCountryClick(iso, name);
+        })
+        .polygonLabel((feat: any) => {
+          const iso = feat.id ?? feat.properties?.iso_a2 ?? "";
+          const score = choropleth[iso];
+          const name = feat.properties?.name ?? iso;
+          if (!score) return "";
+          const level = score >= 90 ? "CRITICAL" : score >= 70 ? "HIGH" : score >= 45 ? "MEDIUM" : "LOW";
+          const color = score >= 90 ? "#ef4444" : score >= 70 ? "#f97316" : score >= 45 ? "#eab308" : "#22c55e";
+          return `<div style="background:#0f172a;border:1px solid #334155;padding:6px 10px;border-radius:5px;font-family:monospace;font-size:12px;color:#e2e8f0;cursor:pointer">
+            <span style="color:${color};font-weight:bold">${level}</span> — ${name} (${score})
+            <div style="color:#64748b;font-size:10px;margin-top:2px">Click for full risk profile</div>
+          </div>`;
+        });
+    };
+
+    if (geoJsonRef.current) {
+      applyGeoJson(geoJsonRef.current);
+    } else {
+      fetch("https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson")
+        .then(r => r.json())
+        .then((geojson: any) => {
+          geoJsonRef.current = geojson;
+          applyGeoJson(geojson);
+        })
+        .catch(console.error);
+    }
+  }, [choropleth, showChoropleth, ready, onCountryClick]);
 
   return (
     <div ref={wrapperRef} className={`relative ${className}`} style={{ background: "#020617" }}>
@@ -263,6 +351,14 @@ export default function SentinelGlobe({
         <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-md backdrop-blur-sm" style={{ background: "rgba(15,23,42,0.85)", border: "1px solid rgba(34,197,94,0.3)" }}>
           <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
           <span className="text-xs font-mono text-green-400">SENTINEL LIVE</span>
+        </div>
+      )}
+
+      {/* Heatmap indicator */}
+      {ready && showHeatmap && (
+        <div className="absolute top-12 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-md backdrop-blur-sm" style={{ background: "rgba(15,23,42,0.85)", border: "1px solid rgba(249,115,22,0.3)" }}>
+          <Flame className="w-3 h-3 text-orange-400" />
+          <span className="text-xs font-mono text-orange-400">HEATMAP</span>
         </div>
       )}
     </div>
