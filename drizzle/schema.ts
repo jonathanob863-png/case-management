@@ -3164,3 +3164,20 @@ export const playbookStepResults = mysqlTable("playbook_step_results", {
 });
 export type PlaybookStepResult = typeof playbookStepResults.$inferSelect;
 export type InsertPlaybookStepResult = typeof playbookStepResults.$inferInsert;
+
+// ─── COMPLIANCE ONBOARDING ────────────────────────────────────────────────────
+export const complianceOnboarding = mysqlTable("compliance_onboarding", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tenantId: int("tenantId").notNull().default(1),
+  completed: boolean("completed").default(false).notNull(),
+  currentStep: int("currentStep").default(0).notNull(),
+  selectedFrameworks: json("selectedFrameworks").$type<string[]>().default([]),
+  seededFrameworks: json("seededFrameworks").$type<string[]>().default([]),
+  gapAssessmentRun: boolean("gapAssessmentRun").default(false).notNull(),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ComplianceOnboarding = typeof complianceOnboarding.$inferSelect;
+export type InsertComplianceOnboarding = typeof complianceOnboarding.$inferInsert;

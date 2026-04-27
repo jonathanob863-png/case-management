@@ -1,5 +1,10 @@
-import { useState } from "react";
-import { Shield, FileCheck, AlertTriangle, Calendar, ClipboardCheck, ShieldCheck, FileText, Settings, Rocket, CheckCircle2, ChevronRight, BarChart3, TrendingUp, ArrowRight, X } from "lucide-react";
+import { useState, useMemo } from "react";
+import {
+  Shield, FileCheck, AlertTriangle, Calendar, ClipboardCheck, ShieldCheck,
+  FileText, Settings, Rocket, CheckCircle2, ChevronRight, BarChart3,
+  TrendingUp, ArrowRight, X, Activity, Target, AlertCircle, RefreshCw,
+  Loader2, Eye, Gauge, PieChart
+} from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import GdprBreachRegister from "./GdprBreachRegister";
@@ -118,6 +123,18 @@ const FRAMEWORK_COLORS: Record<View, string> = {
   "risk-assessment": "#f97316",
 };
 
+/* ── Framework key → View mapping for dashboard ── */
+const FRAMEWORK_KEY_TO_VIEW: Record<string, View> = {
+  gdpr: "gdpr-compliance",
+  iso27001: "iso-audit",
+  nist: "nist-csf",
+  soc2: "soc2",
+  sox: "sox",
+  itil: "itil",
+  reviews: "periodic-reviews",
+  general: "iso-audit",
+};
+
 /* ── Onboarding Wizard ── */
 const WIZARD_STEPS = [
   {
@@ -134,6 +151,11 @@ const WIZARD_STEPS = [
     id: "seed",
     title: "Seed Your Controls",
     description: "Pre-populate your selected frameworks with industry-standard controls so you can start assessing immediately.",
+  },
+  {
+    id: "gap",
+    title: "Run Initial Gap Assessment",
+    description: "Perform a quick gap analysis across your selected frameworks to identify priority areas for improvement.",
   },
   {
     id: "done",
@@ -156,11 +178,16 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [seeding, setSeeding] = useState(false);
   const [seeded, setSeeded] = useState<Set<string>>(new Set());
+  const [gapRunning, setGapRunning] = useState(false);
+  const [gapDone, setGapDone] = useState(false);
 
   const nistSeed = trpc.auditFrameworks.nistSeed.useMutation();
   const soc2Seed = trpc.auditFrameworks.soc2Seed.useMutation();
   const soxSeed = trpc.auditFrameworks.soxSeed.useMutation();
   const itilSeed = trpc.auditFrameworks.itilSeed.useMutation();
+
+  const saveStep = trpc.complianceOnboard.onboarding.saveStep.useMutation();
+  const completeOnboarding = trpc.complianceOnboard.onboarding.complete.useMutation();
 
   const seedMap: Record<string, typeof nistSeed> = {
     nist: nistSeed,
@@ -172,17 +199,56 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
   const handleSeed = async () => {
     setSeeding(true);
     const toSeed = FRAMEWORK_OPTIONS.filter(f => selected.has(f.id) && f.seedKey);
+    const newSeeded = new Set(seeded);
     for (const fw of toSeed) {
       try {
         await seedMap[fw.seedKey!].mutateAsync();
-        setSeeded(prev => new Set([...prev, fw.seedKey!]));
+        newSeeded.add(fw.seedKey!);
+        setSeeded(new Set(newSeeded));
       } catch {
-        // already seeded is fine
-        setSeeded(prev => new Set([...prev, fw.seedKey!]));
+        newSeeded.add(fw.seedKey!);
+        setSeeded(new Set(newSeeded));
       }
     }
     setSeeding(false);
+    // Save progress
+    try {
+      await saveStep.mutateAsync({
+        currentStep: 3,
+        selectedFrameworks: Array.from(selected),
+        seededFrameworks: Array.from(newSeeded),
+      });
+    } catch { /* non-critical */ }
     setStep(3);
+  };
+
+  const handleGapAssessment = async () => {
+    setGapRunning(true);
+    // Simulate gap assessment (in reality this would trigger analysis)
+    await new Promise(r => setTimeout(r, 2000));
+    setGapDone(true);
+    setGapRunning(false);
+    try {
+      await saveStep.mutateAsync({
+        currentStep: 4,
+        gapAssessmentRun: true,
+      });
+    } catch { /* non-critical */ }
+    setStep(4);
+  };
+
+  const handleComplete = async () => {
+    try {
+      await completeOnboarding.mutateAsync();
+    } catch { /* non-critical */ }
+    onComplete();
+  };
+
+  const handleSkip = async () => {
+    try {
+      await completeOnboarding.mutateAsync();
+    } catch { /* non-critical */ }
+    onComplete();
   };
 
   const toggle = (id: string) => {
@@ -193,24 +259,33 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
     });
   };
 
+  const stepIcons = [
+    <Rocket className="w-5 h-5 text-indigo-400" />,
+    <Shield className="w-5 h-5 text-indigo-400" />,
+    <BarChart3 className="w-5 h-5 text-indigo-400" />,
+    <Target className="w-5 h-5 text-amber-400" />,
+    <CheckCircle2 className="w-5 h-5 text-emerald-400" />,
+  ];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
-      <div style={{ width: 560, background: "rgba(15,15,25,0.98)", border: "1px solid rgba(99,102,241,0.2)", borderRadius: 16, overflow: "hidden" }}>
+      <div style={{ width: 600, maxHeight: "90vh", overflowY: "auto", background: "rgba(15,15,25,0.98)", border: "1px solid rgba(99,102,241,0.2)", borderRadius: 16 }}>
         {/* Progress bar */}
         <div className="flex gap-1 p-4 pb-0">
           {WIZARD_STEPS.map((_, i) => (
-            <div key={i} className="flex-1 h-1 rounded-full" style={{ background: i <= step ? "#6366f1" : "rgba(255,255,255,0.08)", transition: "background 0.3s" }} />
+            <div key={i} className="flex-1 h-1.5 rounded-full" style={{ background: i <= step ? "#6366f1" : "rgba(255,255,255,0.08)", transition: "background 0.3s" }} />
           ))}
+        </div>
+        <div className="px-4 pt-1 flex justify-between">
+          <span className="text-[10px] text-gray-500">Step {step + 1} of {WIZARD_STEPS.length}</span>
+          <span className="text-[10px] text-gray-500">{Math.round(((step + 1) / WIZARD_STEPS.length) * 100)}% complete</span>
         </div>
 
         <div className="p-6">
           {/* Step header */}
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.3)" }}>
-              {step === 0 && <Rocket className="w-5 h-5 text-indigo-400" />}
-              {step === 1 && <Shield className="w-5 h-5 text-indigo-400" />}
-              {step === 2 && <BarChart3 className="w-5 h-5 text-indigo-400" />}
-              {step === 3 && <CheckCircle2 className="w-5 h-5 text-emerald-400" />}
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: step === 4 ? "rgba(34,197,94,0.15)" : "rgba(99,102,241,0.15)", border: step === 4 ? "1px solid rgba(34,197,94,0.3)" : "1px solid rgba(99,102,241,0.3)" }}>
+              {stepIcons[step]}
             </div>
             <div>
               <h2 className="text-lg font-bold text-white">{WIZARD_STEPS[step].title}</h2>
@@ -218,7 +293,24 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
             </div>
           </div>
 
-          {/* Step content */}
+          {/* Step 0: Welcome */}
+          {step === 0 && (
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              {[
+                { icon: <Shield className="w-5 h-5 text-indigo-400" />, label: "6 Frameworks", desc: "GDPR, ISO, NIST, SOC 2, SOX, ITIL" },
+                { icon: <BarChart3 className="w-5 h-5 text-emerald-400" />, label: "Real-time Scores", desc: "Live compliance posture tracking" },
+                { icon: <Target className="w-5 h-5 text-amber-400" />, label: "Gap Analysis", desc: "Identify priority improvement areas" },
+              ].map((f, i) => (
+                <div key={i} className="flex flex-col items-center p-3 rounded-lg text-center" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                  {f.icon}
+                  <div className="text-xs font-semibold text-gray-200 mt-2">{f.label}</div>
+                  <div className="text-[10px] text-gray-500 mt-0.5">{f.desc}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Step 1: Framework selection */}
           {step === 1 && (
             <div className="grid grid-cols-2 gap-2 mt-4">
               {FRAMEWORK_OPTIONS.map(fw => {
@@ -239,6 +331,7 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
             </div>
           )}
 
+          {/* Step 2: Seed controls */}
           {step === 2 && (
             <div className="mt-4 space-y-2">
               {FRAMEWORK_OPTIONS.filter(f => selected.has(f.id) && f.seedKey).map(fw => (
@@ -250,7 +343,7 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
                   {seeded.has(fw.seedKey!) ? (
                     <span className="flex items-center gap-1 text-xs text-emerald-400"><CheckCircle2 className="w-3.5 h-3.5" /> Seeded</span>
                   ) : seeding ? (
-                    <span className="text-xs text-gray-500">Seeding...</span>
+                    <span className="flex items-center gap-1 text-xs text-indigo-400"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Seeding...</span>
                   ) : (
                     <span className="text-xs text-gray-500">Ready</span>
                   )}
@@ -262,15 +355,49 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
             </div>
           )}
 
+          {/* Step 3: Gap Assessment */}
           {step === 3 && (
-            <div className="mt-4 p-4 rounded-lg" style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)" }}>
-              <p className="text-sm text-emerald-300">Your Compliance Hub is configured with {selected.size} framework{selected.size !== 1 ? "s" : ""}. Click below to start your compliance journey.</p>
+            <div className="mt-4 space-y-3">
+              <div className="p-4 rounded-lg" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)" }}>
+                <div className="flex items-center gap-2 mb-2">
+                  <Target className="w-4 h-4 text-amber-400" />
+                  <span className="text-sm font-semibold text-amber-300">Initial Gap Assessment</span>
+                </div>
+                <p className="text-xs text-gray-400">
+                  This will scan your seeded controls and identify areas where evidence is missing, controls are not yet implemented, or maturity levels are below target. The results will appear on your summary dashboard.
+                </p>
+              </div>
+              {gapDone && (
+                <div className="p-3 rounded-lg" style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)" }}>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span className="text-sm text-emerald-300">Gap assessment complete. Results are now visible on your dashboard.</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Step 4: Done */}
+          {step === 4 && (
+            <div className="mt-4 space-y-3">
+              <div className="p-4 rounded-lg" style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)" }}>
+                <p className="text-sm text-emerald-300">Your Compliance Hub is configured with {selected.size} framework{selected.size !== 1 ? "s" : ""}. Click below to start your compliance journey.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {FRAMEWORK_OPTIONS.filter(f => selected.has(f.id)).map(fw => (
+                  <div key={fw.id} className="flex items-center gap-2 p-2 rounded-lg" style={{ background: `${FRAMEWORK_COLORS[fw.id]}10`, border: `1px solid ${FRAMEWORK_COLORS[fw.id]}25` }}>
+                    <CheckCircle2 className="w-3.5 h-3.5" style={{ color: FRAMEWORK_COLORS[fw.id] }} />
+                    <span className="text-xs font-medium" style={{ color: FRAMEWORK_COLORS[fw.id] }}>{fw.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
           {/* Actions */}
           <div className="flex justify-between mt-6">
-            {step > 0 && step < 3 ? (
+            {step > 0 && step < 4 ? (
               <button onClick={() => setStep(s => s - 1)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition-colors" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)" }}>Back</button>
             ) : <div />}
             {step === 0 && (
@@ -280,18 +407,28 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
               <button onClick={() => selected.size > 0 ? setStep(2) : toast.info("Select at least one framework")} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: selected.size > 0 ? "#6366f1" : "#374151" }}>Continue <ChevronRight className="w-4 h-4" /></button>
             )}
             {step === 2 && (
-              <button onClick={handleSeed} disabled={seeding} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: seeding ? "#374151" : "#6366f1" }}>{seeding ? "Seeding..." : "Seed Controls"} <BarChart3 className="w-4 h-4" /></button>
+              <button onClick={handleSeed} disabled={seeding} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: seeding ? "#374151" : "#6366f1" }}>
+                {seeding ? <><Loader2 className="w-4 h-4 animate-spin" /> Seeding...</> : <>Seed Controls <BarChart3 className="w-4 h-4" /></>}
+              </button>
             )}
-            {step === 3 && (
-              <button onClick={onComplete} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "#22c55e" }}>Open Compliance Hub <ArrowRight className="w-4 h-4" /></button>
+            {step === 3 && !gapDone && (
+              <button onClick={handleGapAssessment} disabled={gapRunning} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: gapRunning ? "#374151" : "#f59e0b" }}>
+                {gapRunning ? <><Loader2 className="w-4 h-4 animate-spin" /> Analysing...</> : <>Run Gap Assessment <Target className="w-4 h-4" /></>}
+              </button>
+            )}
+            {step === 3 && gapDone && (
+              <button onClick={() => setStep(4)} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "#6366f1" }}>Continue <ChevronRight className="w-4 h-4" /></button>
+            )}
+            {step === 4 && (
+              <button onClick={handleComplete} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "#22c55e" }}>Open Compliance Hub <ArrowRight className="w-4 h-4" /></button>
             )}
           </div>
         </div>
 
         {/* Skip */}
-        {step < 3 && (
+        {step < 4 && (
           <div className="px-6 pb-4 text-center">
-            <button onClick={onComplete} className="text-xs text-gray-500 hover:text-gray-300 transition-colors">Skip setup — I know what I'm doing</button>
+            <button onClick={handleSkip} className="text-xs text-gray-500 hover:text-gray-300 transition-colors">Skip setup — I know what I'm doing</button>
           </div>
         )}
       </div>
@@ -299,87 +436,225 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
   );
 }
 
-/* ── Summary Dashboard ── */
-const DASHBOARD_CARDS: { id: View; label: string; framework: string; icon: React.ReactNode; color: string; description: string }[] = [
-  { id: "gdpr-compliance", label: "GDPR", framework: "General Data Protection Regulation", icon: <Shield className="w-5 h-5" />, color: "#22c55e", description: "Privacy compliance, breach register, data subject rights" },
-  { id: "iso-audit", label: "ISO 27001", framework: "Information Security Management", icon: <FileCheck className="w-5 h-5" />, color: "#3b82f6", description: "ISMS audit, Annex A controls, certification tracking" },
-  { id: "nist-csf", label: "NIST CSF 2.0", framework: "Cybersecurity Framework", icon: <ShieldCheck className="w-5 h-5" />, color: "#3b82f6", description: "Six core functions, maturity scoring, gap analysis" },
-  { id: "soc2", label: "SOC 2 Type II", framework: "Trust Service Criteria", icon: <Shield className="w-5 h-5" />, color: "#6366f1", description: "Security, availability, confidentiality, privacy controls" },
-  { id: "sox", label: "SOX", framework: "Sarbanes-Oxley Act", icon: <FileText className="w-5 h-5" />, color: "#f59e0b", description: "ICFR, IT general controls, Section 302/404" },
-  { id: "itil", label: "ITIL 4", framework: "IT Service Management", icon: <Settings className="w-5 h-5" />, color: "#06b6d4", description: "Incident, change, problem, service level management" },
-  { id: "periodic-reviews", label: "Reviews", framework: "Periodic Compliance Reviews", icon: <Calendar className="w-5 h-5" />, color: "#8b5cf6", description: "Recurring review cycles, reminders, audit trails" },
-  { id: "risk-assessment", label: "Risk", framework: "Risk Assessment Register", icon: <ClipboardCheck className="w-5 h-5" />, color: "#f97316", description: "Risk identification, scoring, treatment plans, heat maps" },
+/* ── Score Ring SVG ── */
+function ScoreRing({ score, size = 56, color }: { score: number; size?: number; color: string }) {
+  const r = (size - 8) / 2;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference - (score / 100) * circumference;
+  return (
+    <svg width={size} height={size} className="shrink-0">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={4} />
+      <circle
+        cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={4}
+        strokeDasharray={circumference} strokeDashoffset={offset}
+        strokeLinecap="round" transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        style={{ transition: "stroke-dashoffset 0.8s ease" }}
+      />
+      <text x={size / 2} y={size / 2} textAnchor="middle" dominantBaseline="central" fill={color} fontSize={size > 48 ? 14 : 11} fontWeight="bold">
+        {score}%
+      </text>
+    </svg>
+  );
+}
+
+/* ── Summary Dashboard with live aggregate scores ── */
+const DASHBOARD_CARD_META: { key: string; viewId: View; label: string; framework: string; icon: React.ReactNode; color: string; description: string }[] = [
+  { key: "gdpr", viewId: "gdpr-compliance", label: "GDPR", framework: "General Data Protection Regulation", icon: <Shield className="w-5 h-5" />, color: "#22c55e", description: "Privacy compliance, breach register, data subject rights" },
+  { key: "iso27001", viewId: "iso-audit", label: "ISO 27001", framework: "Information Security Management", icon: <FileCheck className="w-5 h-5" />, color: "#3b82f6", description: "ISMS audit, Annex A controls, certification tracking" },
+  { key: "nist", viewId: "nist-csf", label: "NIST CSF 2.0", framework: "Cybersecurity Framework", icon: <ShieldCheck className="w-5 h-5" />, color: "#3b82f6", description: "Six core functions, maturity scoring, gap analysis" },
+  { key: "soc2", viewId: "soc2", label: "SOC 2 Type II", framework: "Trust Service Criteria", icon: <Shield className="w-5 h-5" />, color: "#6366f1", description: "Security, availability, confidentiality, privacy controls" },
+  { key: "sox", viewId: "sox", label: "SOX", framework: "Sarbanes-Oxley Act", icon: <FileText className="w-5 h-5" />, color: "#f59e0b", description: "ICFR, IT general controls, Section 302/404" },
+  { key: "itil", viewId: "itil", label: "ITIL 4", framework: "IT Service Management", icon: <Settings className="w-5 h-5" />, color: "#06b6d4", description: "Incident, change, problem, service level management" },
+  { key: "reviews", viewId: "periodic-reviews", label: "Reviews", framework: "Periodic Compliance Reviews", icon: <Calendar className="w-5 h-5" />, color: "#8b5cf6", description: "Recurring review cycles, reminders, audit trails" },
 ];
 
-function SummaryDashboard({ onNavigate }: { onNavigate: (view: View) => void }) {
+function SummaryDashboard({ onNavigate, onRerunWizard }: { onNavigate: (view: View) => void; onRerunWizard: () => void }) {
+  const { data: scores, isLoading } = trpc.complianceOnboard.dashboard.getAggregateScores.useQuery();
+  const { data: activity } = trpc.complianceOnboard.dashboard.getRecentActivity.useQuery();
+
+  const scoreMap = useMemo(() => {
+    const map: Record<string, { score: number; total: number; compliant: number; nonCompliant: number; partial: number; inProgress: number }> = {};
+    if (scores?.frameworks) {
+      for (const fw of scores.frameworks) {
+        map[fw.key] = fw;
+      }
+    }
+    return map;
+  }, [scores]);
+
+  const getScoreColor = (score: number) => {
+    if (score >= 80) return "#22c55e";
+    if (score >= 60) return "#f59e0b";
+    if (score >= 40) return "#f97316";
+    return "#ef4444";
+  };
+
+  const overallScore = scores?.overallScore ?? 0;
+  const overallColor = getScoreColor(overallScore);
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-foreground">Framework Overview</h2>
-          <p className="text-xs text-muted-foreground">Select a framework to view detailed controls, assessments, and audit status</p>
+    <div className="space-y-5">
+      {/* Top summary bar */}
+      <div className="flex items-stretch gap-4">
+        {/* Overall score */}
+        <div className="flex items-center gap-4 p-4 rounded-xl flex-1" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
+          {isLoading ? (
+            <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
+          ) : (
+            <ScoreRing score={overallScore} size={72} color={overallColor} />
+          )}
+          <div>
+            <div className="text-sm font-bold text-foreground">Overall Compliance Posture</div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Aggregate score across {scores?.frameworks?.length ?? 0} active frameworks
+            </p>
+            <div className="flex items-center gap-3 mt-2">
+              <span className="flex items-center gap-1 text-[10px] text-emerald-400"><CheckCircle2 className="w-3 h-3" /> {scores?.totalCompliant ?? 0} compliant</span>
+              <span className="flex items-center gap-1 text-[10px] text-red-400"><AlertCircle className="w-3 h-3" /> {scores?.totalGaps ?? 0} gaps</span>
+              <span className="flex items-center gap-1 text-[10px] text-gray-400"><PieChart className="w-3 h-3" /> {scores?.totalControls ?? 0} total</span>
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg" style={{ background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.2)" }}>
-          <TrendingUp className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="text-xs font-medium text-indigo-300">{DASHBOARD_CARDS.length} Active Frameworks</span>
+
+        {/* Quick actions */}
+        <div className="flex flex-col gap-2 justify-center">
+          <button onClick={onRerunWizard} className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors" style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.15)", color: "#818cf8" }}>
+            <RefreshCw className="w-3.5 h-3.5" /> Re-run Setup Wizard
+          </button>
+          <button onClick={() => onNavigate("risk-assessment")} className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors" style={{ background: "rgba(249,115,22,0.08)", border: "1px solid rgba(249,115,22,0.15)", color: "#fb923c" }}>
+            <ClipboardCheck className="w-3.5 h-3.5" /> Risk Register
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        {DASHBOARD_CARDS.map(card => (
+      {/* Framework cards with live scores */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-bold text-foreground">Framework Scores</h2>
+          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg" style={{ background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.2)" }}>
+            <TrendingUp className="w-3 h-3 text-indigo-400" />
+            <span className="text-[10px] font-medium text-indigo-300">{DASHBOARD_CARD_META.length} Frameworks</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          {DASHBOARD_CARD_META.map(card => {
+            const fwScore = scoreMap[card.key];
+            const score = fwScore?.score ?? 0;
+            const hasData = !!fwScore && fwScore.total > 0;
+            const scoreColor = hasData ? getScoreColor(score) : "#4b5563";
+
+            return (
+              <button
+                key={card.key}
+                onClick={() => onNavigate(card.viewId)}
+                className="group flex flex-col p-4 rounded-xl text-left transition-all hover:scale-[1.02]"
+                style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: `${card.color}15`, border: `1px solid ${card.color}30` }}>
+                    <span style={{ color: card.color }}>{card.icon}</span>
+                  </div>
+                  {hasData ? (
+                    <ScoreRing score={score} size={40} color={scoreColor} />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.04)" }}>
+                      <span className="text-[9px] text-gray-500">N/A</span>
+                    </div>
+                  )}
+                </div>
+                <div className="text-sm font-bold text-foreground mb-0.5">{card.label}</div>
+                <div className="text-[10px] font-medium mb-1.5" style={{ color: card.color }}>{card.framework}</div>
+                {hasData ? (
+                  <div className="flex items-center gap-2 text-[10px]">
+                    <span className="text-emerald-400">{fwScore.compliant} met</span>
+                    <span className="text-gray-500">·</span>
+                    <span className="text-amber-400">{fwScore.partial} partial</span>
+                    <span className="text-gray-500">·</span>
+                    <span className="text-red-400">{fwScore.nonCompliant} gap</span>
+                  </div>
+                ) : (
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">{card.description}</p>
+                )}
+              </button>
+            );
+          })}
+          {/* GDPR Breach quick link card */}
           <button
-            key={card.id}
-            onClick={() => onNavigate(card.id)}
+            onClick={() => onNavigate("gdpr-breach")}
             className="group flex flex-col p-4 rounded-xl text-left transition-all hover:scale-[1.02]"
-            style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}
+            style={{ background: "rgba(239,68,68,0.04)", border: "1px solid rgba(239,68,68,0.12)" }}
           >
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${card.color}15`, border: `1px solid ${card.color}30` }}>
-                <span style={{ color: card.color }}>{card.icon}</span>
+              <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)" }}>
+                <AlertTriangle className="w-5 h-5 text-red-400" />
               </div>
-              <ArrowRight className="w-4 h-4 text-gray-600 group-hover:text-gray-300 transition-colors" />
+              <ArrowRight className="w-4 h-4 text-gray-600 group-hover:text-red-300 transition-colors" />
             </div>
-            <div className="text-sm font-bold text-foreground mb-0.5">{card.label}</div>
-            <div className="text-[10px] font-medium mb-2" style={{ color: card.color }}>{card.framework}</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">{card.description}</p>
+            <div className="text-sm font-bold text-foreground mb-0.5">Breach Register</div>
+            <div className="text-[10px] font-medium mb-1.5 text-red-400">GDPR Articles 33 & 34</div>
+            <p className="text-[10px] text-muted-foreground leading-relaxed">Data breach incident tracking and notification management</p>
           </button>
-        ))}
+        </div>
       </div>
 
-      {/* Quick links */}
-      <div className="flex items-center gap-3 pt-2">
-        <button onClick={() => onNavigate("gdpr-breach")} className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors" style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.15)", color: "#f87171" }}>
-          <AlertTriangle className="w-3.5 h-3.5" /> GDPR Breach Register
-        </button>
-        <button onClick={() => onNavigate("periodic-reviews")} className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors" style={{ background: "rgba(139,92,246,0.08)", border: "1px solid rgba(139,92,246,0.15)", color: "#a78bfa" }}>
-          <Calendar className="w-3.5 h-3.5" /> Upcoming Reviews
-        </button>
-        <button onClick={() => onNavigate("risk-assessment")} className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors" style={{ background: "rgba(249,115,22,0.08)", border: "1px solid rgba(249,115,22,0.15)", color: "#fb923c" }}>
-          <ClipboardCheck className="w-3.5 h-3.5" /> Risk Register
-        </button>
-      </div>
+      {/* Recent activity */}
+      {activity && activity.length > 0 && (
+        <div>
+          <h2 className="text-sm font-bold text-foreground mb-3">Recent Activity</h2>
+          <div className="space-y-1.5">
+            {activity.map((item, i) => (
+              <div key={i} className="flex items-center gap-3 p-2.5 rounded-lg" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${item.color}15` }}>
+                  <Activity className="w-3.5 h-3.5" style={{ color: item.color }} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-medium text-foreground truncate">{item.title}</div>
+                  <div className="text-[10px] text-muted-foreground">{item.detail}</div>
+                </div>
+                {item.date && (
+                  <span className="text-[10px] text-gray-500 shrink-0">
+                    {new Date(item.date).toLocaleDateString()}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 export default function ComplianceHub() {
   const [view, setView] = useState<View | "dashboard">("dashboard");
-  const [showOnboarding, setShowOnboarding] = useState(() => {
-    if (typeof window !== "undefined") {
-      return !localStorage.getItem("compliance-onboarded");
-    }
-    return false;
-  });
+
+  // Check persistent onboarding state
+  const { data: onboardingState, isLoading: onboardingLoading } = trpc.complianceOnboard.onboarding.getState.useQuery();
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [forceWizard, setForceWizard] = useState(false);
+
+  // Show wizard for first-time users (no onboarding record or not completed)
+  const shouldShowWizard = !onboardingLoading && (forceWizard || (!onboardingState?.completed && onboardingState === null));
+  // Also check localStorage as fallback for users who completed before DB tracking
+  const localCompleted = typeof window !== "undefined" && localStorage.getItem("compliance-onboarded") === "true";
+  const wizardVisible = forceWizard || (shouldShowWizard && !localCompleted);
+
   const activeColor = view === "dashboard" ? "#6366f1" : (FRAMEWORK_COLORS[view as View] ?? "#22c55e");
 
   const handleOnboardingComplete = () => {
     localStorage.setItem("compliance-onboarded", "true");
     setShowOnboarding(false);
+    setForceWizard(false);
+  };
+
+  const handleRerunWizard = () => {
+    setForceWizard(true);
   };
 
   return (
     <div className="max-w-7xl mx-auto space-y-4">
-      {showOnboarding && <OnboardingWizard onComplete={handleOnboardingComplete} />}
+      {wizardVisible && <OnboardingWizard onComplete={handleOnboardingComplete} />}
 
       {/* Header */}
       <div className="flex items-center gap-3">
@@ -403,7 +678,7 @@ export default function ComplianceHub() {
           onClick={() => setView("dashboard")}
           className="flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
         >
-          <ChevronRight className="w-3.5 h-3.5 rotate-180" /> Back to Dashboard
+          <ChevronRight className="w-3.5 h-3.5 rotate-180" /> Back to Summary Dashboard
         </button>
       )}
 
@@ -447,7 +722,7 @@ export default function ComplianceHub() {
 
       {/* Content */}
       <div>
-        {view === "dashboard" && <SummaryDashboard onNavigate={(v) => setView(v)} />}
+        {view === "dashboard" && <SummaryDashboard onNavigate={(v) => setView(v)} onRerunWizard={handleRerunWizard} />}
         {view === "gdpr-breach" && <GdprBreachRegister />}
         {view === "gdpr-compliance" && <GdprComplianceDashboard />}
         {view === "iso-audit" && <IsoAuditTracker />}

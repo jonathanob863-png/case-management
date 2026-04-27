@@ -113,6 +113,13 @@
       "when": 1776664174345,
       "tag": "0017_country_risk_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1777294785031,
+      "tag": "0018_rich_the_executioner",
+      "breakpoints": true
     }
   ]
 }

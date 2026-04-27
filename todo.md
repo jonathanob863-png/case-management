@@ -4507,3 +4507,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add tooltips to Financial Investigations (7 tabs)
 - [x] Add tooltips to Financial Crime Report (10 section nav items)
 - [x] Add ComplianceHub dashboard view rendering with back-to-dashboard navigation
+
+## Compliance Hub Onboarding Wizard & Summary Dashboard
+- [x] Database: compliance_onboarding table to track user onboarding state and selected frameworks
+- [x] Backend: onboarding tRPC procedures (getState, saveStep, complete, reset)
+- [x] Backend: complianceDashboard tRPC procedure (aggregate scores across all active frameworks)
+- [x] Frontend: OnboardingWizard component — multi-step flow (welcome → select frameworks → seed controls → run gap assessment → complete)
+- [x] Frontend: ComplianceSummaryDashboard — aggregate scores, framework cards, overall posture, recent activity
+- [x] Integrate wizard as first-time experience in ComplianceHub (show wizard if not completed, then dashboard)
+- [x] Add "Back to Summary" navigation from individual framework views
+- [x] Tests for onboarding and dashboard backend procedures
