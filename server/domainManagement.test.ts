@@ -58,7 +58,7 @@ describe("domainManagement router", () => {
 
     it("rejects non-admin users", async () => {
       const caller = makeCaller({ role: "user" });
-      await expect(caller.domainManagement.list()).rejects.toThrow("Admin only");
+      await expect(caller.domainManagement.list()).rejects.toThrow("You do not have required permission");
     });
   });
 
@@ -90,7 +90,7 @@ describe("domainManagement router", () => {
       const caller = makeCaller({ role: "user" });
       await expect(
         caller.domainManagement.addDomain({ domain: "test.com" })
-      ).rejects.toThrow("Admin only");
+      ).rejects.toThrow("You do not have required permission");
     });
   });
 

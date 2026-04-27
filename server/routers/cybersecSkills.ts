@@ -172,9 +172,19 @@ export const cybersecSkillsRouter = router({
         params.push(input.subdomain);
       }
       if (input.framework && input.frameworkRef) {
-        const col = input.framework === "atlas" ? "atlas_techniques" : input.framework;
-        conditions.push(`JSON_CONTAINS(${col}, ?, '$')`);
-        params.push(JSON.stringify(input.frameworkRef));
+        // Explicit column allowlist to prevent any SQL injection via column name
+        const FRAMEWORK_COL_MAP: Record<string, string> = {
+          mitre_attack: "mitre_attack",
+          nist_csf: "nist_csf",
+          atlas: "atlas_techniques",
+          d3fend: "d3fend",
+          nist_ai_rmf: "nist_ai_rmf",
+        };
+        const col = FRAMEWORK_COL_MAP[input.framework];
+        if (col) {
+          conditions.push(`JSON_CONTAINS(${col}, ?, '$')`);
+          params.push(JSON.stringify(input.frameworkRef));
+        }
       }
 
       const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";

@@ -129,7 +129,7 @@ export default function ReviewWorkflow() {
             return (
               <Card key={r.id} className="bg-card/50 border-border/50">
                 <CardContent className="p-0">
-                  <div className="flex items-center justify-between p-4 cursor-pointer" onClick={() => setExpandedId(isExpanded ? null : r.id)}>
+                  <div className="flex items-center justify-between p-4 cursor-pointer" role="button" tabIndex={0} onClick={() => setExpandedId(isExpanded ? null : r.id)}>
                     <div className="flex items-center gap-3">
                       {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       <StatusIcon className={`h-5 w-5 ${(STATUS_COLORS[r.status] || "").split(" ")[0]}`} />

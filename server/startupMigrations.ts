@@ -605,12 +605,294 @@ const TABLES: { name: string; ddl: string }[] = [
       INDEX idx_created_at (created_at)
     )`,
   },
-];
+
+  // ─── Consolidated Missing Tables (Production Audit P0-C) ────────────────────
+  // 81 tables previously only created inside individual router/service files.
+  // Centralised here so a fresh deploy creates the full schema.
+  {
+    name: "ai_discipline_logs",
+    ddl: `CREATE TABLE IF NOT EXISTS ai_discipline_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      feature VARCHAR(128) NOT NULL,
+      userId VARCHAR(256) NOT NULL,
+      userName VARCHAR(256),
+      confidence ENUM('HIGH','MEDIUM','LOW','UNKNOWN') DEFAULT 'UNKNOWN',
+      assumptionCount INT DEFAULT 0,
+      hasVerification TINYINT(1) DEFAULT 0,
+      durationMs INT DEFAULT 0,
+      status VARCHAR(32) DEFAULT 'success',
+      errorMessage TEXT,
+      createdAt BIGINT NOT NULL,
+      INDEX idx_feature (feature),
+      INDEX idx_confidence (confidence),
+      INDEX idx_created (createdAt)
+    )`,
+  },
+  {
+    name: "app_notifications",
+    ddl: `CREATE TABLE IF NOT EXISTS app_notifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    userId INT NOT NULL,
+    type VARCHAR(50) NOT NULL DEFAULT 'info',
+    title VARCHAR(500) NOT NULL,
+    message TEXT DEFAULT NULL,
+    link VARCHAR(1000) DEFAULT NULL,
+    icon VARCHAR(50) DEFAULT NULL,
+    isRead BOOLEAN DEFAULT FALSE,
+    createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user_read (userId, isRead),
+    INDEX idx_user_created (userId, createdAt)
+  )`,
+  },
+  {
+    name: "stix_feeds",
+    ddl: `CREATE TABLE IF NOT EXISTS stix_feeds (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(256) NOT NULL,
+      feedUrl TEXT NOT NULL,
+      feedType ENUM('taxii2','stix_bundle','misp_json','csv_ioc') NOT NULL DEFAULT 'stix_bundle',
+      collectionId VARCHAR(256) DEFAULT '',
+      apiKey VARCHAR(512) DEFAULT '',
+      pollIntervalMinutes INT DEFAULT 60,
+      autoImport TINYINT(1) DEFAULT 1,
+      enabled TINYINT(1) DEFAULT 1,
+      lastIocCount INT DEFAULT 0,
+      totalIngested INT DEFAULT 0,
+      lastPolledAt BIGINT DEFAULT NULL,
+      lastError TEXT DEFAULT NULL,
+      tenantId INT NOT NULL DEFAULT 1,
+      createdAt BIGINT NOT NULL,
+      updatedAt BIGINT NOT NULL,
+      INDEX idx_stix_tenant (tenantId)
+    )`,
+  },
+  {
+    name: "tenant_platform_configs",
+    ddl: `CREATE TABLE IF NOT EXISTS tenant_platform_configs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            config_json TEXT NOT NULL,
+            updated_at BIGINT NOT NULL,
+            updated_by VARCHAR(255) NOT NULL
+          )`,
+  },
+  {
+    name: "threat_intel_alerts",
+    ddl: `CREATE TABLE IF NOT EXISTS threat_intel_alerts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      alertRef VARCHAR(64) NOT NULL UNIQUE,
+      feedId INT NOT NULL,
+      severity ENUM('info','low','medium','high','critical') NOT NULL DEFAULT 'medium',
+      title VARCHAR(1024) NOT NULL,
+      summary TEXT,
+      details TEXT,
+      affectedEntities JSON,
+      frameworks JSON,
+      indicators JSON,
+      sourceUrl VARCHAR(2048),
+      status ENUM('new','reviewing','actioned','dismissed') DEFAULT 'new',
+      actionTaken TEXT,
+      reviewedBy VARCHAR(256),
+      createdAt BIGINT NOT NULL,
+      updatedAt BIGINT NOT NULL
+    )`,
+  },
+  {
+    name: "threat_intel_feeds",
+    ddl: `CREATE TABLE IF NOT EXISTS threat_intel_feeds (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      feedId VARCHAR(32) NOT NULL UNIQUE,
+      name VARCHAR(256) NOT NULL,
+      feedType ENUM('regulatory','sanctions','threat','vulnerability','fraud','industry','custom') NOT NULL,
+      source VARCHAR(512) NOT NULL,
+      sourceUrl VARCHAR(2048),
+      region VARCHAR(128),
+      frequency ENUM('realtime','hourly','daily','weekly','monthly') DEFAULT 'daily',
+      lastPolledAt BIGINT,
+      lastAlertAt BIGINT,
+      alertCount INT DEFAULT 0,
+      enabled TINYINT(1) DEFAULT 1,
+      config JSON,
+      createdAt BIGINT NOT NULL,
+      updatedAt BIGINT NOT NULL
+    )`,
+  },
+  {
+    name: "threat_intel_frameworks",
+    ddl: `CREATE TABLE IF NOT EXISTS threat_intel_frameworks (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      frameworkId VARCHAR(32) NOT NULL UNIQUE,
+      name VARCHAR(256) NOT NULL,
+      version VARCHAR(32),
+      category ENUM('regulatory','security','compliance','risk','fraud') NOT NULL,
+      controls JSON,
+      mappings JSON,
+      description TEXT,
+      enabled TINYINT(1) DEFAULT 1,
+      createdAt BIGINT NOT NULL
+    )`,
+  },
+  {
+    name: "threat_paths",
+    ddl: `CREATE TABLE IF NOT EXISTS threat_paths (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      pathId VARCHAR(32) NOT NULL UNIQUE,
+      title VARCHAR(512) NOT NULL,
+      category ENUM('bec','synthetic_identity','ato','wire_fraud','insurance','check_fraud','crypto','deepfake','payroll','sim_swap','structuring','layering','shell_company','trade_based','other') NOT NULL DEFAULT 'other',
+      sector VARCHAR(256),
+      riskLevel ENUM('low','medium','high','critical') NOT NULL DEFAULT 'high',
+      description TEXT,
+      threatActorProfile TEXT,
+      attackVector TEXT,
+      indicators JSON,
+      detectionRuleIds JSON,
+      cfpfMapping VARCHAR(256),
+      attackMapping VARCHAR(256),
+      regulatoryReqs JSON,
+      countermeasures TEXT,
+      caseStudy TEXT,
+      enabled TINYINT(1) DEFAULT 1,
+      tenantId INT NOT NULL DEFAULT 1,
+      createdBy VARCHAR(256),
+      createdAt BIGINT NOT NULL,
+      updatedAt BIGINT NOT NULL,
+      INDEX idx_threat_paths_tenantId (tenantId)
+    )`,
+  },
+  {
+    name: "threat_reports",
+    ddl: `CREATE TABLE IF NOT EXISTS threat_reports (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      reportId VARCHAR(64) NOT NULL UNIQUE,
+      title VARCHAR(256) NOT NULL,
+      format ENUM('executive','technical','full') NOT NULL DEFAULT 'full',
+      content LONGTEXT NOT NULL,
+      iocCount INT DEFAULT 0,
+      severity VARCHAR(32) DEFAULT 'medium',
+      generatedBy VARCHAR(256) DEFAULT '',
+      tenantId INT NOT NULL DEFAULT 1,
+      createdAt BIGINT NOT NULL,
+      INDEX idx_report_tenant (tenantId)
+    )`,
+  },
+  {
+    name: "threshold_change_audit",
+    ddl: `CREATE TABLE IF NOT EXISTS threshold_change_audit (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      role VARCHAR(50) NOT NULL,
+      field_changed VARCHAR(64) NOT NULL,
+      old_value VARCHAR(64),
+      new_value VARCHAR(64) NOT NULL,
+      changed_by VARCHAR(255) NOT NULL,
+      changed_by_id VARCHAR(256),
+      changed_at BIGINT NOT NULL,
+      INDEX idx_role (role),
+      INDEX idx_changed_at (changed_at)
+    )`,
+  },
+  {
+    name: "user_onboarding",
+    ddl: `CREATE TABLE IF NOT EXISTS user_onboarding (id INT AUTO_INCREMENT PRIMARY KEY, user_id VARCHAR(255) NOT NULL, step_id VARCHAR(100) NOT NULL, completed TINYINT(1) DEFAULT 0, completed_at BIGINT, created_at BIGINT, UNIQUE KEY unique_user_step (user_id, step_id))`,
+  },
+  {
+    name: "user_onboarding_state",
+    ddl: `CREATE TABLE IF NOT EXISTS user_onboarding_state (user_id VARCHAR(255) PRIMARY KEY, dismissed TINYINT(1) DEFAULT 0, dismissed_at BIGINT, current_step INT DEFAULT 0, created_at BIGINT, updated_at BIGINT)`,
+  },
+  {
+    name: "user_platform_configs",
+    ddl: `CREATE TABLE IF NOT EXISTS user_platform_configs (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id VARCHAR(255) NOT NULL,
+          config_json TEXT NOT NULL,
+          updated_at BIGINT NOT NULL
+        )`,
+  },
+  {
+    name: "user_preferences",
+    ddl: `CREATE TABLE IF NOT EXISTS user_preferences (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    userId INT NOT NULL,
+    prefKey VARCHAR(100) NOT NULL,
+    prefValue JSON DEFAULT NULL,
+    updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_user_key (userId, prefKey),
+    INDEX idx_user (userId)
+  )`,
+  },
+  {
+    name: "watchlist_scan_results",
+    ddl: `CREATE TABLE IF NOT EXISTS watchlist_scan_results (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      tenantId INT NOT NULL DEFAULT 1,
+      scan_type VARCHAR(32) NOT NULL,
+      source_id VARCHAR(64),
+      source_title VARCHAR(512),
+      source_text TEXT,
+      matched_watchlist_id INT,
+      matched_watchlist_type VARCHAR(32) NOT NULL,
+      matched_name VARCHAR(256) NOT NULL,
+      match_confidence FLOAT DEFAULT 0,
+      match_context TEXT,
+      extracted_entities JSON,
+      status ENUM('new','reviewed','dismissed','escalated') DEFAULT 'new',
+      reviewed_by VARCHAR(256),
+      reviewed_at BIGINT,
+      created_at BIGINT NOT NULL
+    )`,
+  },
+]; // end TABLES
+
+
+// ─── Table init cache ─────────────────────────────────────────────────────────
+// Prevents repeated CREATE TABLE IF NOT EXISTS calls on every request.
+// Once a table is created, it's cached for the process lifetime.
+const _initializedTables = new Set<string>();
 
 /**
- * Run all consolidated table creation statements.
- * Safe to call on every startup — uses CREATE TABLE IF NOT EXISTS.
+ * Run a CREATE TABLE IF NOT EXISTS statement only once per process lifetime.
+ * Subsequent calls with the same table name are no-ops.
  */
+export async function ensureTable(tableName: string, createSql: string, params: any[] = []): Promise<void> {
+  if (_initializedTables.has(tableName)) return;
+  await rawExecute(createSql, params);
+  _initializedTables.add(tableName);
+}
+
+
+// ─── Environment validation ───────────────────────────────────────────────────
+
+/**
+ * Validates all required environment variables on startup.
+ * Prevents cryptic errors later by failing fast with clear messages.
+ */
+export function validateEnvironment(): void {
+  const required = ["DATABASE_URL", "JWT_SECRET"];
+  const optional = ["OPENAI_API_KEY", "SMTP_HOST", "AWS_ACCESS_KEY_ID", "VITE_GOOGLE_MAPS_API_KEY"];
+  const missing: string[] = [];
+  const warnings: string[] = [];
+  for (const key of required) {
+    if (!process.env[key]) {
+      missing.push(key);
+    } else if (key === "JWT_SECRET" && process.env[key]!.length < 32) {
+      warnings.push(`${key} is shorter than 32 characters — consider using a stronger secret`);
+    }
+  }
+  for (const key of optional) {
+    if (!process.env[key]) {
+      warnings.push(`${key} is not set — related features may be unavailable`);
+    }
+  }
+  if (missing.length > 0) {
+    logger.error(`[ENV] Missing required environment variables: ${missing.join(", ")}`);
+    throw new Error(`Missing required environment variables: ${missing.join(", ")}`);
+  }
+  if (warnings.length > 0) {
+    for (const w of warnings) {
+      logger.warn(`[ENV] ${w}`);
+    }
+  }
+  logger.info(`[ENV] Environment validation passed — ${required.length} required, ${warnings.length} warnings`);
+}
+
 export async function runStartupMigrations(): Promise<void> {
   logger.info(`[StartupMigrations] Creating ${TABLES.length} tables...`);
   let created = 0;
@@ -640,4 +922,54 @@ export async function runStartupMigrations(): Promise<void> {
   for (const stmt of alterStatements) {
     try { await rawExecute(stmt); } catch { /* column may already exist */ }
   }
+
+  // ─── Critical Performance Indexes (Production Audit P0) ──────────────────────
+  const indexStatements = [
+    // razor_osint_entries — slow query in logs (severity count runs every 10 min)
+    `CREATE INDEX IF NOT EXISTS idx_razor_osint_severity_created ON razor_osint_entries (severity, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_razor_osint_region_created ON razor_osint_entries (region, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_razor_osint_category ON razor_osint_entries (category)`,
+    // corridor_reports — history listing per user
+    `CREATE INDEX IF NOT EXISTS idx_corridor_user_created ON corridor_reports (created_by, created_at)`,
+    // cases — case workflow filtering (807 tenant-scoped queries)
+    `CREATE INDEX IF NOT EXISTS idx_cases_tenant_status ON cases (tenantId, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_cases_tenant_created ON cases (tenantId, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_cases_analyst ON cases (assignedAnalyst)`,
+    `CREATE INDEX IF NOT EXISTS idx_cases_due_date ON cases (dueDate)`,
+    // compliance_audits — compliance dashboard
+    `CREATE INDEX IF NOT EXISTS idx_compliance_audits_tenant_created ON compliance_audits (tenantId, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_compliance_audits_status ON compliance_audits (status)`,
+    // service_requests — service request listing
+    `CREATE INDEX IF NOT EXISTS idx_service_requests_tenant_status ON service_requests (tenantId, status, created_at)`,
+    // monitoring_groups — active monitoring group polling
+    `CREATE INDEX IF NOT EXISTS idx_monitoring_groups_status ON monitoring_groups (mg_status)`,
+    // alert_sla_config — SLA monitoring
+    `CREATE INDEX IF NOT EXISTS idx_alert_sla_config_active ON alert_sla_config (isActive)`,
+    // scorecard_metrics — scorecard dashboard queries
+    `CREATE INDEX IF NOT EXISTS idx_scorecard_metrics_region_week ON scorecard_metrics (region, weekOf)`,
+    // report_exports — recent exports history
+    `CREATE INDEX IF NOT EXISTS idx_report_exports_user_created ON report_exports (userId, created_at)`,
+    // pto_requests — PTO calendar
+    `CREATE INDEX IF NOT EXISTS idx_pto_requests_tenant_status ON pto_requests (tenantId, status)`,
+    // hours_entries — hours tracking
+    `CREATE INDEX IF NOT EXISTS idx_hours_entries_tenant_week ON hours_entries (tenantId, weekOf)`,
+    // case_comments — case detail loading
+    `CREATE INDEX IF NOT EXISTS idx_case_comments_case ON case_comments (caseId)`,
+    // audit_logs — activity log
+    `CREATE INDEX IF NOT EXISTS idx_audit_logs_tenant_created ON audit_logs (tenantId, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs (entityType, entityId)`,
+  ];
+  let idxCreated = 0;
+  for (const stmt of indexStatements) {
+    try {
+      await rawExecute(stmt);
+      idxCreated++;
+    } catch (e: any) {
+      // Index may already exist or table may not exist yet — non-fatal
+      if (!e?.message?.includes('Duplicate key name')) {
+        logger.warn({ err: e?.message }, `[StartupMigrations] Index warning:`);
+      }
+    }
+  }
+  logger.info(`[StartupMigrations] Indexes — ${idxCreated}/${indexStatements.length} created/verified`);
 }

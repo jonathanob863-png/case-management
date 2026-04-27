@@ -652,7 +652,7 @@ export default function HelpCentre() {
                   {(cmsArticles as any[]).map((article: any) => (
                     <div key={article.id} className="border border-border rounded-lg p-4 hover:bg-card transition-colors">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setViewingSlug(article.slug)}>
+                        <div className="flex-1 min-w-0 cursor-pointer" role="button" tabIndex={0} onClick={() => setViewingSlug(article.slug)}>
                           <div className="flex items-center gap-2 mb-1">
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-900/20 text-primary border border-blue-900">{article.category}</span>
                             {!article.is_published && <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-900/20 text-red-400 border border-red-900">Draft</span>}

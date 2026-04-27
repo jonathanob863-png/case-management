@@ -628,7 +628,7 @@ export default function DpiaGenerator() {
                             </div>
                           </div>
                         </div>
-                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1" onClick={(e) => e.stopPropagation()}>
+                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1" role="button" tabIndex={0} onClick={(e) => e.stopPropagation()}>
                           <Button variant="ghost" size="icon" className="h-6 w-6" title="Version History" onClick={() => setShowVersionHistory(tpl.id)}>
                             <History className="w-3 h-3" />
                           </Button>

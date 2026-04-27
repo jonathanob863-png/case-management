@@ -194,7 +194,7 @@ export default function ReportTemplateManager() {
               <Card key={t.id} className="bg-card/50 border-border/50">
                 <CardContent className="p-0">
                   {/* Header Row */}
-                  <div className="flex items-center justify-between p-4 cursor-pointer" onClick={() => setExpandedId(isExpanded ? null : t.id)}>
+                  <div className="flex items-center justify-between p-4 cursor-pointer" role="button" tabIndex={0} onClick={() => setExpandedId(isExpanded ? null : t.id)}>
                     <div className="flex items-center gap-3">
                       {isExpanded ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
                       <div>
@@ -212,7 +212,7 @@ export default function ReportTemplateManager() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1" role="button" tabIndex={0} onClick={(e) => e.stopPropagation()}>
                       <Button size="sm" variant="ghost" onClick={() => {
                         setEditTemplate(t);
                         setForm({

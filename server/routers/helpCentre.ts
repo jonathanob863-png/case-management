@@ -1,4 +1,4 @@
-import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
+import { router, protectedProcedure, publicProcedure, adminProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
@@ -83,7 +83,7 @@ export const helpCentreRouter = router({
   }),
 
   // ─── Create article (admin only) ──────────────────────────────────────────
-  create: protectedProcedure
+  create: adminProcedure
     .input(z.object({
       title: z.string().min(3).max(500),
       category: z.string().min(1).max(100),
@@ -93,7 +93,6 @@ export const helpCentreRouter = router({
       is_published: z.boolean().default(false),
     }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const baseSlug = slugify(input.title);
       // Ensure unique slug
       const existing = await rawQuery(
@@ -121,7 +120,7 @@ export const helpCentreRouter = router({
     }),
 
   // ─── Update article (admin only) ──────────────────────────────────────────
-  update: protectedProcedure
+  update: adminProcedure
     .input(z.object({
       id: z.number(),
       title: z.string().min(3).max(500).optional(),
@@ -132,7 +131,6 @@ export const helpCentreRouter = router({
       is_published: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const sets: string[] = [];
       const params: any[] = [];
       if (input.title !== undefined) { sets.push("title = ?"); params.push(input.title); }
@@ -153,10 +151,9 @@ export const helpCentreRouter = router({
     }),
 
   // ─── Delete article (admin only) ──────────────────────────────────────────
-  delete: protectedProcedure
+  delete: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       await rawExecuteScoped(`DELETE FROM help_articles WHERE id = ?`, [input.id], ctx.user!.tenantId ?? 1);
       await rawExecuteScoped(`DELETE FROM help_article_feedback WHERE article_id = ?`, [input.id], ctx.user!.tenantId ?? 1);
       return { ok: true };
@@ -187,8 +184,7 @@ export const helpCentreRouter = router({
     }),
 
   // ─── Seed default articles (admin only) ───────────────────────────────────
-  seedDefaults: protectedProcedure.mutation(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
+  seedDefaults: adminProcedure.mutation(async ({ ctx }) => {
     const defaults = [
       {
         slug: "getting-started",

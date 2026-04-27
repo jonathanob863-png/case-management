@@ -235,7 +235,7 @@ function formatTime(secs: number) {
 // ── Sub-components ────────────────────────────────────────────────────────────
 function ComplianceItem({ done, label, desc, onClick }: { done: boolean; label: string; desc: string; onClick: () => void }) {
   return (
-    <div className="flex items-start gap-2 p-2 rounded-lg cursor-pointer hover:bg-secondary transition-colors" onClick={onClick}>
+    <div className="flex items-start gap-2 p-2 rounded-lg cursor-pointer hover:bg-secondary transition-colors" role="button" tabIndex={0} onClick={onClick}>
       <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${done ? "bg-green-500 border-green-500" : "border-red-400"}`}>
         {done && <CheckCircle size={12} className="text-foreground" />}
       </div>

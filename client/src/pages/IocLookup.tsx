@@ -387,7 +387,7 @@ export default function IocLookup() {
                 const expanded = expandedId === h.id;
                 return (
                   <div key={h.id} className="bg-card border rounded-lg overflow-hidden hover:border-orange-500/30 transition-colors">
-                    <div className="p-3 cursor-pointer flex items-center gap-3" onClick={() => setExpandedId(expanded ? null : h.id)}>
+                    <div className="p-3 cursor-pointer flex items-center gap-3" role="button" tabIndex={0} onClick={() => setExpandedId(expanded ? null : h.id)}>
                       <VIcon className={`h-5 w-5 flex-shrink-0 ${vCfg.color}`} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">

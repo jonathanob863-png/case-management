@@ -335,7 +335,7 @@ export default function CustomDashboard() {
             const isActive = activeDashId === d.id;
             const isOwner = d.userId === user?.openId;
             return (
-              <div key={d.id} onClick={() => setActiveDashId(d.id)}
+              <div key={d.id} role="button" tabIndex={0} onClick={() => setActiveDashId(d.id)}
                 style={{ padding: "10px 16px", cursor: "pointer", background: isActive ? `${S.accent}18` : "transparent",
                   borderLeft: `3px solid ${isActive ? S.accent : "transparent"}` }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

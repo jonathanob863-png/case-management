@@ -571,8 +571,8 @@ export default function IntelCollectionPlan() {
       {taskingEEI !== null && (() => {
         const eei = (selectedSIR?.eeis as any[] || []).find((e: any) => e.id === taskingEEI);
         return (
-          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50" onClick={() => setTaskingEEI(null)}>
-            <div className="bg-background border border-white/10 rounded-xl p-6 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
+          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50" role="button" tabIndex={0} onClick={() => setTaskingEEI(null)}>
+            <div className="bg-background border border-white/10 rounded-xl p-6 max-w-md w-full mx-4" role="button" tabIndex={0} onClick={e => e.stopPropagation()}>
               <div className="flex items-center gap-2 mb-4">
                 <Radio size={18} className="text-primary" />
                 <h3 className="text-foreground font-semibold">Task EEI to RAZOR Monitor</h3>
@@ -637,7 +637,7 @@ export default function IntelCollectionPlan() {
                   </div>
                   <div className="flex-1 bg-white/3 rounded-b-lg border border-white/10 border-t-0 p-3 space-y-2 overflow-y-auto">
                     {(selectedPlan?.ccirs as any[] || []).filter((c: any) => c.status === status).map((ccir: any) => (
-                      <div key={ccir.id} className="bg-background border border-white/10 rounded-lg p-3 cursor-pointer hover:border-white/20" onClick={() => { setViewMode('hierarchy'); setSelectedCCIRId(ccir.id); }}>
+                      <div key={ccir.id} className="bg-background border border-white/10 rounded-lg p-3 cursor-pointer hover:border-white/20" role="button" tabIndex={0} onClick={() => { setViewMode('hierarchy'); setSelectedCCIRId(ccir.id); }}>
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-red-400 text-xs font-mono font-bold">{ccir.ccir_ref}</span>
                           <span className="text-muted-foreground text-xs">{ccir.pir_count}P · {ccir.eei_count}E</span>

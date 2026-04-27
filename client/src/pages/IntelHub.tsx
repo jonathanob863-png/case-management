@@ -1829,7 +1829,7 @@ function EditableField({ value, onSave, label, multiline }: { value: string; onS
         {multiline ? (
           <p className="text-xs text-foreground/80 leading-relaxed cursor-pointer hover:bg-white/5 rounded px-1 -mx-1 transition-colors" onClick={() => setEditing(true)}>{value}</p>
         ) : (
-          <span className="text-xs text-foreground/70 italic leading-relaxed cursor-pointer hover:bg-white/5 rounded px-1 -mx-1 transition-colors" onClick={() => setEditing(true)}>{value}</span>
+          <span className="text-xs text-foreground/70 italic leading-relaxed cursor-pointer hover:bg-white/5 rounded px-1 -mx-1 transition-colors" role="button" tabIndex={0} onClick={() => setEditing(true)}>{value}</span>
         )}
       </div>
     );
@@ -1884,7 +1884,7 @@ function EditableListField({ items, onSave, label, dotColor }: { items: string[]
           <Pencil className="w-2.5 h-2.5 text-muted-foreground" />
         </button>
         {items.map((t, i) => (
-          <div key={i} className="flex items-start gap-1.5 cursor-pointer hover:bg-white/5 rounded px-1 -mx-1 transition-colors" onClick={() => setEditing(true)}>
+          <div key={i} className="flex items-start gap-1.5 cursor-pointer hover:bg-white/5 rounded px-1 -mx-1 transition-colors" role="button" tabIndex={0} onClick={() => setEditing(true)}>
             <span className="w-1 h-1 rounded-full mt-1.5 shrink-0" style={{ background: dotColor }} />
             <span className="text-xs text-foreground/80">{t}</span>
           </div>

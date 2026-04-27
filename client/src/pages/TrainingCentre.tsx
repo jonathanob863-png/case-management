@@ -458,7 +458,7 @@ function ModuleDetail({ module, onBack, allProgress }: { module: TrainingModule;
           {/* Step progress dots */}
           <div style={{ display: "flex", gap: 6, marginBottom: 24 }}>
             {module.walkthrough.map((_, i) => (
-              <div key={i} onClick={() => setStep(i)} style={{ flex: 1, height: 4, borderRadius: 2, background: completedSteps.includes(i) ? "#4ade80" : i === step ? cat.color : "oklch(1 0 0 / 10%)", cursor: "pointer", transition: "background 0.2s" }} />
+              <div key={i} role="button" tabIndex={0} onClick={() => setStep(i)} style={{ flex: 1, height: 4, borderRadius: 2, background: completedSteps.includes(i) ? "#4ade80" : i === step ? cat.color : "oklch(1 0 0 / 10%)", cursor: "pointer", transition: "background 0.2s" }} />
             ))}
           </div>
           {/* Step card */}

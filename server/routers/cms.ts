@@ -2,7 +2,7 @@
  * Case Management System — tRPC Router
  * Covers: cases, team, templates, archive, PTO, SOM passdowns, admin
  */
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { notifyOwner } from "../_core/notification";
 import { invokeLLM } from "../_core/llm";
@@ -567,10 +567,9 @@ export const cmsRouter = router({
         return { success: true };
       }),
 
-    hardDelete: protectedProcedure
+    hardDelete: adminProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.delete(caseNotes).where(eq(caseNotes.caseId, input.id));

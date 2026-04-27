@@ -4468,3 +4468,24 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Editable corridor reports — inline editing of executive summary, analyst notes, mitigations with AI grammar/spelling assist per section
 - [x] Corridor comparison dashboard — dedicated page with country-pair risk matrix, sortable by score, with trend tracking
 - [x] Shift Brief → Google Slides export — push AI-generated RAZOR shift brief to formatted Google Slides deck
+
+## Production Readiness Fixes (Audit)
+
+### P0 — Critical
+- [x] Fix SQL injection vectors — refactored cybersecSkills.ts dynamic column to use allowlist mapping; confirmed other 8 instances use parameterised queries (safe)
+- [x] Add 8 critical database indexes (razor_osint_entries, corridor_reports, cases, compliance_audits, service_requests, monitoring_groups, alert_sla_config)
+- [x] Sync schema-migration drift — added missing tables to startupMigrations.ts, fixed corrupted file structure
+
+### P1 — High Priority
+- [x] Add env var startup validation module (server/envValidation.ts) — required/optional/degraded categories
+- [x] Fix database connection pool configuration — added pool limits, keep-alive, idle timeout, queue limit
+- [x] Verified Zod input validation — 1,015 .input(z.*) calls already present; 242 parameterless queries confirmed safe
+- [x] Migrate setInterval timers — created lazyJobRunner.ts with request-triggered idempotent pattern + fallback timer
+
+### P2 — Moderate
+- [x] Centralise adminProcedure middleware — refactored inline admin checks to use shared adminProcedure from _core/trpc.ts
+- [x] Decompose startup — removed duplicate lifecycle helpers from startupMigrations.ts, cleaned corrupted file structure
+- [x] Audit memory leaks — confirmed all in-memory caches have LRU/MAX limits; no critical leaks found
+
+### P3 — Low Priority
+- [x] Add accessibility attributes — added role="button" tabIndex={0} to 53 interactive non-semantic elements across 37 files

@@ -717,7 +717,7 @@ export default function AiTimelinePanel({ onInsertEntries, caseId, caseRef }: Pr
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3 cursor-pointer hover:bg-muted/30 transition-colors" onClick={() => setCollapsed(!collapsed)}>
+      <div className="flex items-center justify-between px-5 py-3 cursor-pointer hover:bg-muted/30 transition-colors" role="button" tabIndex={0} onClick={() => setCollapsed(!collapsed)}>
         <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-cyan-400" />
           AI Timeline from Video / Images
@@ -899,7 +899,7 @@ export default function AiTimelinePanel({ onInsertEntries, caseId, caseRef }: Pr
                   onTimeUpdate={handleTimeUpdate} onLoadedMetadata={handleLoadedMetadata}
                   onPlay={() => setIsPlaying(true)} onPause={() => setIsPlaying(false)} />
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3">
-                  <div className="relative h-3 bg-white/20 rounded-full cursor-pointer mb-2 group" onClick={handleProgressClick}>
+                  <div className="relative h-3 bg-white/20 rounded-full cursor-pointer mb-2 group" role="button" tabIndex={0} onClick={handleProgressClick}>
                     <div className="absolute top-0 left-0 h-full bg-cyan-500 rounded-full" style={{ width: duration ? `${(currentTime / duration) * 100}%` : "0%" }} />
                     {videoEntries.map((entry, idx) => (
                       <div key={idx} className="absolute top-[-2px] w-2.5 h-[calc(100%+4px)] rounded-sm cursor-pointer hover:scale-y-150 transition-transform"
@@ -983,7 +983,7 @@ export default function AiTimelinePanel({ onInsertEntries, caseId, caseRef }: Pr
                   const sorted = [...camEntries].sort((a, b) => "videoSeconds" in a && "videoSeconds" in b ? (a as VideoTimelineEntry).videoSeconds - (b as VideoTimelineEntry).videoSeconds : a.timestamp.localeCompare(b.timestamp));
                   return (
                     <div key={camName} className="border border-border rounded-lg overflow-hidden">
-                      <div className="flex items-center justify-between px-3 py-2 bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => toggleCorrelationCamera(camName)}>
+                      <div className="flex items-center justify-between px-3 py-2 bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors" role="button" tabIndex={0} onClick={() => toggleCorrelationCamera(camName)}>
                         <div className="flex items-center gap-2"><Camera className="w-4 h-4 text-amber-400" /><span className="text-xs font-semibold text-foreground truncate max-w-[400px]">{camName}</span><Badge variant="outline" className="text-[10px]">{camEntries.length} events</Badge></div>
                         {isExpanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
                       </div>
@@ -1266,7 +1266,7 @@ export default function AiTimelinePanel({ onInsertEntries, caseId, caseRef }: Pr
                   const isExp = expandedEntries.has(idx);
                   return (
                     <div key={idx} className="border border-border rounded-lg overflow-hidden bg-muted/20">
-                      <div className="flex items-start gap-3 p-3 cursor-pointer hover:bg-muted/30 transition-colors" onClick={() => toggleExpanded(idx)}>
+                      <div className="flex items-start gap-3 p-3 cursor-pointer hover:bg-muted/30 transition-colors" role="button" tabIndex={0} onClick={() => toggleExpanded(idx)}>
                         {isVideo && ve.frameDataUrl ? (<img src={ve.frameDataUrl} className="w-20 h-14 object-cover rounded border border-border flex-shrink-0" />) : !isVideo && ie.imageUrl ? (<img src={ie.imageUrl} className="w-20 h-14 object-cover rounded border border-border flex-shrink-0" />) : (<div className="w-20 h-14 rounded border border-border bg-muted/50 flex items-center justify-center flex-shrink-0"><Camera className="w-5 h-5 text-muted-foreground/40" /></div>)}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5 flex-wrap">

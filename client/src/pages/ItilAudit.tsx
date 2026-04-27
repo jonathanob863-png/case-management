@@ -66,7 +66,7 @@ function ControlRow({ ctrl, onSave }: { ctrl: any; onSave: (id: number, data: an
 
   return (
     <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 10, overflow: "hidden", marginBottom: 6 }}>
-      <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }} onClick={() => setOpen(v => !v)}>
+      <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }} role="button" tabIndex={0} onClick={() => setOpen(v => !v)}>
         {open ? <ChevronDown size={14} style={{ color: S.muted, flexShrink: 0 }} /> : <ChevronRight size={14} style={{ color: S.muted, flexShrink: 0 }} />}
         <span style={{ background: `${practiceColor}20`, color: practiceColor, border: `1px solid ${practiceColor}40`, borderRadius: 5, padding: "1px 7px", fontSize: 10, fontWeight: 700, flexShrink: 0, maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ctrl.practiceArea}</span>
         <span style={{ background: "rgba(255,255,255,0.06)", color: S.muted, borderRadius: 5, padding: "1px 7px", fontSize: 10, fontWeight: 600, flexShrink: 0 }}>{ctrl.controlRef}</span>

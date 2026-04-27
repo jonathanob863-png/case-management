@@ -84,7 +84,7 @@ export function SearchBuilder() {
             <p className="text-xs text-muted-foreground py-4 text-center">No saved searches yet</p>
           ) : (
             savedSearches.map((s: any) => (
-              <div key={s.id} onClick={() => loadSearch(s)}
+              <div key={s.id} role="button" tabIndex={0} onClick={() => loadSearch(s)}
                 className={`p-2 rounded cursor-pointer text-xs transition-colors ${activeQuery === s.id ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
                 <div className="flex items-center justify-between">
                   <span className="font-medium truncate">{s.name}</span>

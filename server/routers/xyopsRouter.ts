@@ -5,7 +5,7 @@
  * All procedures are admin-only.
  */
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc.js";
+import { protectedProcedure, adminProcedure, router } from "../_core/trpc.js";
 import { TRPCError } from "@trpc/server";
 import { logger } from "../logger";
 import {
@@ -22,8 +22,7 @@ import {
   type XyOpsJob,
 } from "../services/xyops.js";
 
-const adminOnly = protectedProcedure.use(({ ctx, next }) => {
-  if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+const adminOnly = adminProcedure.use(({ ctx, next }) => {
   return next({ ctx });
 });
 

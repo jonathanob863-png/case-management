@@ -240,7 +240,7 @@ export default function InvestigationTimeline() {
           {Array.from(grouped.entries()).map(([dateKey, dayEvents]) => (
             <div key={dateKey}>
               {/* Date header */}
-              <div className="flex items-center gap-3 mb-3 cursor-pointer" onClick={() => toggleExpand(dateKey)}>
+              <div className="flex items-center gap-3 mb-3 cursor-pointer" role="button" tabIndex={0} onClick={() => toggleExpand(dateKey)}>
                 <Calendar className="h-4 w-4 text-muted-foreground" />
                 <h2 className="text-sm font-semibold text-muted-foreground">{dateKey}</h2>
                 <Badge variant="outline" className="text-[10px]">{dayEvents.length} events</Badge>

@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 
 // ── Ensure table exists ──────────────────────────────────────────────────────
@@ -74,10 +74,9 @@ const ROLE_DEFAULTS: Record<string, any[]> = {
 
 export const dashboardPresetsRouter = router({
   /** Get the preset for a specific role (admin only) */
-  getPreset: protectedProcedure
+  getPreset: adminProcedure
     .input(z.object({ role: z.string() }))
     .query(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       await ensureTable();
       const rows = await rawQuery(
         `SELECT layout_json, updated_by, updated_at FROM dashboard_role_presets WHERE role = ?`,
@@ -104,8 +103,7 @@ export const dashboardPresetsRouter = router({
     }),
 
   /** Get all presets (admin only) */
-  listPresets: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+  listPresets: adminProcedure.query(async ({ ctx }) => {
     await ensureTable();
     const rows = await rawQuery(
       `SELECT role, layout_json, updated_by, updated_at FROM dashboard_role_presets ORDER BY role`
@@ -127,13 +125,12 @@ export const dashboardPresetsRouter = router({
   }),
 
   /** Save a preset for a role (admin only) */
-  savePreset: protectedProcedure
+  savePreset: adminProcedure
     .input(z.object({
       role: z.enum(["admin", "manager", "analyst", "user"]),
       layout: z.any(),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       await ensureTable();
       const now = Date.now();
       const existing = await rawQuery(`SELECT id FROM dashboard_role_presets WHERE role = ?`, [input.role]) as any[];
@@ -152,10 +149,9 @@ export const dashboardPresetsRouter = router({
     }),
 
   /** Push a preset to all users of a given role (admin only) — overwrites their personal layouts */
-  pushToRole: protectedProcedure
+  pushToRole: adminProcedure
     .input(z.object({ role: z.enum(["admin", "manager", "analyst", "user"]) }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       await ensureTable();
       // Get the preset
       const rows = await rawQuery(`SELECT layout_json FROM dashboard_role_presets WHERE role = ?`, [input.role]) as any[];
@@ -183,10 +179,9 @@ export const dashboardPresetsRouter = router({
     }),
 
   /** Reset a preset to the built-in default (admin only) */
-  resetPreset: protectedProcedure
+  resetPreset: adminProcedure
     .input(z.object({ role: z.enum(["admin", "manager", "analyst", "user"]) }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       await ensureTable();
       await rawExecute(`DELETE FROM dashboard_role_presets WHERE role = ?`, [input.role]);
       return { success: true };

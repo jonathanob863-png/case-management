@@ -214,7 +214,7 @@ export function GuardrailConfirmDialog({
   return (
     <>
       {/* Wrap children in a click handler */}
-      <span onClick={handleTrigger} className={loading ? "opacity-50 pointer-events-none" : "cursor-pointer"}>
+      <span role="button" tabIndex={0} onClick={handleTrigger} className={loading ? "opacity-50 pointer-events-none" : "cursor-pointer"}>
         {children}
       </span>
 

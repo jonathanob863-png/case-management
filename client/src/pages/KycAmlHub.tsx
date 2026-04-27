@@ -545,7 +545,7 @@ export default function KycAmlHub() {
               </div>
             ) : (
               (profiles as Profile[]).map(p => (
-                <div key={p.id} onClick={() => setSelectedProfile(p)}
+                <div key={p.id} role="button" tabIndex={0} onClick={() => setSelectedProfile(p)}
                   className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all ${selectedProfile?.id === p.id ? "bg-emerald-500/10 border-emerald-500/30" : "bg-white/3 border-white/8 hover:bg-white/6 hover:border-white/15"}`}>
                   <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-foreground/60 flex-shrink-0">
                     {p.subjectType === "Individual" ? <User size={16} /> : <Building2 size={16} />}
@@ -683,7 +683,7 @@ export default function KycAmlHub() {
                 <div className="text-foreground/50 text-xs font-medium uppercase tracking-wider mb-2">{category} Red Flags</div>
                 <div className="space-y-1">
                   {flags.map((f, i) => (
-                    <div key={i} onClick={() => setSelectedFlags(prev => prev.includes(f.flag) ? prev.filter(x => x !== f.flag) : [...prev, f.flag])}
+                    <div key={i} role="button" tabIndex={0} onClick={() => setSelectedFlags(prev => prev.includes(f.flag) ? prev.filter(x => x !== f.flag) : [...prev, f.flag])}
                       className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${selectedFlags.includes(f.flag) ? "bg-red-500/15 border-red-500/30" : "bg-white/3 border-white/8 hover:bg-white/6"}`}>
                       <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${selectedFlags.includes(f.flag) ? "bg-red-500 border-red-500" : "border-white/30"}`}>
                         {selectedFlags.includes(f.flag) && <CheckCircle size={12} className="text-foreground" />}

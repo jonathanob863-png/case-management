@@ -173,7 +173,7 @@ export default function OsintSearch() {
               {(templates.data as any[] ?? []).map((t: any) => {
                 const Icon = TEMPLATE_ICONS[t.category] || Search;
                 return (
-                  <div key={t.id} className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-accent/50" onClick={() => { setTab("templates"); setExpandedTemplates(new Set([t.id])); }}>
+                  <div key={t.id} className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-accent/50" role="button" tabIndex={0} onClick={() => { setTab("templates"); setExpandedTemplates(new Set([t.id])); }}>
                     <Icon size={18} className="text-muted-foreground" />
                     <div>
                       <div className="font-medium text-sm">{t.name}</div>

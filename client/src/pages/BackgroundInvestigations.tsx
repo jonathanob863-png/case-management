@@ -316,7 +316,7 @@ export default function BackgroundInvestigations() {
           {templates.map((tmpl: any) => (
             <Card key={tmpl.id}>
               <CardContent className="pt-4 pb-4">
-                <div className="flex items-center justify-between cursor-pointer" onClick={() => setExpandedSearch(expandedSearch === tmpl.id ? null : tmpl.id)}>
+                <div className="flex items-center justify-between cursor-pointer" role="button" tabIndex={0} onClick={() => setExpandedSearch(expandedSearch === tmpl.id ? null : tmpl.id)}>
                   <div>
                     <p className="font-semibold text-sm">{tmpl.name}</p>
                     <p className="text-xs text-muted-foreground">{tmpl.description}</p>

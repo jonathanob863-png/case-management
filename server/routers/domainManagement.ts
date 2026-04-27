@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { TRPCError } from "@trpc/server";
 import { randomBytes } from "crypto";
@@ -37,10 +37,9 @@ function mockDnsLookup(domain: string) {
 
 export const domainManagementRouter = router({
   // ─── List all domains for a tenant ──────────────────────────────────────
-  list: protectedProcedure
+  list: adminProcedure
     .input(z.object({ tenantId: z.number().optional() }).optional())
     .query(async ({ ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const rows = await rawQuery(
         `SELECT * FROM custom_domains ORDER BY createdAt DESC`
       );
@@ -51,10 +50,9 @@ export const domainManagementRouter = router({
     }),
 
   // ─── Get domain detail ──────────────────────────────────────────────────
-  get: protectedProcedure
+  get: adminProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       const rows = await rawQuery(`SELECT * FROM custom_domains WHERE id = ?`, [input.id]);
       const domain = (rows as any[])[0];
       if (!domain) return null;
@@ -65,13 +63,12 @@ export const domainManagementRouter = router({
     }),
 
   // ─── Add a new custom domain ────────────────────────────────────────────
-  addDomain: protectedProcedure
+  addDomain: adminProcedure
     .input(z.object({
       domain: z.string().min(3).max(253),
       tenantId: z.number().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
 
       // Check for duplicates
       const existing = await rawQuery(`SELECT id FROM custom_domains WHERE domain = ?`, [input.domain]);
@@ -106,10 +103,9 @@ export const domainManagementRouter = router({
     }),
 
   // ─── Verify domain ownership ────────────────────────────────────────────
-  verifyDomain: protectedProcedure
+  verifyDomain: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
 
       const rows = await rawQuery(`SELECT * FROM custom_domains WHERE id = ?`, [input.id]);
       const domain = (rows as any[])[0];
@@ -147,10 +143,9 @@ export const domainManagementRouter = router({
     }),
 
   // ─── Activate domain (after verification + SSL) ─────────────────────────
-  activateDomain: protectedProcedure
+  activateDomain: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
 
       const rows = await rawQuery(`SELECT * FROM custom_domains WHERE id = ?`, [input.id]);
       const domain = (rows as any[])[0];
@@ -174,10 +169,9 @@ export const domainManagementRouter = router({
     }),
 
   // ─── Refresh DNS records ────────────────────────────────────────────────
-  refreshDns: protectedProcedure
+  refreshDns: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
 
       const rows = await rawQuery(`SELECT * FROM custom_domains WHERE id = ?`, [input.id]);
       const domain = (rows as any[])[0];
@@ -195,10 +189,9 @@ export const domainManagementRouter = router({
     }),
 
   // ─── Remove domain ─────────────────────────────────────────────────────
-  removeDomain: protectedProcedure
+  removeDomain: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
 
       const rows = await rawQuery(`SELECT * FROM custom_domains WHERE id = ?`, [input.id]);
       const domain = (rows as any[])[0];

@@ -296,7 +296,7 @@ export default function JobMonitor() {
                             </div>
 
                             {/* Actions */}
-                            <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                            <div className="flex items-center gap-1" role="button" tabIndex={0} onClick={e => e.stopPropagation()}>
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button

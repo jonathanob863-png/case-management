@@ -274,7 +274,7 @@ function PostCard({ post, expanded, onToggle, onEdit, onDelete, onArchive, onRes
       post.priority === "important" ? "border-amber-500/30" : "border-border/50"
     }`}>
       {/* Header */}
-      <div className="px-4 py-3 flex items-start justify-between cursor-pointer hover:bg-card/20" onClick={onToggle}>
+      <div className="px-4 py-3 flex items-start justify-between cursor-pointer hover:bg-card/20" role="button" tabIndex={0} onClick={onToggle}>
         <div className="flex items-start gap-3 flex-1 min-w-0">
           <div className={`p-2 rounded-lg ${cat.color} mt-0.5`}>
             <CatIcon className="w-4 h-4" />

@@ -312,7 +312,7 @@ function OpmlImportSection({ existingFeeds }: { existingFeeds: any }) {
           {/* Feed List */}
           <div style={{ maxHeight: 350, overflowY: "auto", display: "grid", gap: 4 }}>
             {preview.data.feeds.map((feed: any, idx: number) => (
-              <div key={idx} onClick={() => !feed.alreadyExists && toggleFeed(idx)} style={{
+              <div key={idx} role="button" tabIndex={0} onClick={() => !feed.alreadyExists && toggleFeed(idx)} style={{
                 display: "flex", alignItems: "center", gap: 10, padding: "8px 12px",
                 background: feed.alreadyExists ? "rgba(100,116,139,0.06)" : selectedForImport.has(idx) ? "rgba(79,142,247,0.08)" : "transparent",
                 border: `1px solid ${selectedForImport.has(idx) ? "rgba(79,142,247,0.3)" : "transparent"}`,
@@ -587,7 +587,7 @@ export default function FeedDiscovery() {
         <div style={{
           position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50
         }} onClick={() => setAddingRoute(null)}>
-          <div onClick={e => e.stopPropagation()} style={{
+          <div role="button" tabIndex={0} onClick={e => e.stopPropagation()} style={{
             background: "var(--background)", border: `1px solid ${S.border}`, borderRadius: 16, padding: 24, width: 480, maxWidth: "90vw"
           }}>
             <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>

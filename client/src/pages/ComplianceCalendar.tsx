@@ -376,7 +376,7 @@ function CalendarNoteEditor({ eventId, eventTitle }: { eventId: string; eventTit
   const existingNote = (noteQuery.data as any[])?.find((n: any) => n.noteDate === eventId)?.content;
 
   return (
-    <div className="mt-2 pt-2 border-t border-slate-700/50" onClick={(e) => e.stopPropagation()}>
+    <div className="mt-2 pt-2 border-t border-slate-700/50" role="button" tabIndex={0} onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center gap-1.5 mb-1">
         <MessageSquare size={10} className="text-slate-500" />
         <span className="text-[10px] text-slate-500 font-medium">Notes</span>
@@ -390,7 +390,7 @@ function CalendarNoteEditor({ eventId, eventTitle }: { eventId: string; eventTit
         )}
       </div>
       {editing ? (
-        <div onClick={(e) => e.stopPropagation()}>
+        <div role="button" tabIndex={0} onClick={(e) => e.stopPropagation()}>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -457,8 +457,8 @@ function SubscribeButton() {
       </Button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <div className="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-lg p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" role="button" tabIndex={0} onClick={() => setOpen(false)}>
+          <div className="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-lg p-6 shadow-xl" role="button" tabIndex={0} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-white flex items-center gap-2">
                 <Link2 className="w-5 h-5 text-indigo-400" />

@@ -384,7 +384,7 @@ export default function RegionalFeedDashboard() {
               const isSelected = selectedCountry === country.code;
               const hasGap = count < 5;
               return (
-                <div key={country.code} onClick={() => setSelectedCountry(isSelected ? null : country.code)}
+                <div key={country.code} role="button" tabIndex={0} onClick={() => setSelectedCountry(isSelected ? null : country.code)}
                   style={{
                     display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 8, cursor: "pointer",
                     background: isSelected ? "rgba(79,142,247,0.1)" : "rgba(0,0,0,0.15)",

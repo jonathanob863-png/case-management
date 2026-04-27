@@ -118,7 +118,7 @@ function Section({ id, icon, title, done, children }: {
   const [open, setOpen] = useState(id === "exec");
   return (
     <div className="bg-white rounded-lg border border-border mb-4 overflow-hidden shadow-sm">
-      <div className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-gray-50 transition-colors" onClick={() => setOpen(o => !o)}>
+      <div className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-gray-50 transition-colors" role="button" tabIndex={0} onClick={() => setOpen(o => !o)}>
         <div className="flex items-center gap-3 font-semibold text-foreground">
           <span className="text-orange-600">{icon}</span>
           {title}
@@ -204,7 +204,7 @@ function ReportDashboard({ onOpen, onCreate }: { onOpen: (r: RaReport) => void; 
         <div className="space-y-3">
           {reports.map(r => (
             <div key={r.id} className="bg-white border border-border rounded-lg p-4 flex items-center justify-between hover:border-orange-300 transition-colors shadow-sm">
-              <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onOpen(r as RaReport)}>
+              <div className="flex-1 min-w-0 cursor-pointer" role="button" tabIndex={0} onClick={() => onOpen(r as RaReport)}>
                 <div className="flex items-center gap-3 mb-1">
                   <span className="font-semibold text-foreground">
                     {r.reportType === "ERA" ? r.eventName || "Untitled Event" : r.location || r.country || "Untitled Location"}

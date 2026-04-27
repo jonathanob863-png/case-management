@@ -594,7 +594,7 @@ export default function MonitoringGroupsView() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {groups.map((g: any) => (
-            <div key={g.id} onClick={() => setSelectedGroupId(g.id)}
+            <div key={g.id} role="button" tabIndex={0} onClick={() => setSelectedGroupId(g.id)}
               className="bg-card border border-border rounded-lg p-4 cursor-pointer hover:border-primary/40 transition-colors">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">

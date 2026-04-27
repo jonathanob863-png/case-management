@@ -237,7 +237,7 @@ function CompaniesTab({ onSelectCompany }: { onSelectCompany: (id: number) => vo
       ) : (
         <div className="grid gap-3">
           {(companies || []).map((c: any) => (
-            <div key={c.id} className="bg-card/50 border border-border/50 rounded-lg p-4 hover:border-blue-500/30 transition-colors cursor-pointer" onClick={() => onSelectCompany(c.id)}>
+            <div key={c.id} className="bg-card/50 border border-border/50 rounded-lg p-4 hover:border-blue-500/30 transition-colors cursor-pointer" role="button" tabIndex={0} onClick={() => onSelectCompany(c.id)}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Building2 size={20} className="text-primary" />
@@ -441,7 +441,7 @@ function ExecutivesTab({ companyId, onSelectExec }: { companyId?: number; onSele
       ) : (
         <div className="grid gap-3">
           {(execs || []).map((e: any) => (
-            <div key={e.id} className="bg-card/50 border border-border/50 rounded-lg p-4 hover:border-purple-500/30 transition-colors cursor-pointer" onClick={() => onSelectExec(e.id)}>
+            <div key={e.id} className="bg-card/50 border border-border/50 rounded-lg p-4 hover:border-purple-500/30 transition-colors cursor-pointer" role="button" tabIndex={0} onClick={() => onSelectExec(e.id)}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <UserCircle size={20} className="text-purple-400" />

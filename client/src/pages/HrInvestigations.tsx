@@ -494,7 +494,7 @@ export default function HrInvestigations() {
           </div>
         ) : (
           (investigations as any[]).map(inv => (
-            <div key={inv.id} onClick={() => setSelectedInv(inv)}
+            <div key={inv.id} role="button" tabIndex={0} onClick={() => setSelectedInv(inv)}
               className="flex items-center gap-4 p-4 rounded-xl border bg-white/3 border-white/8 hover:bg-white/6 hover:border-white/15 cursor-pointer transition-all">
               <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-foreground/60 flex-shrink-0">
                 <Users size={16} />

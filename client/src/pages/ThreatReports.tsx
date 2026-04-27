@@ -161,7 +161,7 @@ export default function ThreatReports() {
               ) : (
                 <div className="max-h-48 overflow-y-auto border rounded-lg divide-y">
                   {iocs.slice(0, 50).map((ioc: any) => (
-                    <div key={ioc.id} className="flex items-center gap-3 px-3 py-2 hover:bg-accent/5 cursor-pointer" onClick={() => toggleIoc(ioc.id)}>
+                    <div key={ioc.id} className="flex items-center gap-3 px-3 py-2 hover:bg-accent/5 cursor-pointer" role="button" tabIndex={0} onClick={() => toggleIoc(ioc.id)}>
                       <Checkbox checked={selectedIocs.includes(ioc.id)} />
                       <div className="flex-1 min-w-0">
                         <span className="text-sm font-mono truncate block">{ioc.indicator}</span>

@@ -157,7 +157,7 @@ export default function ThreatIntelFeed() {
                 .filter((a: any) => a.severity === "critical" || a.severity === "high")
                 .slice(0, 5)
                 .map((a: any) => (
-                  <div key={a.id} className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-accent/50" onClick={() => { setSelectedAlert(a); setTab("alerts"); }}>
+                  <div key={a.id} className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-accent/50" role="button" tabIndex={0} onClick={() => { setSelectedAlert(a); setTab("alerts"); }}>
                     <Badge className={SEVERITY_COLORS[a.severity]}>{a.severity}</Badge>
                     <span className="font-medium text-sm flex-1 line-clamp-1">{a.title}</span>
                     <Badge className={STATUS_COLORS[a.status]}>{a.status}</Badge>

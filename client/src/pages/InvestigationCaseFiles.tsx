@@ -184,7 +184,7 @@ function ChecklistPanel({ caseId, checklist, onItemToggle }: {
             {isExpanded && (
               <div className="ml-2 space-y-1">
                 {items.map(item => (
-                  <div key={item.id} onClick={() => onItemToggle(item.id, !item.completed)}
+                  <div key={item.id} role="button" tabIndex={0} onClick={() => onItemToggle(item.id, !item.completed)}
                     className={`flex items-start gap-3 p-2.5 rounded-lg cursor-pointer transition-all ${item.completed ? "bg-emerald-500/5 border border-emerald-500/15" : "hover:bg-white/5 border border-transparent"}`}>
                     <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 mt-0.5 transition-all ${item.completed ? "bg-emerald-500 border-emerald-500" : "border-white/30"}`}>
                       {item.completed && <CheckCircle size={12} className="text-foreground" />}
@@ -645,7 +645,7 @@ export default function InvestigationCaseFiles() {
           </div>
         ) : (
           (cases as any[]).map(c => (
-            <div key={c.id} onClick={() => setSelectedCase(c)}
+            <div key={c.id} role="button" tabIndex={0} onClick={() => setSelectedCase(c)}
               className="flex items-center gap-4 p-4 rounded-xl border bg-white/3 border-white/8 hover:bg-white/6 hover:border-white/15 cursor-pointer transition-all">
               <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center text-foreground/60 flex-shrink-0">
                 {c.isSampleCase ? <Star size={16} className="text-yellow-400" /> : <FileText size={16} />}

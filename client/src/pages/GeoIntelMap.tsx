@@ -1287,7 +1287,7 @@ function ActivityDrillDown({ countryCode, countryName, region }: { countryCode: 
             const createdAt = evt.created_at ? formatDistanceToNow(new Date(evt.created_at), { addSuffix: true }) : "";
 
             return (
-              <div key={evt.id} className="bg-white/[0.02] border border-border rounded p-2 cursor-pointer hover:bg-white/[0.04] transition-colors" onClick={() => setExpandedId(isExpanded ? null : evt.id)}>
+              <div key={evt.id} className="bg-white/[0.02] border border-border rounded p-2 cursor-pointer hover:bg-white/[0.04] transition-colors" role="button" tabIndex={0} onClick={() => setExpandedId(isExpanded ? null : evt.id)}>
                 <div className="flex items-start gap-2">
                   <span className="mt-1 w-2 h-2 rounded-full shrink-0" style={{ background: cfg.color }} />
                   <div className="flex-1 min-w-0">

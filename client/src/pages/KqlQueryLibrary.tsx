@@ -165,7 +165,7 @@ export default function KqlQueryLibrary() {
             const expanded = expandedId === q.id;
             return (
               <div key={q.id} className="bg-card border rounded-lg overflow-hidden hover:border-cyan-500/30 transition-colors">
-                <div className="p-4 cursor-pointer flex items-start gap-3" onClick={() => setExpandedId(expanded ? null : q.id)}>
+                <div className="p-4 cursor-pointer flex items-start gap-3" role="button" tabIndex={0} onClick={() => setExpandedId(expanded ? null : q.id)}>
                   <div className="mt-0.5 p-2 rounded-md" style={{ backgroundColor: cfg.color + "20" }}>
                     <Icon className="h-4 w-4" style={{ color: cfg.color }} />
                   </div>

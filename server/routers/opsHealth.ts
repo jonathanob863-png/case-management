@@ -8,7 +8,7 @@ import { logger } from "../logger";
  * Inspired by show-me-the-money's Business Health Score pattern.
  */
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute, getSlowQueryRing, getSlowQueryAlertStatus } from "../rawDb";
 import {
   ensureOpsHealthTables,
@@ -103,8 +103,7 @@ export const opsHealthRouter = router({
   // ─── Role-Based Threshold Management ──────────────────────────────────────
 
   // Get all role thresholds (admin only)
-  listThresholds: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+  listThresholds: adminProcedure.query(async ({ ctx }) => {
     const rows = await rawQuery(
       `SELECT role, config_json, updated_by, updated_at FROM guardrail_role_thresholds ORDER BY role`
     ) as any[];
@@ -134,14 +133,13 @@ export const opsHealthRouter = router({
   }),
 
   // Update threshold for a specific role (admin only)
-  updateThreshold: protectedProcedure
+  updateThreshold: adminProcedure
     .input(z.object({
       role: z.enum(["admin", "manager", "analyst", "user", "requester"]),
       bypassBelow: z.enum(["low", "medium", "high", "critical"]),
       requireTypedConfirm: z.enum(["low", "medium", "high", "critical"]),
     }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       // Log the change
       const oldThreshold = await getThresholdForRole(input.role);
       if (oldThreshold.bypassBelow !== input.bypassBelow) {
@@ -168,10 +166,9 @@ export const opsHealthRouter = router({
     }),
 
   // Reset a role's threshold to built-in default (admin only)
-  resetThreshold: protectedProcedure
+  resetThreshold: adminProcedure
     .input(z.object({ role: z.enum(["admin", "manager", "analyst", "user", "requester"]) }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       // Log the reset
       const oldThreshold = await getThresholdForRole(input.role);
       const def = DEFAULT_ROLE_THRESHOLDS[input.role] || DEFAULT_ROLE_THRESHOLDS.user;
@@ -191,30 +188,27 @@ export const opsHealthRouter = router({
   // ─── Threshold Change Audit Log ──────────────────────────────────────────
 
   // Get threshold change history (admin only)
-  getThresholdAuditLog: protectedProcedure
+  getThresholdAuditLog: adminProcedure
     .input(z.object({ role: z.string().optional(), limit: z.number().default(50) }))
     .query(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       return getThresholdAuditLog(input.role, input.limit);
     }),
 
   // ─── Custom Guardrail Rules ──────────────────────────────────────────────
 
   // List all custom rules (admin only)
-  listCustomRules: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+  listCustomRules: adminProcedure.query(async ({ ctx }) => {
     return getAllCustomRules();
   }),
 
   // Create a custom rule (admin only)
-  createCustomRule: protectedProcedure
+  createCustomRule: adminProcedure
     .input(z.object({
       pattern: z.string().min(2),
       riskLevel: z.enum(["low", "medium", "high", "critical"]),
       reason: z.string().min(5),
     }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       // Validate regex
       try { new RegExp(input.pattern, "i"); } catch { throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid regex pattern" }); }
       await createCustomRule({ ...input, createdBy: ctx.user.name ?? ctx.user.openId });
@@ -222,7 +216,7 @@ export const opsHealthRouter = router({
     }),
 
   // Update a custom rule (admin only)
-  updateCustomRule: protectedProcedure
+  updateCustomRule: adminProcedure
     .input(z.object({
       id: z.number(),
       pattern: z.string().min(2).optional(),
@@ -231,7 +225,6 @@ export const opsHealthRouter = router({
       enabled: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       if (input.pattern) { try { new RegExp(input.pattern, "i"); } catch { throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid regex pattern" }); } }
       const { id, ...opts } = input;
       await updateCustomRule(id, opts);
@@ -239,10 +232,9 @@ export const opsHealthRouter = router({
     }),
 
   // Delete a custom rule (admin only)
-  deleteCustomRule: protectedProcedure
+  deleteCustomRule: adminProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
       await deleteCustomRule(input.id);
       return { success: true };
     }),

@@ -90,6 +90,10 @@ async function startServer() {
   const { runStartupValidation } = await import("../startupValidation");
   runStartupValidation();
 
+  // ── Env var validation — categorise required/recommended/optional ──────────
+  const { runEnvValidation } = await import("../envValidation");
+  runEnvValidation();
+
   // Initialise cache layer (Redis if REDIS_URL is set, in-process LRU otherwise)
   const { initCache } = await import("../cache");
   await initCache();
@@ -168,6 +172,11 @@ async function startServer() {
   // ─── API Response Time Tracking ──────────────────────────────────────────
   const { responseTimeMiddleware } = await import("../responseTimeTracker.js");
   app.use(responseTimeMiddleware);
+
+  // ─── Lazy Job Runner (CloudRun-compatible background jobs) ────────────────
+  const { lazyJobMiddleware, startFallbackTimer } = await import("../lazyJobRunner.js");
+  app.use(lazyJobMiddleware());
+  startFallbackTimer();
 
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
@@ -518,6 +527,11 @@ async function gracefulShutdown(signal: string) {
   try {
     const { stopAllCronJobs } = await import('../cronScheduler.js');
     stopAllCronJobs();
+  } catch { /* ignore */ }
+  // 4b. Stop lazy jobs
+  try {
+    const { stopLazyJobs } = await import('../lazyJobRunner.js');
+    stopLazyJobs();
   } catch { /* ignore */ }
   // 4. Close DB pool
   try {

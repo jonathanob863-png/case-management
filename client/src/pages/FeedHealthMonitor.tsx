@@ -108,7 +108,7 @@ export default function FeedHealthMonitor() {
           const Icon = cfg.icon;
           const isActive = statusFilter === key;
           return (
-            <div key={key} onClick={() => setStatusFilter(isActive ? "all" : key)}
+            <div key={key} role="button" tabIndex={0} onClick={() => setStatusFilter(isActive ? "all" : key)}
               style={{
                 background: isActive ? cfg.bg : S.cardBg, border: `1px solid ${isActive ? cfg.color + "40" : S.border}`,
                 borderRadius: 12, padding: "14px 16px", cursor: "pointer", transition: "all 0.2s"

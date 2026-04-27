@@ -71,12 +71,16 @@ async function initializePool(): Promise<Pool> {
 
     pool = mysql.createPool({
       uri: databaseUrl,
-      connectionLimit: 20,
+      // Production-tuned pool settings (Audit P1-B)
+      connectionLimit: parseInt(process.env.DB_POOL_SIZE ?? "20", 10),
       enableKeepAlive: true,
-      keepAliveInitialDelay: 0,
+      keepAliveInitialDelay: 10_000,  // 10s delay before first keep-alive probe
       decimalNumbers: true,
       waitForConnections: true,
-      queueLimit: 0,
+      queueLimit: 200,               // Bound the queue to prevent unbounded memory growth
+      idleTimeout: 60_000,           // Close idle connections after 60s
+      maxIdle: 10,                   // Keep at most 10 idle connections
+      connectTimeout: 10_000,        // 10s connect timeout
     });
 
     // Test the connection

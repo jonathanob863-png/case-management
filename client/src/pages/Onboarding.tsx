@@ -730,7 +730,7 @@ export default function Onboarding() {
                 {filteredHires.map(h => {
                   const hStats = calcStats(selectedId === h.id ? taskProgress : {});
                   return (
-                    <div key={h.id} style={{ ...s.cohortCard, cursor: "pointer", borderColor: selectedId === h.id ? C.blue : C.g200 }} onClick={() => { setSelectedId(h.id); setActiveTab("training"); }}>
+                    <div key={h.id} style={{ ...s.cohortCard, cursor: "pointer", borderColor: selectedId === h.id ? C.blue : C.g200 }} role="button" tabIndex={0} onClick={() => { setSelectedId(h.id); setActiveTab("training"); }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
                         <div>
                           <div style={{ fontWeight: 700, fontSize: 15 }}>{h.name}</div>
@@ -817,7 +817,7 @@ export default function Onboarding() {
                           const done = taskProgress[key] === "completed";
                           return (
                             <div key={idx} style={s.taskCard(done)}>
-                              <div style={s.checkbox(done)} onClick={() => toggleTask(wk.w, Number(dayStr), idx)}>
+                              <div style={s.checkbox(done)} role="button" tabIndex={0} onClick={() => toggleTask(wk.w, Number(dayStr), idx)}>
                                 {done && "✓"}
                               </div>
                               <div style={{ flex: 1 }}>

@@ -218,7 +218,7 @@ export default function OnboardingWizard() {
   if (showChecklist) {
     return (
       <>
-        <div className="fixed inset-0 z-[90] bg-black/40" onClick={() => setShowChecklist(false)} />
+        <div className="fixed inset-0 z-[90] bg-black/40" role="button" tabIndex={0} onClick={() => setShowChecklist(false)} />
         <div className="fixed right-0 top-0 bottom-0 z-[95] w-96 bg-slate-900 border-l border-slate-800 shadow-2xl overflow-y-auto">
           <div className="p-6">
             <div className="flex items-center justify-between mb-6">
