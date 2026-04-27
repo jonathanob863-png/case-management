@@ -24,6 +24,36 @@ import {
 } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
 import { STALE_STANDARD } from "../lib/queryConfig";
+import { InfoTooltip, type TooltipDescriptor } from "@/components/InfoTooltip";
+
+// ── Tooltip descriptions for KYC/AML tabs ──
+const KYC_TOOLTIPS: Record<string, TooltipDescriptor> = {
+  profiles: {
+    title: "KYC Profiles",
+    summary: "Create and manage Know Your Customer profiles with risk scoring, PEP checks, and sanctions screening.",
+    details: "Each profile captures subject identity, nationality, occupation, PEP status, sanctions hits, and adverse media flags. Profiles progress through a workflow (Draft → In Review → Approved/Escalated → Closed) with full audit trail. Includes AI-powered risk scoring and SectionEditor for structured documentation.",
+  },
+  "aml-search": {
+    title: "AML & Social Media Search",
+    summary: "Launch cross-platform searches across sanctions lists, corporate registries, social media, and crypto explorers.",
+    details: "Enter a subject name or entity and launch searches across 18+ platforms including OFAC, UN/EU sanctions, Companies House, OpenCorporates, LinkedIn, Twitter, blockchain explorers (Bitcoin, Ethereum), and specialist AML databases (World-Check, LexisNexis, Dow Jones). Results open in new browser tabs for manual review.",
+  },
+  "red-flags": {
+    title: "AML Red Flags Reference",
+    summary: "Reference library of common anti-money laundering red flag indicators categorised by type and severity.",
+    details: "Comprehensive list of AML red flags covering transaction patterns (structuring, smurfing), corporate structures (shell companies, nominee directors), geographic risk (FATF grey/black list jurisdictions), subject indicators (PEPs, adverse media), and crypto-specific flags (darknet wallets, privacy coins). Use during profile assessment to tag applicable red flags.",
+  },
+  "ai-analysis": {
+    title: "AI Risk Analysis",
+    summary: "LLM-powered analysis that evaluates a subject’s risk profile and generates a structured risk narrative.",
+    details: "Submit a subject name and context for AI analysis. The system generates a comprehensive risk assessment covering identity verification confidence, source of wealth plausibility, sanctions exposure, PEP proximity, adverse media sentiment, and an overall risk recommendation with supporting rationale.",
+  },
+  "osint-verify": {
+    title: "OSINT Verification",
+    summary: "Open-source intelligence verification tools for cross-referencing KYC data against public records.",
+    details: "Automated and manual OSINT verification workflows to validate subject-provided information against public databases, corporate registries, property records, and social media profiles. Helps identify discrepancies between declared and actual circumstances.",
+  },
+};
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const RISK_COLORS: Record<string, string> = {
@@ -510,11 +540,14 @@ export default function KycAmlHub() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="bg-white/5 border border-white/10 mb-4">
-          <TabsTrigger value="profiles" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">KYC Profiles</TabsTrigger>
-          <TabsTrigger value="aml-search" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">AML & Social Media Search</TabsTrigger>
-          <TabsTrigger value="red-flags" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">AML Red Flags Reference</TabsTrigger>
-          <TabsTrigger value="ai-analysis" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">AI Risk Analysis</TabsTrigger>
-          <TabsTrigger value="osint-verify" className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">OSINT Verification</TabsTrigger>
+          {(["profiles", "aml-search", "red-flags", "ai-analysis", "osint-verify"] as const).map(tabId => (
+            <div key={tabId} className="flex items-center gap-0.5">
+              <TabsTrigger value={tabId} className="data-[state=active]:bg-emerald-600/30 data-[state=active]:text-emerald-300">
+                {KYC_TOOLTIPS[tabId]?.title ?? tabId}
+              </TabsTrigger>
+              {KYC_TOOLTIPS[tabId] && <InfoTooltip descriptor={KYC_TOOLTIPS[tabId]} />}
+            </div>
+          ))}
         </TabsList>
 
         {/* ─── KYC Profiles Tab ─────────────────────────────────────────────── */}

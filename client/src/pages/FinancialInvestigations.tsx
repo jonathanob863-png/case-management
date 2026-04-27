@@ -12,6 +12,45 @@ import {
   Flag, Scale, Building2, Zap, Upload, ClipboardList, Database, Activity, Download
 } from "lucide-react";
 import { STALE_STANDARD } from "../lib/queryConfig";
+import { InfoTooltip, type TooltipDescriptor } from "@/components/InfoTooltip";
+
+const FIN_INV_TOOLTIPS: Record<string, TooltipDescriptor> = {
+  dd: {
+    title: "Due Diligence",
+    summary: "Manage financial due diligence reports with risk scoring, MLRO review, and regulatory compliance tracking.",
+    details: "Create and manage due diligence reports for individuals and entities. Each report captures risk assessment, source of funds verification, PEP status, sanctions screening results, and MLRO sign-off. Supports AI-generated risk narratives, CSV import, and scheduled periodic reviews.",
+  },
+  pep: {
+    title: "PEP Screening",
+    summary: "Screen individuals against Politically Exposed Persons databases with match scoring and false-positive management.",
+    details: "Submit names for automated PEP screening across global databases. Results include match confidence scores, position details, jurisdiction, and relationship proximity (direct PEP, family member, close associate). Manage confirmed matches, false positives, and under-review cases with full audit trail.",
+  },
+  sanc: {
+    title: "Sanctions",
+    summary: "Real-time sanctions list screening against OFAC, EU, UN, OFSI, and other global designations.",
+    details: "Screen entities against major sanctions lists with fuzzy matching and alias detection. View designation details, list source, effective dates, and associated programmes. Supports batch screening, scheduled re-screening, and integration with due diligence workflows.",
+  },
+  reg: {
+    title: "Regulatory Frameworks",
+    summary: "Track compliance with financial crime regulatory frameworks including AML directives and FATF recommendations.",
+    details: "Map your organisation\u2019s compliance posture against key regulatory frameworks (5AMLD/6AMLD, FATF 40 Recommendations, BSA/AML, JMLSG Guidance). Track implementation status per requirement, assign owners, attach evidence, and monitor gaps. Generates compliance readiness reports for regulators.",
+  },
+  peplist: {
+    title: "PEP List",
+    summary: "Maintain an internal PEP database with categorisation, risk levels, and monitoring status.",
+    details: "Build and manage your organisation\u2019s internal PEP register. Categorise by position type (head of state, senior official, judicial, military), jurisdiction, and risk tier. Track monitoring frequency, last review date, and associated due diligence reports.",
+  },
+  audit: {
+    title: "Audit Trail",
+    summary: "Complete audit log of all financial investigation activities for regulatory compliance and internal review.",
+    details: "Immutable record of all actions taken within the Financial Investigations module — report creation, status changes, screening requests, MLRO decisions, and data exports. Filterable by date range, user, action type, and entity. Supports export for regulatory examinations.",
+  },
+  osint: {
+    title: "OSINT Sources",
+    summary: "Directory of open-source intelligence resources for financial crime investigations.",
+    details: "Curated collection of OSINT tools and databases relevant to financial investigations — corporate registries, beneficial ownership databases, court records, property registers, sanctions lists, and adverse media sources. Each source includes direct links, coverage notes, and usage guidance.",
+  },
+};
 
 // ─── Colour helpers ──────────────────────────────────────────────────────────
 const RISK_COLORS: Record<string, string> = {
@@ -1528,11 +1567,14 @@ export default function FinancialInvestigations() {
           {TABS.map(tab => {
             const Icon = tab.icon;
             return (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-3 text-xs font-medium border-b-2 transition-colors -mb-px ${activeTab === tab.id ? "border-blue-500 text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
-                <Icon size={13} />
-                {tab.label}
-              </button>
+              <div key={tab.id} className="flex items-center gap-0.5">
+                <button onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 px-4 py-3 text-xs font-medium border-b-2 transition-colors -mb-px ${activeTab === tab.id ? "border-blue-500 text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+                  <Icon size={13} />
+                  {tab.label}
+                </button>
+                {FIN_INV_TOOLTIPS[tab.id] && <InfoTooltip descriptor={FIN_INV_TOOLTIPS[tab.id]} />}
+              </div>
             );
           })}
         </div>

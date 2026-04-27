@@ -3,6 +3,40 @@ import { trpc } from "@/lib/trpc";
 import { Network, BookOpen, FileText, Shield, Users, DollarSign, AlertTriangle, CheckCircle2, Search, Download, Plus, ExternalLink } from "lucide-react";
 import { PageLoadingState } from "@/components/PageLoadingState";
 import { STALE_STANDARD } from "../lib/queryConfig";
+import { InfoTooltip, type TooltipDescriptor } from "@/components/InfoTooltip";
+
+const FI_TOOLTIPS: Record<string, TooltipDescriptor> = {
+  network: {
+    title: "Transaction Network",
+    summary: "Visualise money flows between entities as an interactive directed graph.",
+    details: "Map financial relationships by adding entities (individuals, companies, accounts) and transactions between them. The network graph highlights suspicious patterns such as circular flows, layering structures, and rapid pass-through transactions. Supports manual entry and CSV import of transaction data.",
+  },
+  typology: {
+    title: "Typology Library",
+    summary: "Pre-built library of money laundering and fraud typology patterns for pattern matching.",
+    details: "Browse and search a curated collection of financial crime typologies covering trade-based laundering, real estate schemes, shell company layering, crypto mixing, and more. Each typology includes red flag indicators, example transaction patterns, and regulatory references. Use during investigations to match observed behaviour against known patterns.",
+  },
+  sar: {
+    title: "SAR Drafting",
+    summary: "AI-assisted Suspicious Activity Report drafting with structured templates and regulatory compliance.",
+    details: "Generate SAR narratives using AI that analyses transaction data, subject profiles, and flagged red flags. Templates follow FinCEN/FCA reporting standards with required fields pre-populated. Supports collaborative editing, supervisor review workflow, and export to regulatory filing formats.",
+  },
+  sanctions: {
+    title: "Sanctions Screening",
+    summary: "Screen entities against OFAC, EU, UN, and OFSI sanctions lists in real time.",
+    details: "Enter an individual or entity name for instant screening against major global sanctions lists. Results show match confidence scores, list details, designation dates, and associated aliases. Supports batch screening via CSV upload and scheduled re-screening of existing profiles.",
+  },
+  ubo: {
+    title: "UBO Mapping",
+    summary: "Map and visualise Ultimate Beneficial Ownership chains for complex corporate structures.",
+    details: "Build ownership trees showing the chain from nominee directors and shell companies through to the ultimate beneficial owner. Supports multiple ownership layers, percentage stakes, and cross-holdings. Integrates with corporate registry data from Companies House and OpenCorporates.",
+  },
+  sow: {
+    title: "Source of Wealth",
+    summary: "Document and evidence repository for verifying declared sources of wealth and funds.",
+    details: "Structured workspace for collecting, organising, and assessing source of wealth documentation. Upload evidence (bank statements, tax returns, property deeds), link to KYC profiles, and generate assessment summaries. AI-assisted analysis flags inconsistencies between declared and evidenced wealth.",
+  },
+};
 
 export default function FinancialIntelligence() {
   const [activeTab, setActiveTab] = useState<"network" | "typology" | "sar" | "sanctions" | "ubo" | "sow">("network");
@@ -35,21 +69,23 @@ export default function FinancialIntelligence() {
       <div style={{ background: "var(--background)", borderBottom: "1px solid oklch(1 0 0 / 7%)", padding: "0 32px" }}>
         <div style={{ maxWidth: 1400, margin: "0 auto", display: "flex", gap: 4 }}>
           {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                display: "flex", alignItems: "center", gap: 8, padding: "12px 20px",
-                background: activeTab === tab.id ? "oklch(0.720 0.180 250 / 10%)" : "transparent",
-                borderBottom: activeTab === tab.id ? "2px solid oklch(0.720 0.180 250)" : "2px solid transparent",
-                color: activeTab === tab.id ? "oklch(0.720 0.180 250)" : "oklch(0.540 0.012 250)",
-                fontSize: 12, fontWeight: 600, cursor: "pointer", border: "none", borderRadius: 0,
-                transition: "all 0.15s",
-              }}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
+            <div key={tab.id} style={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <button
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  display: "flex", alignItems: "center", gap: 8, padding: "12px 20px",
+                  background: activeTab === tab.id ? "oklch(0.720 0.180 250 / 10%)" : "transparent",
+                  borderBottom: activeTab === tab.id ? "2px solid oklch(0.720 0.180 250)" : "2px solid transparent",
+                  color: activeTab === tab.id ? "oklch(0.720 0.180 250)" : "oklch(0.540 0.012 250)",
+                  fontSize: 12, fontWeight: 600, cursor: "pointer", border: "none", borderRadius: 0,
+                  transition: "all 0.15s",
+                }}
+              >
+                {tab.icon}
+                {tab.label}
+              </button>
+              {FI_TOOLTIPS[tab.id] && <InfoTooltip descriptor={FI_TOOLTIPS[tab.id]} />}
+            </div>
           ))}
         </div>
       </div>

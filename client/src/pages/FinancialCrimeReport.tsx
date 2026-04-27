@@ -14,6 +14,60 @@ import {
   X, CheckCircle, Loader2, Shield, Building2,
   Zap, Eye, BarChart3
 } from "lucide-react";
+import { InfoTooltip, type TooltipDescriptor } from "@/components/InfoTooltip";
+
+const FCR_SECTION_TOOLTIPS: Record<string, TooltipDescriptor> = {
+  execSummary: {
+    title: "Executive Summary",
+    summary: "High-level overview of the investigation findings, risk assessment, and recommended actions.",
+    details: "Concise narrative summarising the subject, investigation scope, key findings, risk rating, and recommended next steps. This section is typically the last to be written but appears first in the report. AI assistance can generate a draft based on completed sections.",
+  },
+  subjectEntityOverview: {
+    title: "Subject & Entity Overview",
+    summary: "Profile of the investigated individual or entity including corporate structure and key relationships.",
+    details: "Document the subject\u2019s identity details, corporate affiliations, directorship history, known associates, and jurisdictional footprint. Include beneficial ownership chains, nominee arrangements, and any complex corporate structures identified during the investigation.",
+  },
+  transactionTimeline: {
+    title: "Transaction Timeline",
+    summary: "Chronological record of financial transactions relevant to the investigation.",
+    details: "Map the flow of funds across accounts, entities, and jurisdictions in chronological order. Highlight unusual patterns such as round-tripping, layering, structuring, or rapid movement of funds. Include transaction amounts, dates, counterparties, and stated purposes.",
+  },
+  sourceOfFundsAnalysis: {
+    title: "Source of Funds Analysis",
+    summary: "Assessment of the legitimacy and plausibility of declared sources of funds and wealth.",
+    details: "Evaluate whether the subject\u2019s declared source of funds is consistent with their known income, assets, and lifestyle. Cross-reference against employment records, property holdings, corporate profits, and investment returns. Flag discrepancies and unexplained wealth.",
+  },
+  beneficialOwnership: {
+    title: "Beneficial Ownership / UBO",
+    summary: "Ultimate Beneficial Ownership analysis tracing through corporate layers to identify controlling persons.",
+    details: "Document the ownership chain from the investigated entity through intermediate holding companies, trusts, and nominees to the ultimate beneficial owner(s). Include percentage stakes, control mechanisms, and jurisdictional analysis. Flag opaque structures designed to obscure ownership.",
+  },
+  adverseMediaSanctions: {
+    title: "Adverse Media & Sanctions",
+    summary: "Results of adverse media screening and sanctions list checks for the subject and associated entities.",
+    details: "Compile adverse media findings from news sources, court records, and regulatory actions. Document sanctions screening results against OFAC, EU, UN, and OFSI lists. Include match details, false positive analysis, and risk implications of any confirmed hits.",
+  },
+  regulatoryFilings: {
+    title: "Regulatory Filings",
+    summary: "Record of regulatory filings, SARs, and compliance notifications related to the investigation.",
+    details: "Track all regulatory filings associated with this case including Suspicious Activity Reports (SARs), Defence Against Money Laundering (DAML) requests, and notifications to the National Crime Agency or equivalent. Include filing dates, references, and outcomes.",
+  },
+  financialIntelligence: {
+    title: "Financial Intelligence",
+    summary: "Intelligence gathered from financial databases, transaction monitoring, and analytical tools.",
+    details: "Document intelligence obtained from transaction monitoring alerts, bank records, trade finance documents, and financial analysis tools. Include pattern analysis results, anomaly detection findings, and cross-referencing with known typologies.",
+  },
+  findingsTypologies: {
+    title: "Findings & Typologies",
+    summary: "Summary of investigation findings mapped against known financial crime typologies.",
+    details: "Present the key findings of the investigation and map observed behaviour against recognised financial crime typologies (FATF, Egmont Group, national FIU publications). Classify the suspected offence type, assess the strength of evidence, and identify any novel patterns.",
+  },
+  recommendations: {
+    title: "Recommendations",
+    summary: "Recommended actions including risk mitigation, regulatory filings, and relationship decisions.",
+    details: "Provide clear, actionable recommendations based on the investigation findings. Cover relationship decisions (continue/exit/restrict), enhanced monitoring requirements, regulatory filing obligations, law enforcement referrals, and any process improvements identified.",
+  },
+};
 
 type WorkflowStatus = "analyst_draft" | "sme_review" | "analyst_accept" | "finalized";
 type RiskRating = "Low" | "Medium" | "High" | "Critical";
@@ -457,6 +511,7 @@ export default function FinancialCrimeReport() {
                 >
                   {done ? <CheckCircle className="w-3 h-3 text-green-400 flex-shrink-0" /> : <div className="w-3 h-3 rounded-full border border-border flex-shrink-0" />}
                   <span className="truncate">{s.label}</span>
+                  {FCR_SECTION_TOOLTIPS[s.id] && <InfoTooltip descriptor={FCR_SECTION_TOOLTIPS[s.id]} />}
                 </button>
               );
             })}

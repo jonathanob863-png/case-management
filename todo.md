@@ -4493,3 +4493,17 @@ Analysts and managers can register office locations and individual people (trave
 ## Compliance Hub Enhancements
 - [x] Add hover/click tooltip info bubbles to each Compliance Hub tab title with quick overview descriptions
 - [x] Create comprehensive Compliance Hub explainer document for beginners
+
+## Compliance Hub & Workspace Enhancements (Round 2)
+- [ ] Interactive onboarding wizard — first-time setup flow that walks users through choosing framework, seeding controls, running first gap assessment
+- [ ] Compliance Hub summary dashboard — aggregate compliance scores across all active frameworks before drilling into individual modules
+- [x] Tooltip bubbles for Intel Hub, RAZOR, and Financial Crime modules — extend the info bubble pattern for consistency
+- [x] Extract shared InfoTooltip component from ComplianceHub into components/InfoTooltip.tsx
+- [x] Refactor ComplianceHub to use shared InfoTooltip component
+- [x] Add tooltips to Intel Hub (main hub + 6 map layers)
+- [x] Add tooltips to RAZOR (12 navigation tabs)
+- [x] Add tooltips to KYC/AML Hub (5 tabs)
+- [x] Add tooltips to Financial Intelligence Suite (6 tabs)
+- [x] Add tooltips to Financial Investigations (7 tabs)
+- [x] Add tooltips to Financial Crime Report (10 section nav items)
+- [x] Add ComplianceHub dashboard view rendering with back-to-dashboard navigation

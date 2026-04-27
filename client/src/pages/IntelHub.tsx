@@ -22,6 +22,47 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { lazy, Suspense } from "react";
+import { InfoTooltip, type TooltipDescriptor } from "@/components/InfoTooltip";
+
+// ── Tooltip descriptions for Intel Hub sections ──
+const INTEL_HUB_TOOLTIP: TooltipDescriptor = {
+  title: "Intel Hub — Unified Intelligence Operations Centre",
+  summary: "Real-time geospatial intelligence combining RAZOR threat feeds, personnel tracking, and country risk analysis on an interactive globe.",
+  details: "Overlay RAZOR incidents, monitored locations, personnel positions, proximity alerts, and country risk ratings on a 2D Google Map or 3D Sentinel Globe. Filter by severity, time range, and layer. Upload bulk locations via CSV/Excel, search OSINT news feeds, and generate Threat Corridor Reports between any two countries.",
+};
+
+const LAYER_TOOLTIPS: Record<string, TooltipDescriptor> = {
+  razor: {
+    title: "RAZOR Incidents",
+    summary: "Live threat intelligence entries from the RAZOR OSINT engine.",
+    details: "Each pin represents a geo-located security incident collected from open-source intelligence feeds. Colour-coded by severity (Critical, High, Medium, Low, Info). Click a pin for full details including source, description, and recommended actions.",
+  },
+  locations: {
+    title: "Monitored Locations",
+    summary: "Facilities, offices, and sites under active security monitoring.",
+    details: "Blue pins mark locations from your Monitoring Groups. Each location tracks physical security status, assigned personnel, and proximity alert radius. Click to view location details, assigned staff, and recent incidents within the alert perimeter.",
+  },
+  personnel: {
+    title: "Personnel",
+    summary: "Tracked individuals including executives, travellers, and field operatives.",
+    details: "Purple pins show the last-known positions of personnel registered in the Executive Protection module. Useful for duty-of-care tracking, travel risk management, and emergency response coordination.",
+  },
+  alerts: {
+    title: "Proximity Alerts",
+    summary: "Automated alerts when RAZOR incidents occur near monitored locations or personnel.",
+    details: "Orange markers indicate active proximity alerts — triggered when a threat incident falls within the configured radius of a monitored location. Alerts include distance calculation, threat severity, and recommended protective actions.",
+  },
+  countryRisk: {
+    title: "Country Risk Overlay",
+    summary: "Choropleth layer showing country-level risk ratings from the Country Risk Register.",
+    details: "Colour-coded circles over each country represent overall risk ratings from Critical (red) to Low (green). Based on aggregated scores across political stability, terrorism, crime, cyber threats, and natural hazards. Toggle on to see global risk exposure at a glance.",
+  },
+  uploaded: {
+    title: "Uploaded Locations",
+    summary: "Ad-hoc locations imported via CSV or Excel file upload.",
+    details: "Cyan pins represent temporary locations uploaded for one-off analysis — e.g. event venues, travel itineraries, or client sites. Upload a CSV/Excel with latitude, longitude, and name columns. These locations are session-only and not persisted to the database.",
+  },
+};
 
 const SentinelGlobe = lazy(() => import("@/components/SentinelGlobe"));
 
@@ -851,9 +892,10 @@ export default function IntelHub() {
           <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "rgba(30,144,255,0.15)", border: "1px solid rgba(30,144,255,0.3)" }}>
             <Globe className="w-4 h-4 text-primary" />
           </div>
-          <div>
+          <div className="flex items-center gap-1.5">
             <span className="font-bold text-sm text-foreground tracking-wide">INTEL HUB</span>
-            <span className="ml-2 text-xs text-muted-foreground font-mono">Unified Intelligence Operations Centre</span>
+            <InfoTooltip descriptor={INTEL_HUB_TOOLTIP} />
+            <span className="ml-1 text-xs text-muted-foreground font-mono">Unified Intelligence Operations Centre</span>
           </div>
         </div>
 
@@ -958,6 +1000,7 @@ export default function IntelHub() {
                     >
                       <span style={{ color: layers[l.key] ? l.color : "#475569" }}>{l.icon}</span>
                       <span className={layers[l.key] ? "text-foreground" : "text-muted-foreground"}>{l.label}</span>
+                      {LAYER_TOOLTIPS[l.key] && <InfoTooltip descriptor={LAYER_TOOLTIPS[l.key]} />}
                       {l.key === "uploaded" && uploadedLocations.length > 0 && (
                         <span className="text-xs font-mono text-cyan-500">({uploadedLocations.length})</span>
                       )}

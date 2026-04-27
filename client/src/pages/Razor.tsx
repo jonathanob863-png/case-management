@@ -12,6 +12,71 @@ import {
   Shield, AlertTriangle, Eye, Search, Bot, FileText,
   RefreshCw, MapPin, Globe, Target, Rss, Layers, Zap,
 } from "lucide-react";
+import { InfoTooltip, type TooltipDescriptor } from "@/components/InfoTooltip";
+
+// ── Tooltip descriptions for RAZOR tabs ──
+const RAZOR_TOOLTIPS: Record<string, TooltipDescriptor> = {
+  central: {
+    title: "Central Command",
+    summary: "Real-time operational dashboard showing live threat feeds, severity breakdown, and key performance indicators.",
+    details: "Aggregates all RAZOR OSINT entries into a single command view with severity distribution charts, 24-hour critical alert counts, active monitor status, and the latest intelligence entries. Includes quick-action buttons for escalation, case linking, and entry triage.",
+  },
+  monitors: {
+    title: "Monitors",
+    summary: "Configure and manage automated OSINT collection monitors for specific topics, regions, or threat actors.",
+    details: "Each monitor defines a collection scope (keywords, regions, sources) and runs on a scheduled cadence. View per-monitor entry counts, last-run timestamps, health status, and drill into individual entries. Create, edit, pause, or delete monitors from this panel.",
+  },
+  map: {
+    title: "Geo Map",
+    summary: "Geospatial visualisation of all RAZOR entries plotted on an interactive map.",
+    details: "Displays geo-located OSINT entries as severity-coloured pins on a Google Map. Filter by severity, time range, and monitor. Click pins for full entry details. Useful for identifying geographic clusters and regional threat patterns.",
+  },
+  search: {
+    title: "Search Builder",
+    summary: "Build advanced multi-criteria searches across the entire RAZOR intelligence database.",
+    details: "Construct complex queries combining keywords, severity levels, date ranges, monitors, locations, and source types. Save frequently-used searches as templates. Results can be exported, escalated, or linked to cases in bulk.",
+  },
+  sentinel: {
+    title: "RAZOR AI",
+    summary: "AI-powered threat analysis assistant that interprets OSINT data and generates intelligence summaries.",
+    details: "Ask natural-language questions about the threat landscape, request trend analysis, or generate briefing summaries. The AI has access to all RAZOR entries, monitor configurations, and escalation history to provide contextual, actionable intelligence.",
+  },
+  escalations: {
+    title: "Escalations",
+    summary: "Track and manage escalated OSINT entries that require immediate attention or action.",
+    details: "Lists all entries that have been escalated — either manually by analysts or automatically by escalation rules. Shows escalation reason, assigned handler, linked case reference, and resolution status. Supports bulk acknowledgement and re-escalation.",
+  },
+  brief: {
+    title: "Shift Brief",
+    summary: "Generate and review shift handover briefings summarising the intelligence picture for incoming teams.",
+    details: "Auto-generates a structured briefing covering new entries since last handover, active escalations, monitor health, and recommended actions. Supports manual editing, AI polish, PDF export, and Google Slides export for presentation.",
+  },
+  watchlist: {
+    title: "Watchlist",
+    summary: "Maintain a curated list of entities, keywords, or threat actors under active surveillance.",
+    details: "Add individuals, organisations, IP addresses, domains, or keywords to the watchlist. The system automatically flags any new RAZOR entries matching watchlist items and can trigger notifications or auto-escalations.",
+  },
+  feeds: {
+    title: "Feed Sources",
+    summary: "View and manage the OSINT data sources feeding into the RAZOR intelligence engine.",
+    details: "Lists all configured RSS feeds, API integrations, and scraping sources with health status, last-fetch timestamps, and entry counts. Add new sources, pause underperforming feeds, or adjust polling intervals.",
+  },
+  monitoring: {
+    title: "Monitoring Groups",
+    summary: "Organise monitored locations, assets, and personnel into logical groups for coordinated surveillance.",
+    details: "Create groups of locations (offices, data centres, event venues) with assigned proximity alert radii. Link personnel and assets to groups for duty-of-care tracking. Groups feed into the Intel Hub map layers and proximity alert engine.",
+  },
+  autoescalation: {
+    title: "Auto-Escalation Rules",
+    summary: "Define automated rules that escalate OSINT entries based on severity, keywords, or geographic criteria.",
+    details: "Configure rule conditions (e.g. severity ≥ High AND location within 50km of HQ) with actions (notify owner, create case, send email). Rules run in real-time against incoming entries. View rule hit counts, last-triggered timestamps, and enable/disable individual rules.",
+  },
+  worldmonitor: {
+    title: "World Monitor",
+    summary: "Global situational awareness panel showing country-level threat summaries and trending topics.",
+    details: "Aggregates RAZOR intelligence by country and region, showing entry counts, severity distribution, and trending keywords. Provides a high-level overview of the global threat landscape with drill-down capability into individual countries.",
+  },
+};
 
 // ── Extracted sub-components ─────────────────────────────────────────────────
 import CentralCommand from "./razor/CentralCommand";
@@ -164,19 +229,21 @@ export default function Razor() {
         {/* Nav tabs */}
         <div className="flex gap-1 mt-3 overflow-x-auto pb-1">
           {NAV_ITEMS.map(item => (
-            <button
-              key={item.id}
-              onClick={() => { setActiveView(item.id); setSelectedMonitor(null); }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition-colors ${activeView === item.id ? 'bg-blue-600 text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-card'}`}
-            >
-              {item.icon}
-              {item.label}
-              {item.badge !== undefined && item.badge > 0 && (
-                <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${item.id === 'escalations' ? 'bg-red-600 text-foreground' : 'bg-muted text-foreground'}`}>
-                  {item.badge}
-                </span>
-              )}
-            </button>
+            <div key={item.id} className="flex items-center gap-0.5">
+              <button
+                onClick={() => { setActiveView(item.id); setSelectedMonitor(null); }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition-colors ${activeView === item.id ? 'bg-blue-600 text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-card'}`}
+              >
+                {item.icon}
+                {item.label}
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${item.id === 'escalations' ? 'bg-red-600 text-foreground' : 'bg-muted text-foreground'}`}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+              {RAZOR_TOOLTIPS[item.id] && <InfoTooltip descriptor={RAZOR_TOOLTIPS[item.id]} />}
+            </div>
           ))}
         </div>
       </div>
