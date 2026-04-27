@@ -667,4 +667,76 @@ Key Threats: ${country.key_threats ?? "No specific threats recorded"}`
       await rawExecute("DELETE FROM corridor_reports WHERE id = ?", [input.id]);
       return { success: true };
     }),
+
+  /** Update editable fields of a corridor report */
+  corridorUpdate: protectedProcedure
+    .input(z.object({
+      id: z.number(),
+      executiveSummary: z.string().max(10000).optional(),
+      analystNotes: z.string().max(10000).optional(),
+      mitigations: z.array(z.string()).optional(),
+      travelRecommendations: z.array(z.string()).optional(),
+      sharedThreats: z.array(z.string()).optional(),
+      uniqueThreatsA: z.array(z.string()).optional(),
+      uniqueThreatsB: z.array(z.string()).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const sets: string[] = [];
+      const params: any[] = [];
+      if (input.executiveSummary !== undefined) { sets.push("executive_summary = ?"); params.push(input.executiveSummary); }
+      if (input.analystNotes !== undefined) { sets.push("analyst_notes = ?"); params.push(input.analystNotes); }
+      if (input.mitigations !== undefined) { sets.push("mitigations_json = ?"); params.push(JSON.stringify(input.mitigations)); }
+      if (input.travelRecommendations !== undefined) { sets.push("travel_recommendations_json = ?"); params.push(JSON.stringify(input.travelRecommendations)); }
+      if (input.sharedThreats !== undefined) { sets.push("shared_threats_json = ?"); params.push(JSON.stringify(input.sharedThreats)); }
+      if (input.uniqueThreatsA !== undefined) { sets.push("unique_threats_a_json = ?"); params.push(JSON.stringify(input.uniqueThreatsA)); }
+      if (input.uniqueThreatsB !== undefined) { sets.push("unique_threats_b_json = ?"); params.push(JSON.stringify(input.uniqueThreatsB)); }
+      if (sets.length === 0) return { success: true };
+      params.push(input.id);
+      await rawExecute(`UPDATE corridor_reports SET ${sets.join(", ")} WHERE id = ?`, params);
+      return { success: true };
+    }),
+
+  /** AI polish — grammar/spelling fix for a text section */
+  /** List all corridor reports for the dashboard matrix */
+  corridorAll: protectedProcedure
+    .input(z.object({
+      limit: z.number().min(1).max(500).default(200),
+      sortBy: z.enum(["created_at", "corridor_risk_score", "country_a", "country_b"]).default("created_at"),
+      sortDir: z.enum(["asc", "desc"]).default("desc"),
+    }))
+    .query(async ({ input }) => {
+      const sql = `SELECT id, country_a, country_b, country_code_a, country_code_b,
+        corridor_risk_rating, corridor_risk_score, executive_summary,
+        created_by_name, created_at
+        FROM corridor_reports ORDER BY ${input.sortBy} ${input.sortDir} LIMIT ?`;
+      const rows = await rawQuery(sql, [input.limit]) as any[];
+      return rows.map((r: any) => ({
+        id: r.id,
+        countryA: r.country_a,
+        countryB: r.country_b,
+        countryCodeA: r.country_code_a,
+        countryCodeB: r.country_code_b,
+        corridorRiskRating: r.corridor_risk_rating,
+        corridorRiskScore: r.corridor_risk_score,
+        executiveSummary: r.executive_summary,
+        createdByName: r.created_by_name,
+        createdAt: r.created_at,
+      }));
+    }),
+
+  corridorAiPolish: protectedProcedure
+    .input(z.object({
+      text: z.string().max(10000),
+      instruction: z.string().max(500).default("Fix grammar, spelling, and improve clarity. Keep the same tone and meaning. Return only the corrected text."),
+    }))
+    .mutation(async ({ input }) => {
+      const resp = await invokeLLM({
+        messages: [
+          { role: "system", content: input.instruction },
+          { role: "user", content: input.text },
+        ],
+      });
+      const polished = resp.choices?.[0]?.message?.content?.trim() || input.text;
+      return { polished };
+    }),
 });

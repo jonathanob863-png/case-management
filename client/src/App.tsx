@@ -199,6 +199,7 @@ const OsintToolRegistry = lazy(() => import("./pages/OsintToolRegistry"));
 const CybersecSkills = lazy(() => import("./pages/CybersecSkills"));
 const DataExport = lazy(() => import("./pages/DataExport"));
 const SSEEventLog = lazy(() => import("./pages/SSEEventLog"));
+const CorridorDashboard = lazy(() => import("./pages/CorridorDashboard"));
 
 // ─── Shared page-loading spinner ─────────────────────────────────────────────
 function PageLoader() {
@@ -223,6 +224,7 @@ function AuthenticatedApp() {
           <Route path={"/financial-intelligence"} component={FinancialIntelligence} />
           <Route path={"/intel-hub"} component={IntelHub} />
           <Route path={"/globe-intel"} component={GlobeIntel} />
+          <Route path={"/corridor-dashboard"} component={CorridorDashboard} />
           <Route path={"/manage-feeds"} component={ManageFeeds} />
           <Route path={"/feed-discovery"} component={FeedDiscovery} />
           <Route path={"/regional-feeds"} component={RegionalFeedDashboard} />

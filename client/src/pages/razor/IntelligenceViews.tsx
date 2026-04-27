@@ -12,7 +12,7 @@ import { Streamdown } from "streamdown";
 import {
   Search, Bot, FileText, Target, AlertTriangle, Plus, X,
   RefreshCw, Send, ChevronRight, ChevronDown, Trash2, ExternalLink, Eye, Settings,
-  CheckCircle, Clock
+  CheckCircle, Clock, Presentation, Loader2
 } from "lucide-react";
 import { SEVERITY_COLORS, REGION_COLORS, timeAgo } from "./constants";
 import { useRegions } from "@/hooks/useRegions";
@@ -291,6 +291,9 @@ export function ShiftBriefView() {
 
       {brief ? (
         <div className="bg-card border border-border rounded-lg p-6">
+          <div className="flex justify-end mb-3">
+            <ExportToSlidesButton briefId={generateBrief.data?.id} />
+          </div>
           <Streamdown>{brief}</Streamdown>
         </div>
       ) : (
@@ -379,10 +382,13 @@ function BriefAckRow({ brief, expanded, onToggle }: { brief: any; expanded: bool
             <p className="text-xs text-muted-foreground mt-1">{summary.acknowledged} of {summary.total} active team members acknowledged</p>
           </div>
           {/* Ack button */}
-          <Button size="sm" onClick={() => ackMut.mutate({ briefId: brief.id })} disabled={ackMut.isPending}
-            className="bg-emerald-600 hover:bg-emerald-700 text-foreground text-xs mb-3">
-            <CheckCircle size={12} className="mr-1" /> {ackMut.isPending ? "Acknowledging..." : "Acknowledge Brief"}
-          </Button>
+          <div className="flex items-center gap-2 mb-3">
+            <Button size="sm" onClick={() => ackMut.mutate({ briefId: brief.id })} disabled={ackMut.isPending}
+              className="bg-emerald-600 hover:bg-emerald-700 text-foreground text-xs">
+              <CheckCircle size={12} className="mr-1" /> {ackMut.isPending ? "Acknowledging..." : "Acknowledge Brief"}
+            </Button>
+            <ExportToSlidesButton briefId={brief.id} />
+          </div>
           {/* Acknowledged list */}
           {summary.acks.length > 0 && (
             <div className="mb-2">
@@ -547,6 +553,41 @@ function ShiftHandoverConfig() {
         </Button>
       </div>
     </div>
+  );
+}
+
+// ── Export to Google Slides Button ─────────────────────────────────────────
+function ExportToSlidesButton({ briefId }: { briefId?: number }) {
+  const exportMut = trpc.razor.exportBriefToSlides.useMutation({
+    onSuccess: (data) => {
+      if (data.url) {
+        window.open(data.url, "_blank");
+        toast.success("Shift brief exported to Google Slides", {
+          description: "Opening presentation in new tab...",
+        });
+      }
+    },
+    onError: (err: any) => {
+      toast.error("Failed to export to Slides", { description: err.message });
+    },
+  });
+
+  if (!briefId) return null;
+
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => exportMut.mutate({ briefId })}
+      disabled={exportMut.isPending}
+      className="text-xs gap-1.5 border-blue-500/30 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300"
+    >
+      {exportMut.isPending ? (
+        <><Loader2 size={12} className="animate-spin" /> Exporting...</>
+      ) : (
+        <><Presentation size={12} /> Export to Google Slides</>
+      )}
+    </Button>
   );
 }
 

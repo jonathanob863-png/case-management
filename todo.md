@@ -4463,3 +4463,8 @@ Analysts and managers can register office locations and individual people (trave
 - [x] PDF export — add Download PDF button that renders the corridor report into a formatted document
 - [x] Corridor arc visualisation — draw a visible arc between two countries on the globe when a corridor report is generated
 - [x] Corridor report history — persist generated corridor reports to DB so analysts can review, compare, and share previous assessments
+
+## Corridor & RAZOR Enhancements Round 2 (April 2026)
+- [x] Editable corridor reports — inline editing of executive summary, analyst notes, mitigations with AI grammar/spelling assist per section
+- [x] Corridor comparison dashboard — dedicated page with country-pair risk matrix, sortable by score, with trend tracking
+- [x] Shift Brief → Google Slides export — push AI-generated RAZOR shift brief to formatted Google Slides deck

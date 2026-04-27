@@ -18,6 +18,7 @@ import {
   Filter, Layers, Bell, Search,
   Info, Upload, Download, CheckCircle2, AlertTriangle,
   Save, FolderOpen, ChevronDown, Trash2, Loader2, Navigation2, Crosshair,
+  Sparkles, Pencil, Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { lazy, Suspense } from "react";
@@ -1800,6 +1801,122 @@ function CountryDetail({ item, razorEntries = [], countryRisks = [], onFly, mapV
 }
 
 //* ─── Threat Corridor Section ─────────────────────────────────────────────────────────────── */
+/* ─── Editable text field with AI polish ─────────────────────────────── */
+function EditableField({ value, onSave, label, multiline }: { value: string; onSave: (v: string) => void; label: string; multiline?: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const [polishing, setPolishing] = useState(false);
+  const polishMut = trpc.countryRisk.corridorAiPolish.useMutation();
+
+  useEffect(() => { setDraft(value); }, [value]);
+
+  const handlePolish = async () => {
+    setPolishing(true);
+    try {
+      const res = await polishMut.mutateAsync({ text: draft });
+      setDraft(res.polished);
+      toast.success(`${label} polished`);
+    } catch { toast.error("AI polish failed"); }
+    setPolishing(false);
+  };
+
+  if (!editing) {
+    return (
+      <div className="group relative">
+        <button onClick={() => setEditing(true)} className="absolute -right-1 -top-1 opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded bg-white/10 hover:bg-white/20" title="Edit">
+          <Pencil className="w-2.5 h-2.5 text-muted-foreground" />
+        </button>
+        {multiline ? (
+          <p className="text-xs text-foreground/80 leading-relaxed cursor-pointer hover:bg-white/5 rounded px-1 -mx-1 transition-colors" onClick={() => setEditing(true)}>{value}</p>
+        ) : (
+          <span className="text-xs text-foreground/70 italic leading-relaxed cursor-pointer hover:bg-white/5 rounded px-1 -mx-1 transition-colors" onClick={() => setEditing(true)}>{value}</span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-1">
+      {multiline ? (
+        <textarea value={draft} onChange={e => setDraft(e.target.value)} rows={4} className="w-full text-xs px-2 py-1.5 rounded bg-white/5 border border-purple-500/30 text-foreground focus:outline-none focus:border-purple-500/60 resize-y" />
+      ) : (
+        <input value={draft} onChange={e => setDraft(e.target.value)} className="w-full text-xs px-2 py-1.5 rounded bg-white/5 border border-purple-500/30 text-foreground focus:outline-none focus:border-purple-500/60" />
+      )}
+      <div className="flex gap-1">
+        <button onClick={() => { onSave(draft); setEditing(false); }} className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">
+          <Check className="w-2.5 h-2.5" /> Save
+        </button>
+        <button onClick={handlePolish} disabled={polishing} className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-purple-500/15 text-purple-400 border border-purple-500/30 hover:bg-purple-500/25 disabled:opacity-40">
+          {polishing ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Sparkles className="w-2.5 h-2.5" />} AI Polish
+        </button>
+        <button onClick={() => { setDraft(value); setEditing(false); }} className="px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground hover:text-foreground border border-white/10">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Editable list field with AI polish, add, delete ────────────────── */
+function EditableListField({ items, onSave, label, dotColor }: { items: string[]; onSave: (v: string[]) => void; label: string; dotColor: string }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<string[]>(items);
+  const [polishing, setPolishing] = useState(false);
+  const polishMut = trpc.countryRisk.corridorAiPolish.useMutation();
+
+  useEffect(() => { setDraft(items); }, [items]);
+
+  const handlePolish = async () => {
+    setPolishing(true);
+    try {
+      const joined = draft.join("\n");
+      const res = await polishMut.mutateAsync({ text: joined, instruction: "Fix grammar and spelling in each bullet point. Return each point on a separate line. Keep the same meaning." });
+      setDraft(res.polished.split("\n").map(s => s.replace(/^[-•*]\s*/, "").trim()).filter(Boolean));
+      toast.success(`${label} polished`);
+    } catch { toast.error("AI polish failed"); }
+    setPolishing(false);
+  };
+
+  if (!editing) {
+    return (
+      <div className="group relative">
+        <button onClick={() => setEditing(true)} className="absolute -right-1 -top-1 opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded bg-white/10 hover:bg-white/20" title="Edit">
+          <Pencil className="w-2.5 h-2.5 text-muted-foreground" />
+        </button>
+        {items.map((t, i) => (
+          <div key={i} className="flex items-start gap-1.5 cursor-pointer hover:bg-white/5 rounded px-1 -mx-1 transition-colors" onClick={() => setEditing(true)}>
+            <span className="w-1 h-1 rounded-full mt-1.5 shrink-0" style={{ background: dotColor }} />
+            <span className="text-xs text-foreground/80">{t}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-1">
+      {draft.map((item, i) => (
+        <div key={i} className="flex gap-1 items-center">
+          <input value={item} onChange={e => { const n = [...draft]; n[i] = e.target.value; setDraft(n); }} className="flex-1 text-xs px-2 py-1 rounded bg-white/5 border border-purple-500/30 text-foreground focus:outline-none" />
+          <button onClick={() => setDraft(draft.filter((_, j) => j !== i))} className="text-red-400 hover:text-red-300 p-0.5"><Trash2 className="w-2.5 h-2.5" /></button>
+        </div>
+      ))}
+      <button onClick={() => setDraft([...draft, ""])} className="text-[10px] font-mono text-purple-400 hover:text-purple-300">+ Add item</button>
+      <div className="flex gap-1">
+        <button onClick={() => { onSave(draft.filter(Boolean)); setEditing(false); }} className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">
+          <Check className="w-2.5 h-2.5" /> Save
+        </button>
+        <button onClick={handlePolish} disabled={polishing} className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-purple-500/15 text-purple-400 border border-purple-500/30 hover:bg-purple-500/25 disabled:opacity-40">
+          {polishing ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Sparkles className="w-2.5 h-2.5" />} AI Polish
+        </button>
+        <button onClick={() => { setDraft(items); setEditing(false); }} className="px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground hover:text-foreground border border-white/10">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { countryName: string; countryRisks: any[]; onCorridorArc?: (arc: import("@/components/SentinelGlobe").SentinelArc | null) => void }) {
   const [compareCountry, setCompareCountry] = useState("");
   const [showPicker, setShowPicker] = useState(false);
@@ -1807,6 +1924,7 @@ function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { c
   const [showReport, setShowReport] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
+  const utils = trpc.useUtils();
   const historyQ = trpc.countryRisk.corridorHistory.useQuery(
     { limit: 10, countryFilter: countryName },
     { enabled: showHistory }
@@ -1815,6 +1933,18 @@ function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { c
     onSuccess: () => { historyQ.refetch(); toast.success("Report deleted"); },
     onError: (e) => toast.error(e.message),
   });
+  const updateMutation = trpc.countryRisk.corridorUpdate.useMutation({
+    onSuccess: () => { toast.success("Report saved"); utils.countryRisk.corridorHistory.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  // Helper to update a field in the local report state AND persist to DB
+  const updateField = useCallback((field: string, value: any) => {
+    setReport((prev: any) => prev ? { ...prev, [field]: value } : prev);
+    if (report?.id) {
+      updateMutation.mutate({ id: report.id, [field]: value });
+    }
+  }, [report?.id]);
 
   // Build arc between the two countries when a report is generated
   const buildCorridorArc = useCallback((reportData: any) => {
@@ -1914,7 +2044,10 @@ function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { c
             </button>
           </div>
 
-          <p className="text-xs text-foreground/80 leading-relaxed">{report.executiveSummary}</p>
+          <div className="space-y-1">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Executive Summary</span>
+            <EditableField value={report.executiveSummary || ""} label="Executive Summary" multiline onSave={(v) => updateField("executiveSummary", v)} />
+          </div>
 
           {/* Comparison table */}
           {report.comparisonTable?.length > 0 && (
@@ -1943,12 +2076,7 @@ function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { c
           {report.sharedThreats?.length > 0 && (
             <div className="space-y-1">
               <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Shared Threats</span>
-              {report.sharedThreats.map((t: string, i: number) => (
-                <div key={i} className="flex items-start gap-1.5">
-                  <span className="w-1 h-1 rounded-full mt-1.5 shrink-0 bg-red-400" />
-                  <span className="text-xs text-foreground/80">{t}</span>
-                </div>
-              ))}
+              <EditableListField items={report.sharedThreats} label="Shared Threats" dotColor="#f87171" onSave={(v) => updateField("sharedThreats", v)} />
             </div>
           )}
 
@@ -1956,23 +2084,13 @@ function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { c
           {report.uniqueThreatsA?.length > 0 && (
             <div className="space-y-1">
               <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Unique to {report.countryA}</span>
-              {report.uniqueThreatsA.map((t: string, i: number) => (
-                <div key={i} className="flex items-start gap-1.5">
-                  <span className="w-1 h-1 rounded-full mt-1.5 shrink-0 bg-orange-400" />
-                  <span className="text-xs text-foreground/80">{t}</span>
-                </div>
-              ))}
+              <EditableListField items={report.uniqueThreatsA} label={`Unique to ${report.countryA}`} dotColor="#fb923c" onSave={(v) => updateField("uniqueThreatsA", v)} />
             </div>
           )}
           {report.uniqueThreatsB?.length > 0 && (
             <div className="space-y-1">
               <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Unique to {report.countryB}</span>
-              {report.uniqueThreatsB.map((t: string, i: number) => (
-                <div key={i} className="flex items-start gap-1.5">
-                  <span className="w-1 h-1 rounded-full mt-1.5 shrink-0 bg-amber-400" />
-                  <span className="text-xs text-foreground/80">{t}</span>
-                </div>
-              ))}
+              <EditableListField items={report.uniqueThreatsB} label={`Unique to ${report.countryB}`} dotColor="#fbbf24" onSave={(v) => updateField("uniqueThreatsB", v)} />
             </div>
           )}
 
@@ -1980,12 +2098,7 @@ function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { c
           {report.travelRecommendations?.length > 0 && (
             <div className="space-y-1">
               <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Travel Recommendations</span>
-              {report.travelRecommendations.map((r: string, i: number) => (
-                <div key={i} className="flex items-start gap-1.5">
-                  <span className="w-1 h-1 rounded-full mt-1.5 shrink-0 bg-blue-400" />
-                  <span className="text-xs text-foreground/80">{r}</span>
-                </div>
-              ))}
+              <EditableListField items={report.travelRecommendations} label="Travel Recommendations" dotColor="#60a5fa" onSave={(v) => updateField("travelRecommendations", v)} />
             </div>
           )}
 
@@ -1993,12 +2106,7 @@ function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { c
           {report.mitigations?.length > 0 && (
             <div className="space-y-1">
               <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Mitigations</span>
-              {report.mitigations.map((m: string, i: number) => (
-                <div key={i} className="flex items-start gap-1.5">
-                  <span className="w-1 h-1 rounded-full mt-1.5 shrink-0 bg-green-400" />
-                  <span className="text-xs text-foreground/80">{m}</span>
-                </div>
-              ))}
+              <EditableListField items={report.mitigations} label="Mitigations" dotColor="#4ade80" onSave={(v) => updateField("mitigations", v)} />
             </div>
           )}
 
@@ -2006,7 +2114,7 @@ function ThreatCorridorSection({ countryName, countryRisks, onCorridorArc }: { c
           {report.analystNotes && (
             <div className="space-y-1">
               <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Analyst Notes</span>
-              <p className="text-xs text-foreground/70 italic leading-relaxed">{report.analystNotes}</p>
+              <EditableField value={report.analystNotes || ""} label="Analyst Notes" multiline onSave={(v) => updateField("analystNotes", v)} />
             </div>
           )}
 
