@@ -120,6 +120,13 @@
       "when": 1777294785031,
       "tag": "0018_rich_the_executioner",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1777298520745,
+      "tag": "0019_lonely_avengers",
+      "breakpoints": true
     }
   ]
 }

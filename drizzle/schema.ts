@@ -3181,3 +3181,45 @@ export const complianceOnboarding = mysqlTable("compliance_onboarding", {
 });
 export type ComplianceOnboarding = typeof complianceOnboarding.$inferSelect;
 export type InsertComplianceOnboarding = typeof complianceOnboarding.$inferInsert;
+
+
+// ─── COMPLIANCE SCORE SNAPSHOTS (weekly trend tracking) ───────────────────────
+export const complianceScoreSnapshots = mysqlTable("compliance_score_snapshots", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tenantId: int("tenantId").notNull().default(1),
+  frameworkKey: varchar("frameworkKey", { length: 50 }).notNull(),
+  score: int("score").notNull().default(0),
+  total: int("total").notNull().default(0),
+  compliant: int("compliant").notNull().default(0),
+  gaps: int("gaps").notNull().default(0),
+  snapshotDate: timestamp("snapshotDate").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type ComplianceScoreSnapshot = typeof complianceScoreSnapshots.$inferSelect;
+
+// ─── COMPLIANCE DASHBOARD PREFERENCES (customisable tiles) ────────────────────
+export const complianceDashboardPrefs = mysqlTable("compliance_dashboard_prefs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tenantId: int("tenantId").notNull().default(1),
+  visibleFrameworks: json("visibleFrameworks").$type<string[]>().default([]),
+  tileOrder: json("tileOrder").$type<string[]>().default([]),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ComplianceDashboardPrefs = typeof complianceDashboardPrefs.$inferSelect;
+
+// ─── COMPLIANCE ALERT CONFIG (threshold alerts) ───────────────────────────────
+export const complianceAlertConfig = mysqlTable("compliance_alert_config", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tenantId: int("tenantId").notNull().default(1),
+  frameworkKey: varchar("frameworkKey", { length: 50 }).notNull(),
+  threshold: int("threshold").notNull().default(70),
+  enabled: boolean("enabled").default(true).notNull(),
+  lastAlertedAt: timestamp("lastAlertedAt"),
+  lastScore: int("lastScore"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ComplianceAlertConfig = typeof complianceAlertConfig.$inferSelect;

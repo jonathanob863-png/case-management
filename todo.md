@@ -4517,3 +4517,27 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Integrate wizard as first-time experience in ComplianceHub (show wizard if not completed, then dashboard)
 - [x] Add "Back to Summary" navigation from individual framework views
 - [x] Tests for onboarding and dashboard backend procedures
+
+## Compliance Dashboard Enhancements (Trends, Tiles, Alerts)
+
+### 1. Weekly Score Trend Tracking with Sparklines
+- [x] DB: compliance_score_snapshots table (userId, frameworkKey, score, total, compliant, snapshotDate)
+- [x] Backend: snapshot recording procedure (manual + auto-weekly)
+- [x] Backend: getTrends procedure returning last 12 weeks per framework
+- [x] Frontend: sparkline trend indicators on each framework card in SummaryDashboard
+- [x] Frontend: trend direction arrow (up/down/flat) with percentage change
+
+### 2. Customisable/Reorderable Dashboard Tiles
+- [x] DB: compliance_dashboard_prefs table (userId, visibleFrameworks JSON, tileOrder JSON)
+- [x] Backend: getPrefs / savePrefs procedures
+- [x] Frontend: drag-and-drop reorder on framework cards
+- [x] Frontend: show/hide toggle for individual framework tiles
+- [x] Frontend: "Reset to Default" button
+
+### 3. Automated Compliance Threshold Alerts
+- [x] DB: compliance_alert_config table (userId, frameworkKey, threshold, enabled, lastAlertedAt)
+- [x] Backend: getAlertConfig / saveAlertConfig / bulkSaveConfig procedures
+- [x] Backend: checkThresholds procedure that fires notifyOwner when score < threshold (with 24h cooldown)
+- [x] Frontend: threshold configuration panel (per-framework slider/input + enable toggle)
+- [x] Frontend: alert history display showing recent triggered alerts
+- [x] Tests: complianceDashboardEnhancements.test.ts (16 tests covering trends, prefs, alerts)

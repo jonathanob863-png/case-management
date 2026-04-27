@@ -1,12 +1,23 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import {
   Shield, FileCheck, AlertTriangle, Calendar, ClipboardCheck, ShieldCheck,
   FileText, Settings, Rocket, CheckCircle2, ChevronRight, BarChart3,
   TrendingUp, ArrowRight, X, Activity, Target, AlertCircle, RefreshCw,
-  Loader2, Eye, Gauge, PieChart
+  Loader2, Eye, EyeOff, Gauge, PieChart, GripVertical, Bell, BellOff,
+  Camera, RotateCcw, Save, ChevronDown, ChevronUp
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import {
+  DndContext, closestCenter, KeyboardSensor, PointerSensor,
+  useSensor, useSensors, DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove, SortableContext, sortableKeyboardCoordinates,
+  useSortable, rectSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { LineChart, Line, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
 import GdprBreachRegister from "./GdprBreachRegister";
 import GdprComplianceDashboard from "./GdprComplianceDashboard";
 import IsoAuditTracker from "./IsoAuditTracker";
@@ -17,6 +28,8 @@ import SoxAudit from "./SoxAudit";
 import ItilAudit from "./ItilAudit";
 import Soc2Audit from "./Soc2Audit";
 import { InfoTooltip as SharedInfoTooltip, type TooltipDescriptor } from "@/components/InfoTooltip";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
 
 type View =
   | "gdpr-breach"
@@ -137,31 +150,11 @@ const FRAMEWORK_KEY_TO_VIEW: Record<string, View> = {
 
 /* ── Onboarding Wizard ── */
 const WIZARD_STEPS = [
-  {
-    id: "welcome",
-    title: "Welcome to the Compliance Hub",
-    description: "Your centralised command centre for managing regulatory compliance across multiple frameworks. This wizard will help you get started in under 2 minutes.",
-  },
-  {
-    id: "frameworks",
-    title: "Choose Your Frameworks",
-    description: "Select the compliance frameworks relevant to your organisation. You can always add more later.",
-  },
-  {
-    id: "seed",
-    title: "Seed Your Controls",
-    description: "Pre-populate your selected frameworks with industry-standard controls so you can start assessing immediately.",
-  },
-  {
-    id: "gap",
-    title: "Run Initial Gap Assessment",
-    description: "Perform a quick gap analysis across your selected frameworks to identify priority areas for improvement.",
-  },
-  {
-    id: "done",
-    title: "You're All Set!",
-    description: "Your Compliance Hub is ready. Start by reviewing your compliance dashboard or diving into a specific framework.",
-  },
+  { id: "welcome", title: "Welcome to the Compliance Hub", description: "Your centralised command centre for managing regulatory compliance across multiple frameworks. This wizard will help you get started in under 2 minutes." },
+  { id: "frameworks", title: "Choose Your Frameworks", description: "Select the compliance frameworks relevant to your organisation. You can always add more later." },
+  { id: "seed", title: "Seed Your Controls", description: "Pre-populate your selected frameworks with industry-standard controls so you can start assessing immediately." },
+  { id: "gap", title: "Run Initial Gap Assessment", description: "Perform a quick gap analysis across your selected frameworks to identify priority areas for improvement." },
+  { id: "done", title: "You're All Set!", description: "Your Compliance Hub is ready. Start by reviewing your compliance dashboard or diving into a specific framework." },
 ];
 
 const FRAMEWORK_OPTIONS: { id: View; label: string; desc: string; seedKey?: string }[] = [
@@ -189,74 +182,43 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
   const saveStep = trpc.complianceOnboard.onboarding.saveStep.useMutation();
   const completeOnboarding = trpc.complianceOnboard.onboarding.complete.useMutation();
 
-  const seedMap: Record<string, typeof nistSeed> = {
-    nist: nistSeed,
-    soc2: soc2Seed,
-    sox: soxSeed,
-    itil: itilSeed,
-  };
+  const seedMap: Record<string, typeof nistSeed> = { nist: nistSeed, soc2: soc2Seed, sox: soxSeed, itil: itilSeed };
 
   const handleSeed = async () => {
     setSeeding(true);
     const toSeed = FRAMEWORK_OPTIONS.filter(f => selected.has(f.id) && f.seedKey);
     const newSeeded = new Set(seeded);
     for (const fw of toSeed) {
-      try {
-        await seedMap[fw.seedKey!].mutateAsync();
-        newSeeded.add(fw.seedKey!);
-        setSeeded(new Set(newSeeded));
-      } catch {
-        newSeeded.add(fw.seedKey!);
-        setSeeded(new Set(newSeeded));
-      }
+      try { await seedMap[fw.seedKey!].mutateAsync(); } catch { /* already seeded */ }
+      newSeeded.add(fw.seedKey!);
+      setSeeded(new Set(newSeeded));
     }
     setSeeding(false);
-    // Save progress
-    try {
-      await saveStep.mutateAsync({
-        currentStep: 3,
-        selectedFrameworks: Array.from(selected),
-        seededFrameworks: Array.from(newSeeded),
-      });
-    } catch { /* non-critical */ }
+    try { await saveStep.mutateAsync({ currentStep: 3, selectedFrameworks: Array.from(selected), seededFrameworks: Array.from(newSeeded) }); } catch { /* */ }
     setStep(3);
   };
 
   const handleGapAssessment = async () => {
     setGapRunning(true);
-    // Simulate gap assessment (in reality this would trigger analysis)
     await new Promise(r => setTimeout(r, 2000));
     setGapDone(true);
     setGapRunning(false);
-    try {
-      await saveStep.mutateAsync({
-        currentStep: 4,
-        gapAssessmentRun: true,
-      });
-    } catch { /* non-critical */ }
+    try { await saveStep.mutateAsync({ currentStep: 4, gapAssessmentRun: true }); } catch { /* */ }
     setStep(4);
   };
 
   const handleComplete = async () => {
-    try {
-      await completeOnboarding.mutateAsync();
-    } catch { /* non-critical */ }
+    try { await completeOnboarding.mutateAsync(); } catch { /* */ }
     onComplete();
   };
 
   const handleSkip = async () => {
-    try {
-      await completeOnboarding.mutateAsync();
-    } catch { /* non-critical */ }
+    try { await completeOnboarding.mutateAsync(); } catch { /* */ }
     onComplete();
   };
 
   const toggle = (id: string) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
+    setSelected(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   };
 
   const stepIcons = [
@@ -282,7 +244,6 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
         </div>
 
         <div className="p-6">
-          {/* Step header */}
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: step === 4 ? "rgba(34,197,94,0.15)" : "rgba(99,102,241,0.15)", border: step === 4 ? "1px solid rgba(34,197,94,0.3)" : "1px solid rgba(99,102,241,0.3)" }}>
               {stepIcons[step]}
@@ -293,7 +254,6 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
             </div>
           </div>
 
-          {/* Step 0: Welcome */}
           {step === 0 && (
             <div className="mt-4 grid grid-cols-3 gap-3">
               {[
@@ -310,7 +270,6 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
             </div>
           )}
 
-          {/* Step 1: Framework selection */}
           {step === 1 && (
             <div className="grid grid-cols-2 gap-2 mt-4">
               {FRAMEWORK_OPTIONS.map(fw => {
@@ -331,7 +290,6 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
             </div>
           )}
 
-          {/* Step 2: Seed controls */}
           {step === 2 && (
             <div className="mt-4 space-y-2">
               {FRAMEWORK_OPTIONS.filter(f => selected.has(f.id) && f.seedKey).map(fw => (
@@ -355,7 +313,6 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
             </div>
           )}
 
-          {/* Step 3: Gap Assessment */}
           {step === 3 && (
             <div className="mt-4 space-y-3">
               <div className="p-4 rounded-lg" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)" }}>
@@ -363,9 +320,7 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
                   <Target className="w-4 h-4 text-amber-400" />
                   <span className="text-sm font-semibold text-amber-300">Initial Gap Assessment</span>
                 </div>
-                <p className="text-xs text-gray-400">
-                  This will scan your seeded controls and identify areas where evidence is missing, controls are not yet implemented, or maturity levels are below target. The results will appear on your summary dashboard.
-                </p>
+                <p className="text-xs text-gray-400">This will scan your seeded controls and identify areas where evidence is missing, controls are not yet implemented, or maturity levels are below target.</p>
               </div>
               {gapDone && (
                 <div className="p-3 rounded-lg" style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)" }}>
@@ -378,7 +333,6 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
             </div>
           )}
 
-          {/* Step 4: Done */}
           {step === 4 && (
             <div className="mt-4 space-y-3">
               <div className="p-4 rounded-lg" style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)" }}>
@@ -395,37 +349,19 @@ function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
             </div>
           )}
 
-          {/* Actions */}
           <div className="flex justify-between mt-6">
             {step > 0 && step < 4 ? (
               <button onClick={() => setStep(s => s - 1)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition-colors" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)" }}>Back</button>
             ) : <div />}
-            {step === 0 && (
-              <button onClick={() => setStep(1)} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "#6366f1" }}>Get Started <ChevronRight className="w-4 h-4" /></button>
-            )}
-            {step === 1 && (
-              <button onClick={() => selected.size > 0 ? setStep(2) : toast.info("Select at least one framework")} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: selected.size > 0 ? "#6366f1" : "#374151" }}>Continue <ChevronRight className="w-4 h-4" /></button>
-            )}
-            {step === 2 && (
-              <button onClick={handleSeed} disabled={seeding} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: seeding ? "#374151" : "#6366f1" }}>
-                {seeding ? <><Loader2 className="w-4 h-4 animate-spin" /> Seeding...</> : <>Seed Controls <BarChart3 className="w-4 h-4" /></>}
-              </button>
-            )}
-            {step === 3 && !gapDone && (
-              <button onClick={handleGapAssessment} disabled={gapRunning} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: gapRunning ? "#374151" : "#f59e0b" }}>
-                {gapRunning ? <><Loader2 className="w-4 h-4 animate-spin" /> Analysing...</> : <>Run Gap Assessment <Target className="w-4 h-4" /></>}
-              </button>
-            )}
-            {step === 3 && gapDone && (
-              <button onClick={() => setStep(4)} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "#6366f1" }}>Continue <ChevronRight className="w-4 h-4" /></button>
-            )}
-            {step === 4 && (
-              <button onClick={handleComplete} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "#22c55e" }}>Open Compliance Hub <ArrowRight className="w-4 h-4" /></button>
-            )}
+            {step === 0 && <button onClick={() => setStep(1)} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "#6366f1" }}>Get Started <ChevronRight className="w-4 h-4" /></button>}
+            {step === 1 && <button onClick={() => selected.size > 0 ? setStep(2) : toast.info("Select at least one framework")} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: selected.size > 0 ? "#6366f1" : "#374151" }}>Continue <ChevronRight className="w-4 h-4" /></button>}
+            {step === 2 && <button onClick={handleSeed} disabled={seeding} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: seeding ? "#374151" : "#6366f1" }}>{seeding ? <><Loader2 className="w-4 h-4 animate-spin" /> Seeding...</> : <>Seed Controls <BarChart3 className="w-4 h-4" /></>}</button>}
+            {step === 3 && !gapDone && <button onClick={handleGapAssessment} disabled={gapRunning} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: gapRunning ? "#374151" : "#f59e0b" }}>{gapRunning ? <><Loader2 className="w-4 h-4 animate-spin" /> Analysing...</> : <>Run Gap Assessment <Target className="w-4 h-4" /></>}</button>}
+            {step === 3 && gapDone && <button onClick={() => setStep(4)} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "#6366f1" }}>Continue <ChevronRight className="w-4 h-4" /></button>}
+            {step === 4 && <button onClick={handleComplete} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white" style={{ background: "#22c55e" }}>Open Compliance Hub <ArrowRight className="w-4 h-4" /></button>}
           </div>
         </div>
 
-        {/* Skip */}
         {step < 4 && (
           <div className="px-6 pb-4 text-center">
             <button onClick={handleSkip} className="text-xs text-gray-500 hover:text-gray-300 transition-colors">Skip setup — I know what I'm doing</button>
@@ -457,7 +393,122 @@ function ScoreRing({ score, size = 56, color }: { score: number; size?: number; 
   );
 }
 
-/* ── Summary Dashboard with live aggregate scores ── */
+/* ── Sparkline component ── */
+function Sparkline({ data, color, height = 32 }: { data: { date: string; score: number }[]; color: string; height?: number }) {
+  if (data.length < 2) return null;
+  return (
+    <div style={{ width: "100%", height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data}>
+          <Line type="monotone" dataKey="score" stroke={color} strokeWidth={1.5} dot={false} />
+          <RechartsTooltip
+            contentStyle={{ background: "rgba(15,15,25,0.95)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 10, padding: "4px 8px" }}
+            labelStyle={{ color: "#9ca3af", fontSize: 9 }}
+            itemStyle={{ color }}
+            formatter={(val: number) => [`${val}%`, "Score"]}
+            labelFormatter={(label: string) => label}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/* ── Trend direction indicator ── */
+function TrendArrow({ data }: { data: { score: number }[] }) {
+  if (data.length < 2) return null;
+  const latest = data[data.length - 1].score;
+  const prev = data[data.length - 2].score;
+  const diff = latest - prev;
+  if (diff === 0) return <span className="text-[9px] text-gray-500 font-medium">—</span>;
+  const isUp = diff > 0;
+  return (
+    <span className={`flex items-center gap-0.5 text-[9px] font-semibold ${isUp ? "text-emerald-400" : "text-red-400"}`}>
+      {isUp ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+      {Math.abs(diff)}%
+    </span>
+  );
+}
+
+/* ── Sortable Framework Card ── */
+function SortableFrameworkCard({
+  card, fwScore, trendData, scoreColor, hasData, onNavigate, hidden,
+}: {
+  card: typeof DASHBOARD_CARD_META[0];
+  fwScore: { score: number; total: number; compliant: number; nonCompliant: number; partial: number; inProgress: number } | undefined;
+  trendData: { date: string; score: number }[];
+  scoreColor: string;
+  hasData: boolean;
+  onNavigate: (view: View) => void;
+  hidden: boolean;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.key });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : hidden ? 0.35 : 1,
+  };
+  const score = fwScore?.score ?? 0;
+
+  return (
+    <div ref={setNodeRef} style={style} className="group relative">
+      {/* Drag handle */}
+      <div
+        {...attributes}
+        {...listeners}
+        className="absolute top-2 right-2 z-10 cursor-grab active:cursor-grabbing p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+        style={{ background: "rgba(255,255,255,0.06)" }}
+      >
+        <GripVertical className="w-3 h-3 text-gray-500" />
+      </div>
+
+      {hidden && (
+        <div className="absolute top-2 left-2 z-10">
+          <EyeOff className="w-3 h-3 text-gray-600" />
+        </div>
+      )}
+
+      <button
+        onClick={() => onNavigate(card.viewId)}
+        className="flex flex-col p-4 rounded-xl text-left transition-all hover:scale-[1.02] w-full"
+        style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}
+      >
+        <div className="flex items-center justify-between mb-2">
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: `${card.color}15`, border: `1px solid ${card.color}30` }}>
+            <span style={{ color: card.color }}>{card.icon}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            {trendData.length >= 2 && <TrendArrow data={trendData} />}
+            {hasData ? (
+              <ScoreRing score={score} size={40} color={scoreColor} />
+            ) : (
+              <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.04)" }}>
+                <span className="text-[9px] text-gray-500">N/A</span>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="text-sm font-bold text-foreground mb-0.5">{card.label}</div>
+        <div className="text-[10px] font-medium mb-1" style={{ color: card.color }}>{card.framework}</div>
+        {hasData ? (
+          <div className="flex items-center gap-2 text-[10px] mb-1.5">
+            <span className="text-emerald-400">{fwScore!.compliant} met</span>
+            <span className="text-gray-500">·</span>
+            <span className="text-amber-400">{fwScore!.partial} partial</span>
+            <span className="text-gray-500">·</span>
+            <span className="text-red-400">{fwScore!.nonCompliant} gap</span>
+          </div>
+        ) : (
+          <p className="text-[10px] text-muted-foreground leading-relaxed mb-1.5">{card.description}</p>
+        )}
+        {/* Sparkline trend */}
+        {trendData.length >= 2 && <Sparkline data={trendData} color={card.color} height={28} />}
+      </button>
+    </div>
+  );
+}
+
+/* ── Dashboard Card Meta ── */
 const DASHBOARD_CARD_META: { key: string; viewId: View; label: string; framework: string; icon: React.ReactNode; color: string; description: string }[] = [
   { key: "gdpr", viewId: "gdpr-compliance", label: "GDPR", framework: "General Data Protection Regulation", icon: <Shield className="w-5 h-5" />, color: "#22c55e", description: "Privacy compliance, breach register, data subject rights" },
   { key: "iso27001", viewId: "iso-audit", label: "ISO 27001", framework: "Information Security Management", icon: <FileCheck className="w-5 h-5" />, color: "#3b82f6", description: "ISMS audit, Annex A controls, certification tracking" },
@@ -468,19 +519,232 @@ const DASHBOARD_CARD_META: { key: string; viewId: View; label: string; framework
   { key: "reviews", viewId: "periodic-reviews", label: "Reviews", framework: "Periodic Compliance Reviews", icon: <Calendar className="w-5 h-5" />, color: "#8b5cf6", description: "Recurring review cycles, reminders, audit trails" },
 ];
 
+const DEFAULT_TILE_ORDER = DASHBOARD_CARD_META.map(c => c.key);
+const DEFAULT_VISIBLE = DASHBOARD_CARD_META.map(c => c.key);
+
+/* ── Alert Threshold Panel ── */
+function AlertThresholdPanel() {
+  const { data: alertConfigs, isLoading } = trpc.complianceOnboard.alerts.getConfig.useQuery();
+  const { data: alertHistory } = trpc.complianceOnboard.alerts.getAlertHistory.useQuery();
+  const bulkSave = trpc.complianceOnboard.alerts.bulkSaveConfig.useMutation();
+  const checkThresholds = trpc.complianceOnboard.alerts.checkThresholds.useMutation();
+  const utils = trpc.useUtils();
+
+  const [localConfigs, setLocalConfigs] = useState<Record<string, { threshold: number; enabled: boolean }>>({});
+  const [dirty, setDirty] = useState(false);
+  const initialized = useRef(false);
+
+  // Initialize local state from server data
+  useMemo(() => {
+    if (alertConfigs && !initialized.current) {
+      const map: Record<string, { threshold: number; enabled: boolean }> = {};
+      for (const cfg of alertConfigs) {
+        map[cfg.frameworkKey] = { threshold: cfg.threshold, enabled: cfg.enabled };
+      }
+      // Fill defaults for frameworks without config
+      for (const card of DASHBOARD_CARD_META) {
+        if (!map[card.key]) map[card.key] = { threshold: 70, enabled: false };
+      }
+      setLocalConfigs(map);
+      initialized.current = true;
+    }
+  }, [alertConfigs]);
+
+  const handleToggle = (key: string) => {
+    setLocalConfigs(prev => ({ ...prev, [key]: { ...prev[key], enabled: !prev[key]?.enabled } }));
+    setDirty(true);
+  };
+
+  const handleThreshold = (key: string, val: number) => {
+    setLocalConfigs(prev => ({ ...prev, [key]: { ...prev[key], threshold: val } }));
+    setDirty(true);
+  };
+
+  const handleSave = async () => {
+    const configs = Object.entries(localConfigs).map(([frameworkKey, cfg]) => ({
+      frameworkKey,
+      threshold: cfg.threshold,
+      enabled: cfg.enabled,
+    }));
+    try {
+      await bulkSave.mutateAsync(configs);
+      utils.complianceOnboard.alerts.getConfig.invalidate();
+      setDirty(false);
+      toast.success("Alert thresholds saved");
+    } catch {
+      toast.error("Failed to save alert config");
+    }
+  };
+
+  const handleCheck = async () => {
+    try {
+      const result = await checkThresholds.mutateAsync();
+      utils.complianceOnboard.alerts.getAlertHistory.invalidate();
+      if (result.alerts.length > 0) {
+        toast.warning(`${result.alerts.length} framework(s) below threshold — notification sent`);
+      } else {
+        toast.success(`All ${result.checked} frameworks within threshold`);
+      }
+    } catch {
+      toast.error("Failed to check thresholds");
+    }
+  };
+
+  if (isLoading) return <div className="flex items-center gap-2 text-xs text-gray-500"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading alert config...</div>;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+          <Bell className="w-4 h-4 text-amber-400" /> Compliance Threshold Alerts
+        </h3>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleCheck}
+            disabled={checkThresholds.isPending}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-medium transition-colors"
+            style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.15)", color: "#fbbf24" }}
+          >
+            {checkThresholds.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Bell className="w-3 h-3" />}
+            Check Now
+          </button>
+          {dirty && (
+            <button
+              onClick={handleSave}
+              disabled={bulkSave.isPending}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-medium transition-colors"
+              style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.2)", color: "#818cf8" }}
+            >
+              {bulkSave.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+              Save
+            </button>
+          )}
+        </div>
+      </div>
+
+      <p className="text-[10px] text-muted-foreground">
+        Configure score thresholds per framework. When a framework score drops below its threshold, an email notification is sent to the project owner (24-hour cooldown between alerts).
+      </p>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        {DASHBOARD_CARD_META.map(card => {
+          const cfg = localConfigs[card.key] ?? { threshold: 70, enabled: false };
+          return (
+            <div
+              key={card.key}
+              className="flex items-center gap-3 p-3 rounded-lg"
+              style={{
+                background: cfg.enabled ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.01)",
+                border: cfg.enabled ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,255,255,0.04)",
+              }}
+            >
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${card.color}15` }}>
+                <span style={{ color: card.color, fontSize: 12 }}>{card.icon}</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-medium text-foreground">{card.label}</span>
+                  <Switch
+                    checked={cfg.enabled}
+                    onCheckedChange={() => handleToggle(card.key)}
+                  />
+                </div>
+                {cfg.enabled && (
+                  <div className="flex items-center gap-2">
+                    <Slider
+                      value={[cfg.threshold]}
+                      min={10}
+                      max={100}
+                      step={5}
+                      onValueChange={([v]) => handleThreshold(card.key, v)}
+                      className="flex-1"
+                    />
+                    <span className="text-[10px] font-mono text-amber-400 w-8 text-right">{cfg.threshold}%</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Alert history */}
+      {alertHistory && alertHistory.length > 0 && (
+        <div className="mt-2">
+          <h4 className="text-xs font-semibold text-gray-400 mb-1.5">Recent Alerts</h4>
+          <div className="space-y-1">
+            {alertHistory.slice(0, 5).map((alert, i) => (
+              <div key={i} className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "rgba(239,68,68,0.04)", border: "1px solid rgba(239,68,68,0.08)" }}>
+                <AlertCircle className="w-3 h-3 text-red-400 shrink-0" />
+                <span className="text-[10px] text-gray-300 flex-1">
+                  <strong>{alert.frameworkKey.toUpperCase()}</strong> — Score {alert.lastScore ?? "?"}% (threshold: {alert.threshold}%)
+                </span>
+                {alert.lastAlertedAt && (
+                  <span className="text-[9px] text-gray-500 shrink-0">{new Date(alert.lastAlertedAt).toLocaleDateString()}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Summary Dashboard with live aggregate scores, sparklines, drag-and-drop, and alerts ── */
 function SummaryDashboard({ onNavigate, onRerunWizard }: { onNavigate: (view: View) => void; onRerunWizard: () => void }) {
   const { data: scores, isLoading } = trpc.complianceOnboard.dashboard.getAggregateScores.useQuery();
   const { data: activity } = trpc.complianceOnboard.dashboard.getRecentActivity.useQuery();
+  const { data: trends } = trpc.complianceOnboard.trends.getTrends.useQuery();
+  const { data: prefs } = trpc.complianceOnboard.prefs.getPrefs.useQuery();
+  const savePrefs = trpc.complianceOnboard.prefs.savePrefs.useMutation();
+  const resetPrefs = trpc.complianceOnboard.prefs.resetPrefs.useMutation();
+  const recordSnapshot = trpc.complianceOnboard.trends.recordSnapshot.useMutation();
+  const utils = trpc.useUtils();
+
+  const [showCustomise, setShowCustomise] = useState(false);
+  const [showAlerts, setShowAlerts] = useState(false);
+
+  // Tile order and visibility
+  const tileOrder = useMemo(() => {
+    if (prefs?.tileOrder && prefs.tileOrder.length > 0) return prefs.tileOrder;
+    return DEFAULT_TILE_ORDER;
+  }, [prefs]);
+
+  const visibleSet = useMemo(() => {
+    if (prefs?.visibleFrameworks && prefs.visibleFrameworks.length > 0) return new Set(prefs.visibleFrameworks);
+    return new Set(DEFAULT_VISIBLE);
+  }, [prefs]);
+
+  const [localOrder, setLocalOrder] = useState<string[]>([]);
+  const [localVisible, setLocalVisible] = useState<Set<string>>(new Set());
+  const [prefsInitialized, setPrefsInitialized] = useState(false);
+
+  useMemo(() => {
+    if (!prefsInitialized) {
+      setLocalOrder([...tileOrder]);
+      setLocalVisible(new Set(visibleSet));
+      setPrefsInitialized(true);
+    }
+  }, [tileOrder, visibleSet, prefsInitialized]);
 
   const scoreMap = useMemo(() => {
     const map: Record<string, { score: number; total: number; compliant: number; nonCompliant: number; partial: number; inProgress: number }> = {};
     if (scores?.frameworks) {
-      for (const fw of scores.frameworks) {
-        map[fw.key] = fw;
-      }
+      for (const fw of scores.frameworks) map[fw.key] = fw;
     }
     return map;
   }, [scores]);
+
+  const trendMap = useMemo(() => {
+    const map: Record<string, { date: string; score: number }[]> = {};
+    if (trends?.snapshots) {
+      for (const [key, data] of Object.entries(trends.snapshots)) {
+        map[key] = data as { date: string; score: number }[];
+      }
+    }
+    return map;
+  }, [trends]);
 
   const getScoreColor = (score: number) => {
     if (score >= 80) return "#22c55e";
@@ -489,14 +753,71 @@ function SummaryDashboard({ onNavigate, onRerunWizard }: { onNavigate: (view: Vi
     return "#ef4444";
   };
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setLocalOrder(prev => {
+      const oldIndex = prev.indexOf(active.id as string);
+      const newIndex = prev.indexOf(over.id as string);
+      const newOrder = arrayMove(prev, oldIndex, newIndex);
+      // Auto-save
+      savePrefs.mutate({ visibleFrameworks: Array.from(localVisible), tileOrder: newOrder }, {
+        onSuccess: () => utils.complianceOnboard.prefs.getPrefs.invalidate(),
+      });
+      return newOrder;
+    });
+  }, [localVisible, savePrefs, utils]);
+
+  const handleToggleVisibility = (key: string) => {
+    setLocalVisible(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      // Auto-save
+      savePrefs.mutate({ visibleFrameworks: Array.from(next), tileOrder: localOrder }, {
+        onSuccess: () => utils.complianceOnboard.prefs.getPrefs.invalidate(),
+      });
+      return next;
+    });
+  };
+
+  const handleResetPrefs = async () => {
+    await resetPrefs.mutateAsync();
+    setLocalOrder([...DEFAULT_TILE_ORDER]);
+    setLocalVisible(new Set(DEFAULT_VISIBLE));
+    setPrefsInitialized(false);
+    utils.complianceOnboard.prefs.getPrefs.invalidate();
+    toast.success("Dashboard layout reset to default");
+  };
+
+  const handleRecordSnapshot = async () => {
+    try {
+      const result = await recordSnapshot.mutateAsync();
+      utils.complianceOnboard.trends.getTrends.invalidate();
+      toast.success(`Snapshot recorded: ${result.recorded} frameworks`);
+    } catch {
+      toast.error("Failed to record snapshot");
+    }
+  };
+
   const overallScore = scores?.overallScore ?? 0;
   const overallColor = getScoreColor(overallScore);
+
+  // Ordered cards for rendering
+  const orderedCards = useMemo(() => {
+    return localOrder
+      .map(key => DASHBOARD_CARD_META.find(c => c.key === key))
+      .filter(Boolean) as typeof DASHBOARD_CARD_META;
+  }, [localOrder]);
 
   return (
     <div className="space-y-5">
       {/* Top summary bar */}
       <div className="flex items-stretch gap-4">
-        {/* Overall score */}
         <div className="flex items-center gap-4 p-4 rounded-xl flex-1" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
           {isLoading ? (
             <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
@@ -517,85 +838,136 @@ function SummaryDashboard({ onNavigate, onRerunWizard }: { onNavigate: (view: Vi
         </div>
 
         {/* Quick actions */}
-        <div className="flex flex-col gap-2 justify-center">
-          <button onClick={onRerunWizard} className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors" style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.15)", color: "#818cf8" }}>
-            <RefreshCw className="w-3.5 h-3.5" /> Re-run Setup Wizard
+        <div className="flex flex-col gap-1.5 justify-center">
+          <button onClick={onRerunWizard} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-medium transition-colors" style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.15)", color: "#818cf8" }}>
+            <RefreshCw className="w-3 h-3" /> Re-run Wizard
           </button>
-          <button onClick={() => onNavigate("risk-assessment")} className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors" style={{ background: "rgba(249,115,22,0.08)", border: "1px solid rgba(249,115,22,0.15)", color: "#fb923c" }}>
-            <ClipboardCheck className="w-3.5 h-3.5" /> Risk Register
+          <button onClick={() => onNavigate("risk-assessment")} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-medium transition-colors" style={{ background: "rgba(249,115,22,0.08)", border: "1px solid rgba(249,115,22,0.15)", color: "#fb923c" }}>
+            <ClipboardCheck className="w-3 h-3" /> Risk Register
+          </button>
+          <button onClick={handleRecordSnapshot} disabled={recordSnapshot.isPending} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-medium transition-colors" style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.15)", color: "#4ade80" }}>
+            {recordSnapshot.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Camera className="w-3 h-3" />} Snapshot
           </button>
         </div>
       </div>
 
-      {/* Framework cards with live scores */}
+      {/* Framework cards header with customise + alerts toggles */}
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-bold text-foreground">Framework Scores</h2>
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg" style={{ background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.2)" }}>
-            <TrendingUp className="w-3 h-3 text-indigo-400" />
-            <span className="text-[10px] font-medium text-indigo-300">{DASHBOARD_CARD_META.length} Frameworks</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => { setShowAlerts(!showAlerts); if (!showAlerts) setShowCustomise(false); }}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors"
+              style={{
+                background: showAlerts ? "rgba(245,158,11,0.12)" : "rgba(245,158,11,0.06)",
+                border: showAlerts ? "1px solid rgba(245,158,11,0.25)" : "1px solid rgba(245,158,11,0.12)",
+                color: "#fbbf24",
+              }}
+            >
+              {showAlerts ? <BellOff className="w-3 h-3" /> : <Bell className="w-3 h-3" />}
+              Alerts
+            </button>
+            <button
+              onClick={() => { setShowCustomise(!showCustomise); if (!showCustomise) setShowAlerts(false); }}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors"
+              style={{
+                background: showCustomise ? "rgba(99,102,241,0.12)" : "rgba(99,102,241,0.06)",
+                border: showCustomise ? "1px solid rgba(99,102,241,0.25)" : "1px solid rgba(99,102,241,0.12)",
+                color: "#818cf8",
+              }}
+            >
+              <Settings className="w-3 h-3" />
+              Customise
+            </button>
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg" style={{ background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.2)" }}>
+              <TrendingUp className="w-3 h-3 text-indigo-400" />
+              <span className="text-[10px] font-medium text-indigo-300">{DASHBOARD_CARD_META.length} Frameworks</span>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {DASHBOARD_CARD_META.map(card => {
-            const fwScore = scoreMap[card.key];
-            const score = fwScore?.score ?? 0;
-            const hasData = !!fwScore && fwScore.total > 0;
-            const scoreColor = hasData ? getScoreColor(score) : "#4b5563";
+        {/* Customise panel */}
+        {showCustomise && (
+          <div className="mb-3 p-3 rounded-xl" style={{ background: "rgba(99,102,241,0.04)", border: "1px solid rgba(99,102,241,0.12)" }}>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-indigo-300">Show/Hide & Reorder Tiles</span>
+              <button onClick={handleResetPrefs} className="flex items-center gap-1 text-[10px] text-gray-400 hover:text-white transition-colors">
+                <RotateCcw className="w-3 h-3" /> Reset
+              </button>
+            </div>
+            <p className="text-[10px] text-muted-foreground mb-2">Toggle visibility and drag tiles to reorder. Changes save automatically.</p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5">
+              {DASHBOARD_CARD_META.map(card => (
+                <button
+                  key={card.key}
+                  onClick={() => handleToggleVisibility(card.key)}
+                  className="flex items-center gap-2 p-2 rounded-lg text-left transition-all"
+                  style={{
+                    background: localVisible.has(card.key) ? `${card.color}10` : "rgba(255,255,255,0.02)",
+                    border: localVisible.has(card.key) ? `1px solid ${card.color}25` : "1px solid rgba(255,255,255,0.04)",
+                  }}
+                >
+                  {localVisible.has(card.key) ? <Eye className="w-3 h-3" style={{ color: card.color }} /> : <EyeOff className="w-3 h-3 text-gray-600" />}
+                  <span className="text-[10px] font-medium" style={{ color: localVisible.has(card.key) ? card.color : "#6b7280" }}>{card.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
-            return (
+        {/* Alerts panel */}
+        {showAlerts && (
+          <div className="mb-3 p-3 rounded-xl" style={{ background: "rgba(245,158,11,0.04)", border: "1px solid rgba(245,158,11,0.12)" }}>
+            <AlertThresholdPanel />
+          </div>
+        )}
+
+        {/* Sortable framework cards grid */}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={orderedCards.map(c => c.key)} strategy={rectSortingStrategy}>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              {orderedCards.map(card => {
+                const fwScore = scoreMap[card.key];
+                const score = fwScore?.score ?? 0;
+                const hasData = !!fwScore && fwScore.total > 0;
+                const scoreColor = hasData ? getScoreColor(score) : "#4b5563";
+                const hidden = !localVisible.has(card.key);
+
+                if (hidden && !showCustomise) return null;
+
+                return (
+                  <SortableFrameworkCard
+                    key={card.key}
+                    card={card}
+                    fwScore={fwScore}
+                    trendData={trendMap[card.key] ?? []}
+                    scoreColor={scoreColor}
+                    hasData={hasData}
+                    onNavigate={onNavigate}
+                    hidden={hidden}
+                  />
+                );
+              })}
+              {/* GDPR Breach quick link card */}
               <button
-                key={card.key}
-                onClick={() => onNavigate(card.viewId)}
+                onClick={() => onNavigate("gdpr-breach")}
                 className="group flex flex-col p-4 rounded-xl text-left transition-all hover:scale-[1.02]"
-                style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}
+                style={{ background: "rgba(239,68,68,0.04)", border: "1px solid rgba(239,68,68,0.12)" }}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: `${card.color}15`, border: `1px solid ${card.color}30` }}>
-                    <span style={{ color: card.color }}>{card.icon}</span>
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)" }}>
+                    <AlertTriangle className="w-5 h-5 text-red-400" />
                   </div>
-                  {hasData ? (
-                    <ScoreRing score={score} size={40} color={scoreColor} />
-                  ) : (
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.04)" }}>
-                      <span className="text-[9px] text-gray-500">N/A</span>
-                    </div>
-                  )}
+                  <ArrowRight className="w-4 h-4 text-gray-600 group-hover:text-red-300 transition-colors" />
                 </div>
-                <div className="text-sm font-bold text-foreground mb-0.5">{card.label}</div>
-                <div className="text-[10px] font-medium mb-1.5" style={{ color: card.color }}>{card.framework}</div>
-                {hasData ? (
-                  <div className="flex items-center gap-2 text-[10px]">
-                    <span className="text-emerald-400">{fwScore.compliant} met</span>
-                    <span className="text-gray-500">·</span>
-                    <span className="text-amber-400">{fwScore.partial} partial</span>
-                    <span className="text-gray-500">·</span>
-                    <span className="text-red-400">{fwScore.nonCompliant} gap</span>
-                  </div>
-                ) : (
-                  <p className="text-[10px] text-muted-foreground leading-relaxed">{card.description}</p>
-                )}
+                <div className="text-sm font-bold text-foreground mb-0.5">Breach Register</div>
+                <div className="text-[10px] font-medium mb-1.5 text-red-400">GDPR Articles 33 & 34</div>
+                <p className="text-[10px] text-muted-foreground leading-relaxed">Data breach incident tracking and notification management</p>
               </button>
-            );
-          })}
-          {/* GDPR Breach quick link card */}
-          <button
-            onClick={() => onNavigate("gdpr-breach")}
-            className="group flex flex-col p-4 rounded-xl text-left transition-all hover:scale-[1.02]"
-            style={{ background: "rgba(239,68,68,0.04)", border: "1px solid rgba(239,68,68,0.12)" }}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)" }}>
-                <AlertTriangle className="w-5 h-5 text-red-400" />
-              </div>
-              <ArrowRight className="w-4 h-4 text-gray-600 group-hover:text-red-300 transition-colors" />
             </div>
-            <div className="text-sm font-bold text-foreground mb-0.5">Breach Register</div>
-            <div className="text-[10px] font-medium mb-1.5 text-red-400">GDPR Articles 33 & 34</div>
-            <p className="text-[10px] text-muted-foreground leading-relaxed">Data breach incident tracking and notification management</p>
-          </button>
-        </div>
+          </SortableContext>
+        </DndContext>
       </div>
 
       {/* Recent activity */}
@@ -636,7 +1008,6 @@ export default function ComplianceHub() {
 
   // Show wizard for first-time users (no onboarding record or not completed)
   const shouldShowWizard = !onboardingLoading && (forceWizard || (!onboardingState?.completed && onboardingState === null));
-  // Also check localStorage as fallback for users who completed before DB tracking
   const localCompleted = typeof window !== "undefined" && localStorage.getItem("compliance-onboarded") === "true";
   const wizardVisible = forceWizard || (shouldShowWizard && !localCompleted);
 
@@ -672,7 +1043,7 @@ export default function ComplianceHub() {
         </div>
       </div>
 
-      {/* Dashboard back button + tab navigation */}
+      {/* Dashboard back button */}
       {view !== "dashboard" && (
         <button
           onClick={() => setView("dashboard")}
