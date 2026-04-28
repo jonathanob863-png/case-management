@@ -4619,3 +4619,16 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Frontend: lock icon on gated tracks (8-Week, 12-Week) when prerequisite not met
 - [x] Frontend: tooltip/message explaining prerequisite requirement
 - [x] Frontend: unlock tracks automatically when 4-Week is completed
+
+## SOP Bot Tag Cloud Cleanup (Apr 28)
+- [x] Review and remove irrelevant/UI tags from SOP tag cloud (e.g., bell, mentions, read, unread, login, download, dashboard)
+- [x] Replace section-heading tags on SOPs 210001-210017 with proper keyword tags
+- [x] Replace section-heading tags on SOPs 240001-240018 with proper keyword tags
+- [x] Replace section-heading tags on SOPs 30001-30018, 60001-60005, 90001-90002, 150001-150008, 180007, 180011 with proper keyword tags
+- [x] Add real tags to SOP 300001 (Agent Security Scanning — was empty)
+- [x] Replace unnumbered section-heading tags on SOP 300002 (Skill Architecture Pattern)
+- [x] Clean up UI/generic terms on SOPs 270001, 270010, 270011, 270012
+- [x] Add tags to 17 SOPs with empty tags (150003, 180001-180018)
+- [x] Keep only meaningful SOP keyword tags (e.g., compliance, forensics, GDPR, investigation)
+- [x] Test cleaned-up tag cloud in browser — 154 SOPs, 471 unique keyword tags, 0 section headings
+- [x] All 1,501 tests still passing
