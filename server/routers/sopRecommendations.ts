@@ -1,14 +1,16 @@
 /**
  * sopRecommendations.ts
  *
- * Two features:
+ * Features:
  * 1. getRecommendations — given context keywords (from a case/report), return
- *    the top matching SOPs ranked by tag overlap score.
+ *    the top matching SOPs ranked by tag overlap score + feedback boost.
  * 2. getTagAnalytics — aggregate tag usage statistics for the analytics dashboard.
+ * 3. Tag management — rename, merge, delete tags across SOPs (admin only).
+ * 4. Recommendation feedback — thumbs up/down on recommendations.
  */
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc";
-import { rawQuery } from "../rawDb";
+import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
+import { rawQuery, rawExecute } from "../rawDb";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -33,7 +35,6 @@ function parseTags(tags: string | null | undefined): string[] {
 }
 
 // ─── SERVICE TYPE → KEYWORD MAPPING ─────────────────────────────────────────
-// Boosts relevance when we know the case/report type
 const SERVICE_TYPE_KEYWORDS: Record<string, string[]> = {
   ORP: ["online risk profile", "social media", "open source", "OSINT", "digital footprint", "reputation"],
   IR: ["investigation", "incident", "evidence", "forensics", "report writing", "interview"],
@@ -48,59 +49,54 @@ const SERVICE_TYPE_KEYWORDS: Record<string, string[]> = {
 };
 
 export const sopRecommendationsRouter = router({
-  /**
-   * getRecommendations
-   *
-   * Accepts context from a case or report (title, notes, serviceType, template)
-   * and returns the top N SOPs ranked by keyword/tag overlap.
-   */
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 1. RECOMMENDATIONS
+  // ═══════════════════════════════════════════════════════════════════════════
   getRecommendations: protectedProcedure
     .input(
       z.object({
-        /** Free-text context — typically case title + notes */
         context: z.string().max(4000).optional().default(""),
-        /** Service type (ORP, IR, DDRS, etc.) for keyword boosting */
         serviceType: z.string().max(64).optional(),
-        /** Template name for additional keyword matching */
         template: z.string().max(256).optional(),
-        /** Category filter — only return SOPs from this category */
         category: z.string().max(128).optional(),
-        /** Max results to return */
         limit: z.number().min(1).max(20).optional().default(5),
       })
     )
     .query(async ({ input }) => {
-      // 1. Fetch all active SOPs with their tags
+      // Fetch all active SOPs
       const allSops = (await rawQuery(
         `SELECT id, title, category, tags, sopType, owner, updatedAt
          FROM sops WHERE deletedAt IS NULL`
       )) as Array<{
-        id: number;
-        title: string;
-        category: string | null;
-        tags: string | null;
-        sopType: string | null;
-        owner: string | null;
-        updatedAt: Date | string | null;
+        id: number; title: string; category: string | null;
+        tags: string | null; sopType: string | null;
+        owner: string | null; updatedAt: Date | string | null;
       }>;
 
       if (allSops.length === 0) return [];
 
-      // 2. Build the query token set from all context sources
+      // Build query token set
       const contextTokens = tokenise(input.context);
       if (input.template) {
         for (const t of tokenise(input.template)) contextTokens.add(t);
       }
-      // Add service-type boost keywords
       if (input.serviceType && SERVICE_TYPE_KEYWORDS[input.serviceType]) {
         for (const kw of SERVICE_TYPE_KEYWORDS[input.serviceType]) {
           for (const t of tokenise(kw)) contextTokens.add(t);
         }
       }
-
       if (contextTokens.size === 0) return [];
 
-      // 3. Score each SOP
+      // Fetch feedback scores (net votes per SOP)
+      const feedbackRows = (await rawQuery(
+        `SELECT sopId, SUM(vote) as netVotes FROM sop_recommendation_feedback GROUP BY sopId`
+      )) as Array<{ sopId: number; netVotes: number }>;
+      const feedbackMap = new Map<number, number>();
+      for (const row of feedbackRows) {
+        feedbackMap.set(row.sopId, Number(row.netVotes) || 0);
+      }
+
+      // Score each SOP
       const scored = allSops
         .filter(s => !input.category || s.category === input.category)
         .map(sop => {
@@ -111,10 +107,9 @@ export const sopRecommendationsRouter = router({
           let score = 0;
           const matchedTags: string[] = [];
 
-          // Tag-level matching (each full tag match = 3 points)
+          // Tag-level matching (3 points per match)
           for (const tag of tags) {
             const tagLower = tag.toLowerCase();
-            // Check if any context token appears in the tag or vice versa
             for (const ct of contextTokens) {
               if (tagLower.includes(ct) || ct.includes(tagLower)) {
                 score += 3;
@@ -124,17 +119,22 @@ export const sopRecommendationsRouter = router({
             }
           }
 
-          // Token-level matching on tag words (each word overlap = 1 point)
+          // Token-level matching (1 point per overlap)
           for (const tt of tagTokens) {
             if (contextTokens.has(tt)) score += 1;
           }
 
-          // Title token matching (each overlap = 2 points)
+          // Title token matching (2 points per overlap)
           for (const tt of titleTokens) {
             if (contextTokens.has(tt)) score += 2;
           }
 
-          return { ...sop, score, matchedTags };
+          // Feedback boost/penalty (capped at ±10)
+          const netVotes = feedbackMap.get(sop.id) ?? 0;
+          const feedbackBoost = Math.max(-10, Math.min(10, netVotes));
+          score += feedbackBoost;
+
+          return { ...sop, score, matchedTags, feedbackScore: netVotes };
         })
         .filter(s => s.score > 0)
         .sort((a, b) => b.score - a.score)
@@ -149,29 +149,23 @@ export const sopRecommendationsRouter = router({
         score: s.score,
         owner: s.owner,
         updatedAt: s.updatedAt,
+        feedbackScore: s.feedbackScore,
       }));
     }),
 
-  /**
-   * getTagAnalytics
-   *
-   * Returns comprehensive tag usage statistics for the analytics dashboard.
-   */
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 2. TAG ANALYTICS
+  // ═══════════════════════════════════════════════════════════════════════════
   getTagAnalytics: protectedProcedure.query(async () => {
-    // Fetch all active SOPs
     const allSops = (await rawQuery(
       `SELECT id, title, category, tags, sopType, updatedAt
        FROM sops WHERE deletedAt IS NULL`
     )) as Array<{
-      id: number;
-      title: string;
-      category: string | null;
-      tags: string | null;
-      sopType: string | null;
+      id: number; title: string; category: string | null;
+      tags: string | null; sopType: string | null;
       updatedAt: Date | string | null;
     }>;
 
-    // ── Tag frequency map ────────────────────────────────────────────────
     const tagFreq = new Map<string, number>();
     const tagToSops = new Map<string, number[]>();
     let totalTagAssignments = 0;
@@ -194,23 +188,16 @@ export const sopRecommendationsRouter = router({
       }
     }
 
-    // ── Tag frequency distribution (sorted desc) ─────────────────────────
     const tagDistribution = [...tagFreq.entries()]
       .map(([tag, count]) => ({ tag, count }))
       .sort((a, b) => b.count - a.count);
 
-    // ── Top 30 tags ──────────────────────────────────────────────────────
     const topTags = tagDistribution.slice(0, 30);
 
-    // ── Low-frequency tags (used only once) ──────────────────────────────
     const lowFreqTags = tagDistribution
       .filter(t => t.count === 1)
-      .map(t => ({
-        tag: t.tag,
-        sopIds: tagToSops.get(t.tag) ?? [],
-      }));
+      .map(t => ({ tag: t.tag, sopIds: tagToSops.get(t.tag) ?? [] }));
 
-    // ── Category breakdown ───────────────────────────────────────────────
     const categoryMap = new Map<string, { sopCount: number; tagCount: number; uniqueTags: Set<string> }>();
     for (const sop of allSops) {
       const cat = sop.category || "Uncategorised";
@@ -232,7 +219,6 @@ export const sopRecommendationsRouter = router({
       }))
       .sort((a, b) => b.sopCount - a.sopCount);
 
-    // ── Documentation gaps — categories with fewest SOPs or lowest diversity
     const gaps = categoryBreakdown
       .filter(c => c.sopCount < 5 || c.avgTagsPerSop < 2 || c.uniqueTags < 3)
       .map(c => ({
@@ -240,19 +226,13 @@ export const sopRecommendationsRouter = router({
         sopCount: c.sopCount,
         avgTagsPerSop: c.avgTagsPerSop,
         uniqueTags: c.uniqueTags,
-        reason: c.sopCount < 5
-          ? "Low SOP count"
-          : c.avgTagsPerSop < 2
-            ? "Low tag density"
-            : "Low tag diversity",
+        reason: c.sopCount < 5 ? "Low SOP count" : c.avgTagsPerSop < 2 ? "Low tag density" : "Low tag diversity",
       }));
 
-    // ── SOPs missing tags ────────────────────────────────────────────────
     const sopsNoTags = allSops
       .filter(s => !s.tags || parseTags(s.tags).length === 0)
       .map(s => ({ id: s.id, title: s.title, category: s.category }));
 
-    // ── KPI summary ──────────────────────────────────────────────────────
     const uniqueTagCount = tagFreq.size;
     const avgTagsPerSop = allSops.length > 0
       ? Math.round((totalTagAssignments / allSops.length) * 10) / 10
@@ -275,7 +255,227 @@ export const sopRecommendationsRouter = router({
       categoryBreakdown,
       gaps,
       sopsNoTags,
-      tagDistribution: tagDistribution.slice(0, 100), // cap at 100 for payload size
+      tagDistribution: tagDistribution.slice(0, 100),
     };
   }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 3. TAG MANAGEMENT (admin only)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** List all SOPs that use a specific tag */
+  getSopsByTag: protectedProcedure
+    .input(z.object({ tag: z.string().min(1).max(256) }))
+    .query(async ({ input }) => {
+      const tagLower = input.tag.toLowerCase().trim();
+      const allSops = (await rawQuery(
+        `SELECT id, title, category, tags, sopType, owner FROM sops WHERE deletedAt IS NULL`
+      )) as Array<{
+        id: number; title: string; category: string | null;
+        tags: string | null; sopType: string | null; owner: string | null;
+      }>;
+
+      return allSops.filter(sop => {
+        const tags = parseTags(sop.tags).map(t => t.toLowerCase());
+        return tags.includes(tagLower);
+      }).map(sop => ({
+        id: sop.id,
+        title: sop.title,
+        category: sop.category,
+        sopType: sop.sopType,
+        owner: sop.owner,
+        tags: parseTags(sop.tags),
+      }));
+    }),
+
+  /** Rename a tag across all SOPs that use it */
+  renameTag: adminProcedure
+    .input(z.object({
+      oldTag: z.string().min(1).max(256),
+      newTag: z.string().min(1).max(256),
+    }))
+    .mutation(async ({ input }) => {
+      const oldLower = input.oldTag.toLowerCase().trim();
+      const newTag = input.newTag.trim();
+
+      const allSops = (await rawQuery(
+        `SELECT id, tags FROM sops WHERE deletedAt IS NULL`
+      )) as Array<{ id: number; tags: string | null }>;
+
+      let updated = 0;
+      for (const sop of allSops) {
+        const tags = parseTags(sop.tags);
+        const idx = tags.findIndex(t => t.toLowerCase() === oldLower);
+        if (idx === -1) continue;
+
+        tags[idx] = newTag;
+        // Deduplicate (case-insensitive)
+        const seen = new Set<string>();
+        const deduped = tags.filter(t => {
+          const key = t.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        await rawExecute(
+          "UPDATE sops SET tags = ?, updatedAt = NOW() WHERE id = ?",
+          [deduped.join(","), sop.id]
+        );
+        updated++;
+      }
+
+      return { updated, oldTag: input.oldTag, newTag };
+    }),
+
+  /** Merge one tag into another (all SOPs with tagA get tagB instead) */
+  mergeTags: adminProcedure
+    .input(z.object({
+      sourceTag: z.string().min(1).max(256),
+      targetTag: z.string().min(1).max(256),
+    }))
+    .mutation(async ({ input }) => {
+      const sourceLower = input.sourceTag.toLowerCase().trim();
+      const targetTag = input.targetTag.trim();
+
+      const allSops = (await rawQuery(
+        `SELECT id, tags FROM sops WHERE deletedAt IS NULL`
+      )) as Array<{ id: number; tags: string | null }>;
+
+      let updated = 0;
+      for (const sop of allSops) {
+        const tags = parseTags(sop.tags);
+        const idx = tags.findIndex(t => t.toLowerCase() === sourceLower);
+        if (idx === -1) continue;
+
+        // Replace source with target
+        tags[idx] = targetTag;
+        // Deduplicate
+        const seen = new Set<string>();
+        const deduped = tags.filter(t => {
+          const key = t.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        await rawExecute(
+          "UPDATE sops SET tags = ?, updatedAt = NOW() WHERE id = ?",
+          [deduped.join(","), sop.id]
+        );
+        updated++;
+      }
+
+      return { updated, sourceTag: input.sourceTag, targetTag: input.targetTag };
+    }),
+
+  /** Delete a tag from all SOPs */
+  deleteTag: adminProcedure
+    .input(z.object({ tag: z.string().min(1).max(256) }))
+    .mutation(async ({ input }) => {
+      const tagLower = input.tag.toLowerCase().trim();
+
+      const allSops = (await rawQuery(
+        `SELECT id, tags FROM sops WHERE deletedAt IS NULL`
+      )) as Array<{ id: number; tags: string | null }>;
+
+      let updated = 0;
+      for (const sop of allSops) {
+        const tags = parseTags(sop.tags);
+        const filtered = tags.filter(t => t.toLowerCase() !== tagLower);
+        if (filtered.length === tags.length) continue; // tag not present
+
+        await rawExecute(
+          "UPDATE sops SET tags = ?, updatedAt = NOW() WHERE id = ?",
+          [filtered.join(","), sop.id]
+        );
+        updated++;
+      }
+
+      return { updated, tag: input.tag };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 4. RECOMMENDATION FEEDBACK
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Submit a vote on a recommendation */
+  submitFeedback: protectedProcedure
+    .input(z.object({
+      sopId: z.number(),
+      contextType: z.enum(["case", "report"]),
+      contextId: z.string().max(128).optional(),
+      vote: z.enum(["up", "down"]),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const voteVal = input.vote === "up" ? 1 : -1;
+      const userId = ctx.user.id;
+
+      // Upsert: if user already voted on this SOP in this context, update
+      const existing = (await rawQuery(
+        `SELECT id FROM sop_recommendation_feedback
+         WHERE sopId = ? AND userId = ? AND contextType = ? AND (contextId = ? OR (contextId IS NULL AND ? IS NULL))
+         LIMIT 1`,
+        [input.sopId, userId, input.contextType, input.contextId ?? null, input.contextId ?? null]
+      )) as Array<{ id: number }>;
+
+      if (existing.length > 0) {
+        await rawExecute(
+          "UPDATE sop_recommendation_feedback SET vote = ?, createdAt = NOW() WHERE id = ?",
+          [voteVal, existing[0].id]
+        );
+      } else {
+        await rawExecute(
+          `INSERT INTO sop_recommendation_feedback (sopId, contextType, contextId, userId, vote)
+           VALUES (?, ?, ?, ?, ?)`,
+          [input.sopId, input.contextType, input.contextId ?? null, userId, voteVal]
+        );
+      }
+
+      // Return updated net score for this SOP
+      const [row] = (await rawQuery(
+        "SELECT SUM(vote) as netVotes FROM sop_recommendation_feedback WHERE sopId = ?",
+        [input.sopId]
+      )) as Array<{ netVotes: number | null }>;
+
+      return { sopId: input.sopId, netVotes: Number(row?.netVotes) || 0 };
+    }),
+
+  /** Get feedback stats for a set of SOPs */
+  getFeedbackStats: protectedProcedure
+    .input(z.object({
+      sopIds: z.array(z.number()).max(50),
+    }))
+    .query(async ({ input, ctx }) => {
+      if (input.sopIds.length === 0) return [];
+
+      const placeholders = input.sopIds.map(() => "?").join(",");
+      const rows = (await rawQuery(
+        `SELECT sopId, SUM(vote) as netVotes, COUNT(*) as totalVotes
+         FROM sop_recommendation_feedback
+         WHERE sopId IN (${placeholders})
+         GROUP BY sopId`,
+        input.sopIds
+      )) as Array<{ sopId: number; netVotes: number; totalVotes: number }>;
+
+      // Also get current user's votes
+      const userVotes = (await rawQuery(
+        `SELECT sopId, vote FROM sop_recommendation_feedback
+         WHERE sopId IN (${placeholders}) AND userId = ?`,
+        [...input.sopIds, ctx.user.id]
+      )) as Array<{ sopId: number; vote: number }>;
+
+      const userVoteMap = new Map<number, number>();
+      for (const v of userVotes) userVoteMap.set(v.sopId, v.vote);
+
+      return input.sopIds.map(id => {
+        const row = rows.find(r => r.sopId === id);
+        return {
+          sopId: id,
+          netVotes: Number(row?.netVotes) || 0,
+          totalVotes: Number(row?.totalVotes) || 0,
+          userVote: userVoteMap.get(id) ?? null,
+        };
+      });
+    }),
 });

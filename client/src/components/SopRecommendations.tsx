@@ -3,20 +3,25 @@
  *
  * Reusable component that shows contextually relevant SOPs based on
  * case/report metadata (title, notes, serviceType, template).
+ * Includes thumbs-up/down feedback buttons to tune recommendation scoring.
  *
  * Usage:
  *   <SopRecommendations
  *     context="Subject monitoring for executive in APAC region"
  *     serviceType="Monitoring"
  *     template="Executive Protection"
+ *     contextType="case"
+ *     contextId="TC-2026-001"
  *   />
  */
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import {
-  BookOpen, ChevronDown, ChevronUp, ExternalLink, Tag, FileText, Loader2
+  BookOpen, ChevronDown, ChevronUp, ExternalLink, Tag, FileText,
+  Loader2, ThumbsUp, ThumbsDown
 } from "lucide-react";
+import { toast } from "sonner";
 
 interface SopRecommendationsProps {
   /** Free-text context — typically case title + notes concatenated */
@@ -31,6 +36,10 @@ interface SopRecommendationsProps {
   limit?: number;
   /** Compact mode — smaller card for tight layouts */
   compact?: boolean;
+  /** Context type for feedback tracking */
+  contextType?: "case" | "report";
+  /** Context ID (case ref or report ID) for feedback tracking */
+  contextId?: string;
 }
 
 export function SopRecommendations({
@@ -40,6 +49,8 @@ export function SopRecommendations({
   category,
   limit = 5,
   compact = false,
+  contextType = "case",
+  contextId,
 }: SopRecommendationsProps) {
   const [expanded, setExpanded] = useState(false);
 
@@ -51,6 +62,30 @@ export function SopRecommendations({
     }
   );
 
+  // Stabilise sopIds for feedback query
+  const sopIds = useMemo(
+    () => (recommendations ?? []).map(r => r.id),
+    [recommendations]
+  );
+
+  const { data: feedbackStats, refetch: refetchFeedback } =
+    trpc.sopRecommendations.getFeedbackStats.useQuery(
+      { sopIds },
+      { enabled: sopIds.length > 0 && expanded, staleTime: 30_000 }
+    );
+
+  const submitFeedback = trpc.sopRecommendations.submitFeedback.useMutation({
+    onSuccess: (result) => {
+      refetchFeedback();
+      toast.success("Feedback recorded", {
+        description: `Net score for this SOP is now ${result.netVotes > 0 ? "+" : ""}${result.netVotes}`,
+      });
+    },
+    onError: () => {
+      toast.error("Failed to record feedback");
+    },
+  });
+
   // Don't render if no context or no results
   if (!context && !serviceType && !template) return null;
   if (!isLoading && (!recommendations || recommendations.length === 0)) return null;
@@ -60,6 +95,16 @@ export function SopRecommendations({
 
   const typeColor = (t: string | null | undefined) =>
     t === "wi" ? "#8b5cf6" : t === "guide" ? "#06b6d4" : "#1e90ff";
+
+  const getUserVote = (sopId: number): number | null => {
+    if (!feedbackStats) return null;
+    const stat = feedbackStats.find(s => s.sopId === sopId);
+    return stat?.userVote ?? null;
+  };
+
+  const handleVote = (sopId: number, vote: "up" | "down") => {
+    submitFeedback.mutate({ sopId, contextType, contextId, vote });
+  };
 
   return (
     <div
@@ -112,75 +157,106 @@ export function SopRecommendations({
             </div>
           ) : recommendations && recommendations.length > 0 ? (
             <div className="divide-y divide-border">
-              {recommendations.map((sop) => (
-                <div
-                  key={sop.id}
-                  className="px-3 py-2.5 hover:bg-accent/30 transition-colors group"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <FileText
-                        size={14}
-                        className="mt-0.5 flex-shrink-0"
-                        style={{ color: typeColor(sop.sopType) }}
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-medium text-foreground truncate">
-                            {sop.title}
-                          </span>
-                          <span
-                            className="text-[10px] font-semibold px-1.5 py-0 rounded-full"
-                            style={{
-                              background: `${typeColor(sop.sopType)}15`,
-                              color: typeColor(sop.sopType),
-                            }}
-                          >
-                            {typeLabel(sop.sopType)}
-                          </span>
-                        </div>
-                        {!compact && sop.matchedTags.length > 0 && (
-                          <div className="flex items-center gap-1 mt-1 flex-wrap">
-                            <Tag size={10} className="text-muted-foreground flex-shrink-0" />
-                            {sop.matchedTags.slice(0, 4).map((tag) => (
-                              <span
-                                key={tag}
-                                className="text-[10px] px-1.5 py-0 rounded-full"
-                                style={{
-                                  background: "rgba(30,144,255,0.08)",
-                                  color: "var(--primary)",
-                                }}
-                              >
-                                {tag}
-                              </span>
-                            ))}
-                            {sop.matchedTags.length > 4 && (
-                              <span className="text-[10px] text-muted-foreground">
-                                +{sop.matchedTags.length - 4}
-                              </span>
-                            )}
+              {recommendations.map((sop) => {
+                const userVote = getUserVote(sop.id);
+                return (
+                  <div
+                    key={sop.id}
+                    className="px-3 py-2.5 hover:bg-accent/30 transition-colors group"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
+                        <FileText
+                          size={14}
+                          className="mt-0.5 flex-shrink-0"
+                          style={{ color: typeColor(sop.sopType) }}
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-medium text-foreground truncate">
+                              {sop.title}
+                            </span>
+                            <span
+                              className="text-[10px] font-semibold px-1.5 py-0 rounded-full"
+                              style={{
+                                background: `${typeColor(sop.sopType)}15`,
+                                color: typeColor(sop.sopType),
+                              }}
+                            >
+                              {typeLabel(sop.sopType)}
+                            </span>
                           </div>
-                        )}
-                        {!compact && sop.category && (
-                          <span className="text-[10px] text-muted-foreground mt-0.5 block">
-                            {sop.category}
-                            {sop.owner ? ` · ${sop.owner}` : ""}
-                          </span>
-                        )}
+                          {!compact && sop.matchedTags.length > 0 && (
+                            <div className="flex items-center gap-1 mt-1 flex-wrap">
+                              <Tag size={10} className="text-muted-foreground flex-shrink-0" />
+                              {sop.matchedTags.slice(0, 4).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="text-[10px] px-1.5 py-0 rounded-full"
+                                  style={{
+                                    background: "rgba(30,144,255,0.08)",
+                                    color: "var(--primary)",
+                                  }}
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                              {sop.matchedTags.length > 4 && (
+                                <span className="text-[10px] text-muted-foreground">
+                                  +{sop.matchedTags.length - 4}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          {!compact && sop.category && (
+                            <span className="text-[10px] text-muted-foreground mt-0.5 block">
+                              {sop.category}
+                              {sop.owner ? ` · ${sop.owner}` : ""}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Feedback + Open link */}
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleVote(sop.id, "up"); }}
+                          className="p-1 rounded hover:bg-accent/60 transition-colors"
+                          title="Helpful recommendation"
+                          disabled={submitFeedback.isPending}
+                        >
+                          <ThumbsUp
+                            size={12}
+                            className={userVote === 1 ? "text-emerald-500" : "text-muted-foreground"}
+                            fill={userVote === 1 ? "currentColor" : "none"}
+                          />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleVote(sop.id, "down"); }}
+                          className="p-1 rounded hover:bg-accent/60 transition-colors"
+                          title="Not relevant"
+                          disabled={submitFeedback.isPending}
+                        >
+                          <ThumbsDown
+                            size={12}
+                            className={userVote === -1 ? "text-red-400" : "text-muted-foreground"}
+                            fill={userVote === -1 ? "currentColor" : "none"}
+                          />
+                        </button>
+                        <a
+                          href={`/sop-bot?highlight=${sop.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                          title="Open in SOP Library"
+                        >
+                          <ExternalLink size={12} className="text-muted-foreground hover:text-primary" />
+                        </a>
                       </div>
                     </div>
-                    <a
-                      href={`/sop-bot?highlight=${sop.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="Open in SOP Library"
-                    >
-                      <ExternalLink size={12} className="text-muted-foreground hover:text-primary" />
-                    </a>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="px-3 py-4 text-center text-xs text-muted-foreground">

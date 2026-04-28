@@ -127,6 +127,13 @@
       "when": 1777298520745,
       "tag": "0019_lonely_avengers",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1777387052707,
+      "tag": "0020_round_vance_astro",
+      "breakpoints": true
     }
   ]
 }

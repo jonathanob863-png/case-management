@@ -4658,3 +4658,37 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Write tests for sop.getRecommendations procedure (9 tests)
 - [x] Write tests for sop.getTagAnalytics procedure (8 tests)
 - [x] All 17 new tests passing
+
+## Tag Cleanup, Tag Editing, Feedback Loop, GitHub Sync & README (Apr 28)
+
+### 1. Remaining Section-Heading Tag Cleanup
+- [x] Identify all SOPs still using numbered section-heading tags — found 66 SOPs
+- [x] Replace with proper keyword tags via DB update script — all 66 updated
+- [x] Verify tag cloud is fully clean — 0 remaining section-heading tags
+
+### 2. Tag Editing from Analytics Dashboard
+- [x] Add `sop.getTagSops` backend procedure — list all SOPs using a specific tag
+- [x] Add `sop.renameTag` backend procedure — rename a tag across all SOPs (admin only)
+- [x] Add `sop.mergeTag` backend procedure — merge one tag into another (admin only)
+- [x] Add `sop.deleteTag` backend procedure — remove a tag from all SOPs (admin only)
+- [x] Build tag detail modal — click a tag to see all SOPs using it
+- [x] Add rename tag UI with confirmation
+- [x] Add merge tags UI (merge tag A into tag B) with confirmation
+- [x] Add delete tag UI with confirmation
+
+### 3. SOP Recommendation Feedback Loop
+- [x] Add `sop_recommendation_feedback` DB table (userId, sopId, context, helpful, timestamp)
+- [x] Add `sop.submitFeedback` backend procedure — stores thumbs-up/down feedback
+- [x] Add `sop.getFeedbackStats` backend procedure — returns feedback summary per SOP
+- [x] Add thumbs-up/down buttons to each recommendation card in SopRecommendations component
+- [x] Integrate feedback into recommendation scoring (boost helpful SOPs, penalise unhelpful ones)
+
+### 4. Tests
+- [x] Write tests for tag editing procedures (renameTag, deleteTag, getTagSops)
+- [x] Write tests for recommendation feedback procedures (submitFeedback, getFeedbackStats)
+- [x] All 1,537 tests across 73 suites passing
+
+### 5. README & GitHub
+- [x] Update README with SOP recommendations, tag analytics, tag editing, and feedback features
+- [x] Update codebase stats (254K lines, 609 files, 73 test suites, 1,537 tests, 124 SOPs, 385 tags)
+- [x] Sync to GitHub

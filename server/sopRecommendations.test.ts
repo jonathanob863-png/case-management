@@ -6,8 +6,9 @@ vi.mock("./rawDb", () => ({
   rawExecute: vi.fn(),
 }));
 
-import { rawQuery } from "./rawDb";
+import { rawQuery, rawExecute } from "./rawDb";
 const mockRawQuery = rawQuery as ReturnType<typeof vi.fn>;
+const mockRawExecute = rawExecute as ReturnType<typeof vi.fn>;
 
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
@@ -46,14 +47,17 @@ const MOCK_SOPS = [
 
 describe("sopRecommendations router", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   // ── getRecommendations ──────────────────────────────────────────────────
+  // Call sequence: rawQuery(allSops) → rawQuery(feedback)
 
   describe("getRecommendations", () => {
     it("returns matching SOPs ranked by tag overlap", async () => {
-      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      mockRawQuery
+        .mockResolvedValueOnce(MOCK_SOPS)  // allSops
+        .mockResolvedValueOnce([]);         // feedback
       const caller = makeCaller();
 
       const results = await caller.sopRecommendations.getRecommendations({
@@ -62,14 +66,15 @@ describe("sopRecommendations router", () => {
       });
 
       expect(results.length).toBeGreaterThan(0);
-      // The OSINT SOP should rank highest — it has "social media" and "investigation" tags
       expect(results[0].id).toBe(1);
       expect(results[0].matchedTags.length).toBeGreaterThan(0);
       expect(results[0].score).toBeGreaterThan(0);
     });
 
     it("boosts results using serviceType keywords", async () => {
-      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      mockRawQuery
+        .mockResolvedValueOnce(MOCK_SOPS)
+        .mockResolvedValueOnce([]);
       const caller = makeCaller();
 
       const results = await caller.sopRecommendations.getRecommendations({
@@ -79,14 +84,15 @@ describe("sopRecommendations router", () => {
       });
 
       expect(results.length).toBeGreaterThan(0);
-      // AML SOP should rank high when serviceType is FinCrime
       const amlResult = results.find(r => r.id === 2);
       expect(amlResult).toBeDefined();
       expect(amlResult!.score).toBeGreaterThan(0);
     });
 
     it("returns empty array when no context provided", async () => {
-      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      mockRawQuery
+        .mockResolvedValueOnce(MOCK_SOPS)
+        .mockResolvedValueOnce([]);
       const caller = makeCaller();
 
       const results = await caller.sopRecommendations.getRecommendations({
@@ -98,7 +104,9 @@ describe("sopRecommendations router", () => {
     });
 
     it("returns empty array when no SOPs exist", async () => {
-      mockRawQuery.mockResolvedValueOnce([]);
+      mockRawQuery
+        .mockResolvedValueOnce([])   // empty allSops → returns early before feedback query
+        .mockResolvedValueOnce([]);
       const caller = makeCaller();
 
       const results = await caller.sopRecommendations.getRecommendations({
@@ -110,7 +118,9 @@ describe("sopRecommendations router", () => {
     });
 
     it("respects the limit parameter", async () => {
-      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      mockRawQuery
+        .mockResolvedValueOnce(MOCK_SOPS)
+        .mockResolvedValueOnce([]);
       const caller = makeCaller();
 
       const results = await caller.sopRecommendations.getRecommendations({
@@ -122,7 +132,9 @@ describe("sopRecommendations router", () => {
     });
 
     it("filters by category when provided", async () => {
-      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      mockRawQuery
+        .mockResolvedValueOnce(MOCK_SOPS)
+        .mockResolvedValueOnce([]);
       const caller = makeCaller();
 
       const results = await caller.sopRecommendations.getRecommendations({
@@ -131,14 +143,15 @@ describe("sopRecommendations router", () => {
         limit: 5,
       });
 
-      // Should only return SOPs from the Compliance category
       for (const r of results) {
         expect(r.category).toBe("Compliance");
       }
     });
 
     it("includes template keywords in matching", async () => {
-      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      mockRawQuery
+        .mockResolvedValueOnce(MOCK_SOPS)
+        .mockResolvedValueOnce([]);
       const caller = makeCaller();
 
       const results = await caller.sopRecommendations.getRecommendations({
@@ -148,7 +161,23 @@ describe("sopRecommendations router", () => {
       });
 
       expect(results.length).toBeGreaterThan(0);
-      expect(results[0].id).toBe(4); // Crypto SOP
+      expect(results[0].id).toBe(4);
+    });
+
+    it("applies feedback boost to scoring", async () => {
+      mockRawQuery
+        .mockResolvedValueOnce(MOCK_SOPS)
+        .mockResolvedValueOnce([{ sopId: 4, netVotes: 10 }]); // Crypto SOP has +10 feedback
+      const caller = makeCaller();
+
+      const results = await caller.sopRecommendations.getRecommendations({
+        context: "cryptocurrency blockchain",
+        limit: 5,
+      });
+
+      expect(results.length).toBeGreaterThan(0);
+      expect(results[0].id).toBe(4);
+      expect(results[0].feedbackScore).toBe(10);
     });
 
     it("requires authentication", async () => {
@@ -166,6 +195,7 @@ describe("sopRecommendations router", () => {
   });
 
   // ── getTagAnalytics ─────────────────────────────────────────────────────
+  // Call sequence: rawQuery(allSops) — single call
 
   describe("getTagAnalytics", () => {
     it("returns correct KPI summary", async () => {
@@ -175,8 +205,8 @@ describe("sopRecommendations router", () => {
       const result = await caller.sopRecommendations.getTagAnalytics();
 
       expect(result.kpis.totalSops).toBe(8);
-      expect(result.kpis.sopsWithTags).toBe(6); // 6 SOPs have tags
-      expect(result.kpis.sopsWithoutTags).toBe(2); // id 7 (null) and id 8 (empty)
+      expect(result.kpis.sopsWithTags).toBe(6);
+      expect(result.kpis.sopsWithoutTags).toBe(2);
       expect(result.kpis.uniqueTagCount).toBeGreaterThan(0);
       expect(result.kpis.avgTagsPerSop).toBeGreaterThan(0);
     });
@@ -188,7 +218,6 @@ describe("sopRecommendations router", () => {
       const result = await caller.sopRecommendations.getTagAnalytics();
 
       expect(result.topTags.length).toBeGreaterThan(0);
-      // Verify descending order
       for (let i = 1; i < result.topTags.length; i++) {
         expect(result.topTags[i - 1].count).toBeGreaterThanOrEqual(result.topTags[i].count);
       }
@@ -213,7 +242,6 @@ describe("sopRecommendations router", () => {
       const result = await caller.sopRecommendations.getTagAnalytics();
 
       expect(result.categoryBreakdown.length).toBeGreaterThan(0);
-      // Each category should have sopCount, uniqueTags, avgTagsPerSop
       for (const cat of result.categoryBreakdown) {
         expect(cat.sopCount).toBeGreaterThan(0);
         expect(typeof cat.uniqueTags).toBe("number");
@@ -227,7 +255,6 @@ describe("sopRecommendations router", () => {
 
       const result = await caller.sopRecommendations.getTagAnalytics();
 
-      // All categories in our mock have only 1-2 SOPs, so they should all be flagged
       expect(result.gaps.length).toBeGreaterThan(0);
       for (const gap of result.gaps) {
         expect(["Low SOP count", "Low tag density", "Low tag diversity"]).toContain(gap.reason);
@@ -241,7 +268,6 @@ describe("sopRecommendations router", () => {
       const result = await caller.sopRecommendations.getTagAnalytics();
 
       expect(result.tagDistribution.length).toBeLessThanOrEqual(100);
-      // Verify descending order
       for (let i = 1; i < result.tagDistribution.length; i++) {
         expect(result.tagDistribution[i - 1].count).toBeGreaterThanOrEqual(result.tagDistribution[i].count);
       }
@@ -253,7 +279,6 @@ describe("sopRecommendations router", () => {
 
       const result = await caller.sopRecommendations.getTagAnalytics();
 
-      // With our mock data, most tags appear only once
       expect(result.lowFreqTags.length).toBeGreaterThan(0);
       for (const lf of result.lowFreqTags) {
         expect(lf.sopIds.length).toBe(1);
@@ -284,6 +309,312 @@ describe("sopRecommendations router", () => {
       await expect(
         caller.sopRecommendations.getTagAnalytics()
       ).rejects.toThrow();
+    });
+  });
+
+  // ── getSopsByTag ────────────────────────────────────────────────────────
+  // Call sequence: rawQuery(allSops) — single call
+
+  describe("getSopsByTag", () => {
+    it("returns SOPs that use a specific tag", async () => {
+      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      const caller = makeCaller();
+
+      const results = await caller.sopRecommendations.getSopsByTag({ tag: "OSINT" });
+
+      expect(results.length).toBe(1);
+      expect(results[0].id).toBe(1);
+      expect(results[0].tags).toContain("OSINT");
+    });
+
+    it("is case-insensitive", async () => {
+      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      const caller = makeCaller();
+
+      const results = await caller.sopRecommendations.getSopsByTag({ tag: "osint" });
+
+      expect(results.length).toBe(1);
+      expect(results[0].id).toBe(1);
+    });
+
+    it("returns empty array for non-existent tag", async () => {
+      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      const caller = makeCaller();
+
+      const results = await caller.sopRecommendations.getSopsByTag({ tag: "nonexistent-tag-xyz" });
+
+      expect(results).toEqual([]);
+    });
+  });
+
+  // ── renameTag ───────────────────────────────────────────────────────────
+  // Call sequence: rawQuery(allSops) → rawExecute per matching SOP
+
+  describe("renameTag", () => {
+    it("renames a tag across all SOPs", async () => {
+      // Only include SOPs with tags for this test
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 1, tags: "OSINT,social media,investigation" },
+        { id: 2, tags: "AML,transaction monitoring" },
+      ]);
+      mockRawExecute.mockResolvedValue(undefined);
+      const caller = makeCaller();
+
+      const result = await caller.sopRecommendations.renameTag({
+        oldTag: "OSINT",
+        newTag: "Open Source Intelligence",
+      });
+
+      expect(result.updated).toBe(1);
+      expect(result.oldTag).toBe("OSINT");
+      expect(result.newTag).toBe("Open Source Intelligence");
+      expect(mockRawExecute).toHaveBeenCalledTimes(1);
+      // Verify the SQL params
+      const [sql, params] = mockRawExecute.mock.calls[0];
+      expect(sql).toContain("UPDATE sops SET tags");
+      expect(params[0]).toContain("Open Source Intelligence");
+      expect(params[1]).toBe(1);
+    });
+
+    it("returns 0 updated when tag not found", async () => {
+      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      const caller = makeCaller();
+
+      const result = await caller.sopRecommendations.renameTag({
+        oldTag: "nonexistent-tag",
+        newTag: "new-tag",
+      });
+
+      expect(result.updated).toBe(0);
+      expect(mockRawExecute).not.toHaveBeenCalled();
+    });
+
+    it("deduplicates when new tag already exists on SOP", async () => {
+      // SOP has "OSINT" and "investigation" — renaming "OSINT" to "investigation" should deduplicate
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 1, tags: "OSINT,investigation,social media" },
+      ]);
+      mockRawExecute.mockResolvedValue(undefined);
+      const caller = makeCaller();
+
+      const result = await caller.sopRecommendations.renameTag({
+        oldTag: "OSINT",
+        newTag: "investigation",
+      });
+
+      expect(result.updated).toBe(1);
+      const [, params] = mockRawExecute.mock.calls[0];
+      const newTags = (params[0] as string).split(",");
+      const investigationCount = newTags.filter(t => t.toLowerCase() === "investigation").length;
+      expect(investigationCount).toBe(1);
+    });
+
+    it("requires admin role", async () => {
+      const caller = makeCaller({ role: "user" });
+
+      await expect(
+        caller.sopRecommendations.renameTag({ oldTag: "test", newTag: "test2" })
+      ).rejects.toThrow();
+    });
+  });
+
+  // ── mergeTags ───────────────────────────────────────────────────────────
+  // Call sequence: rawQuery(allSops) → rawExecute per matching SOP
+
+  describe("mergeTags", () => {
+    it("merges source tag into target tag", async () => {
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 2, tags: "AML,transaction monitoring,SAR" },
+        { id: 5, tags: "due diligence,KYC" },
+      ]);
+      mockRawExecute.mockResolvedValue(undefined);
+      const caller = makeCaller();
+
+      const result = await caller.sopRecommendations.mergeTags({
+        sourceTag: "AML",
+        targetTag: "Anti-Money Laundering",
+      });
+
+      expect(result.updated).toBe(1);
+      expect(result.sourceTag).toBe("AML");
+      expect(result.targetTag).toBe("Anti-Money Laundering");
+      expect(mockRawExecute).toHaveBeenCalledTimes(1);
+    });
+
+    it("deduplicates when target tag already exists on SOP", async () => {
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 10, tags: "AML,sanctions,monitoring" },
+      ]);
+      mockRawExecute.mockResolvedValue(undefined);
+      const caller = makeCaller();
+
+      const result = await caller.sopRecommendations.mergeTags({
+        sourceTag: "AML",
+        targetTag: "sanctions",
+      });
+
+      expect(result.updated).toBe(1);
+      const [, params] = mockRawExecute.mock.calls[0];
+      const newTags = (params[0] as string).split(",");
+      const sanctionsCount = newTags.filter(t => t.toLowerCase() === "sanctions").length;
+      expect(sanctionsCount).toBe(1);
+    });
+
+    it("requires admin role", async () => {
+      const caller = makeCaller({ role: "user" });
+
+      await expect(
+        caller.sopRecommendations.mergeTags({ sourceTag: "a", targetTag: "b" })
+      ).rejects.toThrow();
+    });
+  });
+
+  // ── deleteTag ───────────────────────────────────────────────────────────
+  // Call sequence: rawQuery(allSops) → rawExecute per matching SOP
+
+  describe("deleteTag", () => {
+    it("removes a tag from all SOPs", async () => {
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 3, tags: "GDPR,data protection,DSAR,privacy" },
+        { id: 5, tags: "due diligence,KYC" },
+      ]);
+      mockRawExecute.mockResolvedValue(undefined);
+      const caller = makeCaller();
+
+      const result = await caller.sopRecommendations.deleteTag({ tag: "GDPR" });
+
+      expect(result.updated).toBe(1);
+      expect(result.tag).toBe("GDPR");
+      expect(mockRawExecute).toHaveBeenCalledTimes(1);
+      // Verify the remaining tags don't include GDPR
+      const [, params] = mockRawExecute.mock.calls[0];
+      expect(params[0]).not.toContain("GDPR");
+    });
+
+    it("returns 0 updated when tag not found", async () => {
+      mockRawQuery.mockResolvedValueOnce(MOCK_SOPS);
+      const caller = makeCaller();
+
+      const result = await caller.sopRecommendations.deleteTag({ tag: "nonexistent" });
+
+      expect(result.updated).toBe(0);
+      expect(mockRawExecute).not.toHaveBeenCalled();
+    });
+
+    it("requires admin role", async () => {
+      const caller = makeCaller({ role: "user" });
+
+      await expect(
+        caller.sopRecommendations.deleteTag({ tag: "test" })
+      ).rejects.toThrow();
+    });
+  });
+
+  // ── submitFeedback ──────────────────────────────────────────────────────
+  // Call sequence: rawQuery(existing) → rawExecute(insert/update) → rawQuery(netVotes)
+
+  describe("submitFeedback", () => {
+    it("inserts new feedback when no prior vote exists", async () => {
+      mockRawQuery
+        .mockResolvedValueOnce([])                     // no existing vote
+        .mockResolvedValueOnce([{ netVotes: 1 }]);     // net votes after insert
+      mockRawExecute.mockResolvedValueOnce(undefined); // INSERT
+      const caller = makeCaller();
+
+      const result = await caller.sopRecommendations.submitFeedback({
+        sopId: 1,
+        contextType: "case",
+        contextId: "TC-001",
+        vote: "up",
+      });
+
+      expect(result.sopId).toBe(1);
+      expect(result.netVotes).toBe(1);
+      expect(mockRawExecute).toHaveBeenCalledTimes(1);
+      const [sql] = mockRawExecute.mock.calls[0];
+      expect(sql).toContain("INSERT");
+    });
+
+    it("updates existing feedback when user already voted", async () => {
+      mockRawQuery
+        .mockResolvedValueOnce([{ id: 42 }])            // existing vote found
+        .mockResolvedValueOnce([{ netVotes: -1 }]);      // net votes after update
+      mockRawExecute.mockResolvedValueOnce(undefined);   // UPDATE
+      const caller = makeCaller();
+
+      const result = await caller.sopRecommendations.submitFeedback({
+        sopId: 1,
+        contextType: "case",
+        vote: "down",
+      });
+
+      expect(result.sopId).toBe(1);
+      expect(result.netVotes).toBe(-1);
+      expect(mockRawExecute).toHaveBeenCalledTimes(1);
+      const [sql] = mockRawExecute.mock.calls[0];
+      expect(sql).toContain("UPDATE");
+    });
+
+    it("requires authentication", async () => {
+      const caller = appRouter.createCaller({
+        user: null,
+        setCookie: vi.fn(),
+        getCookie: vi.fn(),
+        res: {} as any,
+      });
+
+      await expect(
+        caller.sopRecommendations.submitFeedback({
+          sopId: 1,
+          contextType: "case",
+          vote: "up",
+        })
+      ).rejects.toThrow();
+    });
+  });
+
+  // ── getFeedbackStats ────────────────────────────────────────────────────
+  // Call sequence: rawQuery(aggregate) → rawQuery(userVotes)
+
+  describe("getFeedbackStats", () => {
+    it("returns feedback stats for given SOP IDs", async () => {
+      mockRawQuery
+        .mockResolvedValueOnce([
+          { sopId: 1, netVotes: 5, totalVotes: 8 },
+          { sopId: 2, netVotes: -2, totalVotes: 4 },
+        ])
+        .mockResolvedValueOnce([
+          { sopId: 1, vote: 1 },
+        ]);
+      const caller = makeCaller();
+
+      const results = await caller.sopRecommendations.getFeedbackStats({
+        sopIds: [1, 2, 3],
+      });
+
+      expect(results.length).toBe(3);
+      // SOP 1 — has votes and user voted up
+      expect(results[0].sopId).toBe(1);
+      expect(results[0].netVotes).toBe(5);
+      expect(results[0].userVote).toBe(1);
+      // SOP 2 — has votes but user didn't vote
+      expect(results[1].sopId).toBe(2);
+      expect(results[1].netVotes).toBe(-2);
+      expect(results[1].userVote).toBeNull();
+      // SOP 3 — no votes at all
+      expect(results[2].sopId).toBe(3);
+      expect(results[2].netVotes).toBe(0);
+      expect(results[2].userVote).toBeNull();
+    });
+
+    it("returns empty array for empty sopIds", async () => {
+      const caller = makeCaller();
+
+      const results = await caller.sopRecommendations.getFeedbackStats({
+        sopIds: [],
+      });
+
+      expect(results).toEqual([]);
     });
   });
 });

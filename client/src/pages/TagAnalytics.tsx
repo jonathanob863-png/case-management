@@ -2,17 +2,24 @@
  * TagAnalytics.tsx
  *
  * Tag analytics dashboard showing SOP tag usage statistics, coverage gaps,
- * and documentation health metrics.
+ * documentation health metrics, and tag management (rename/merge/delete).
  */
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+} from "@/components/ui/dialog";
+import {
   Tag, BarChart3, PieChart, AlertTriangle, FileText,
-  TrendingUp, Hash, Layers, Loader2, Search, ChevronDown, ChevronUp
+  TrendingUp, Hash, Layers, Loader2, Search, ChevronDown, ChevronUp,
+  Pencil, Merge, Trash2, ExternalLink, X
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 import Chart from "chart.js/auto";
 
 // ── Chart helper ─────────────────────────────────────────────────────────────
@@ -42,14 +49,266 @@ const PALETTE = [
   "#f97316", "#6366f1", "#14b8a6", "#e11d48", "#a855f7",
 ];
 
+// ── Tag Detail Modal ─────────────────────────────────────────────────────────
+function TagDetailModal({
+  tag,
+  open,
+  onClose,
+  isAdmin,
+}: {
+  tag: string;
+  open: boolean;
+  onClose: () => void;
+  isAdmin: boolean;
+}) {
+  const utils = trpc.useUtils();
+  const [mode, setMode] = useState<"view" | "rename" | "merge" | "delete">("view");
+  const [newName, setNewName] = useState("");
+  const [mergeTarget, setMergeTarget] = useState("");
+
+  const { data: sops, isLoading } = trpc.sopRecommendations.getSopsByTag.useQuery(
+    { tag },
+    { enabled: open }
+  );
+
+  const renameMut = trpc.sopRecommendations.renameTag.useMutation({
+    onSuccess: (result) => {
+      toast.success("Tag renamed", { description: `Updated ${result.updated} SOPs: "${result.oldTag}" → "${result.newTag}"` });
+      utils.sopRecommendations.getTagAnalytics.invalidate();
+      onClose();
+    },
+    onError: (e) => toast.error("Rename failed", { description: e.message }),
+  });
+
+  const mergeMut = trpc.sopRecommendations.mergeTags.useMutation({
+    onSuccess: (result) => {
+      toast.success("Tags merged", { description: `Merged "${result.sourceTag}" into "${result.targetTag}" across ${result.updated} SOPs` });
+      utils.sopRecommendations.getTagAnalytics.invalidate();
+      onClose();
+    },
+    onError: (e) => toast.error("Merge failed", { description: e.message }),
+  });
+
+  const deleteMut = trpc.sopRecommendations.deleteTag.useMutation({
+    onSuccess: (result) => {
+      toast.success("Tag deleted", { description: `Removed "${result.tag}" from ${result.updated} SOPs` });
+      utils.sopRecommendations.getTagAnalytics.invalidate();
+      onClose();
+    },
+    onError: (e) => toast.error("Delete failed", { description: e.message }),
+  });
+
+  const handleRename = () => {
+    if (!newName.trim()) return;
+    renameMut.mutate({ oldTag: tag, newTag: newName.trim() });
+  };
+
+  const handleMerge = () => {
+    if (!mergeTarget.trim()) return;
+    mergeMut.mutate({ sourceTag: tag, targetTag: mergeTarget.trim() });
+  };
+
+  const handleDelete = () => {
+    deleteMut.mutate({ tag });
+  };
+
+  const isPending = renameMut.isPending || mergeMut.isPending || deleteMut.isPending;
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-base">
+            <Tag size={16} style={{ color: ACCENT }} />
+            Tag: <span className="text-primary">"{tag}"</span>
+          </DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
+            {isLoading ? "Loading..." : `Used by ${sops?.length ?? 0} SOP(s)`}
+          </DialogDescription>
+        </DialogHeader>
+
+        {/* SOPs using this tag */}
+        {mode === "view" && (
+          <div className="max-h-48 overflow-y-auto border border-border rounded-md">
+            {isLoading ? (
+              <div className="flex items-center justify-center py-6">
+                <Loader2 size={14} className="animate-spin text-muted-foreground" />
+              </div>
+            ) : sops && sops.length > 0 ? (
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground bg-muted/30">
+                    <th className="text-left py-1.5 px-2 font-medium">Title</th>
+                    <th className="text-left py-1.5 px-2 font-medium">Category</th>
+                    <th className="text-left py-1.5 px-2 font-medium">Type</th>
+                    <th className="py-1.5 px-2"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sops.map(s => (
+                    <tr key={s.id} className="border-b border-border/50 hover:bg-accent/20">
+                      <td className="py-1.5 px-2 text-foreground">{s.title}</td>
+                      <td className="py-1.5 px-2 text-muted-foreground">{s.category ?? "—"}</td>
+                      <td className="py-1.5 px-2">
+                        <Badge variant="secondary" className="text-[10px]">
+                          {s.sopType === "wi" ? "WI" : s.sopType === "guide" ? "Guide" : "SOP"}
+                        </Badge>
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <a
+                          href={`/sop-bot?highlight=${s.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-muted-foreground hover:text-primary"
+                        >
+                          <ExternalLink size={12} />
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="py-4 text-center text-xs text-muted-foreground">No SOPs found.</div>
+            )}
+          </div>
+        )}
+
+        {/* Rename mode */}
+        {mode === "rename" && (
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Rename "{tag}" across all {sops?.length ?? 0} SOPs that use it.
+            </p>
+            <Input
+              placeholder="New tag name..."
+              value={newName}
+              onChange={e => setNewName(e.target.value)}
+              className="h-8 text-sm"
+              autoFocus
+            />
+          </div>
+        )}
+
+        {/* Merge mode */}
+        {mode === "merge" && (
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Merge "{tag}" into another tag. All SOPs using "{tag}" will get the target tag instead.
+            </p>
+            <Input
+              placeholder="Target tag name to merge into..."
+              value={mergeTarget}
+              onChange={e => setMergeTarget(e.target.value)}
+              className="h-8 text-sm"
+              autoFocus
+            />
+          </div>
+        )}
+
+        {/* Delete mode */}
+        {mode === "delete" && (
+          <div className="p-3 rounded-lg border border-red-500/30 bg-red-500/5">
+            <p className="text-xs text-red-300">
+              This will remove "{tag}" from all {sops?.length ?? 0} SOPs. This action cannot be undone.
+            </p>
+          </div>
+        )}
+
+        <DialogFooter className="flex items-center justify-between gap-2">
+          {mode === "view" && isAdmin && (
+            <div className="flex gap-2 w-full">
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-xs gap-1"
+                onClick={() => { setMode("rename"); setNewName(tag); }}
+              >
+                <Pencil size={12} /> Rename
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-xs gap-1"
+                onClick={() => { setMode("merge"); setMergeTarget(""); }}
+              >
+                <Merge size={12} /> Merge
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-xs gap-1 text-red-400 border-red-500/30 hover:bg-red-500/10"
+                onClick={() => setMode("delete")}
+              >
+                <Trash2 size={12} /> Delete
+              </Button>
+              <div className="flex-1" />
+              <Button size="sm" variant="ghost" className="text-xs" onClick={onClose}>
+                Close
+              </Button>
+            </div>
+          )}
+          {mode === "view" && !isAdmin && (
+            <Button size="sm" variant="ghost" className="text-xs ml-auto" onClick={onClose}>
+              Close
+            </Button>
+          )}
+          {mode === "rename" && (
+            <div className="flex gap-2 w-full justify-end">
+              <Button size="sm" variant="ghost" className="text-xs" onClick={() => setMode("view")} disabled={isPending}>
+                Cancel
+              </Button>
+              <Button size="sm" className="text-xs" onClick={handleRename} disabled={isPending || !newName.trim()}>
+                {isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : null}
+                Rename Tag
+              </Button>
+            </div>
+          )}
+          {mode === "merge" && (
+            <div className="flex gap-2 w-full justify-end">
+              <Button size="sm" variant="ghost" className="text-xs" onClick={() => setMode("view")} disabled={isPending}>
+                Cancel
+              </Button>
+              <Button size="sm" className="text-xs" onClick={handleMerge} disabled={isPending || !mergeTarget.trim()}>
+                {isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : null}
+                Merge Tags
+              </Button>
+            </div>
+          )}
+          {mode === "delete" && (
+            <div className="flex gap-2 w-full justify-end">
+              <Button size="sm" variant="ghost" className="text-xs" onClick={() => setMode("view")} disabled={isPending}>
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                className="text-xs bg-red-600 hover:bg-red-700"
+                onClick={handleDelete}
+                disabled={isPending}
+              >
+                {isPending ? <Loader2 size={12} className="animate-spin mr-1" /> : null}
+                Confirm Delete
+              </Button>
+            </div>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── Main Page ────────────────────────────────────────────────────────────────
 export default function TagAnalytics() {
   const { data, isLoading, error } = trpc.sopRecommendations.getTagAnalytics.useQuery(undefined, {
     staleTime: 120_000,
   });
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
 
   const [tagSearch, setTagSearch] = useState("");
   const [showAllLowFreq, setShowAllLowFreq] = useState(false);
   const [showAllGaps, setShowAllGaps] = useState(false);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
 
   // Filtered tag distribution
   const filteredTags = useMemo(() => {
@@ -58,6 +317,86 @@ export default function TagAnalytics() {
     const q = tagSearch.toLowerCase();
     return data.tagDistribution.filter(t => t.tag.toLowerCase().includes(q));
   }, [data?.tagDistribution, tagSearch]);
+
+  // Stable chart render callbacks
+  const renderTopTagsChart = useCallback(
+    (ctx: CanvasRenderingContext2D) => {
+      const topTags = data?.topTags ?? [];
+      return new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: topTags.map(t => t.tag.length > 20 ? t.tag.slice(0, 18) + "…" : t.tag),
+          datasets: [{
+            label: "SOPs using this tag",
+            data: topTags.map(t => t.count),
+            backgroundColor: topTags.map((_, i) => PALETTE[i % PALETTE.length] + "CC"),
+            borderColor: topTags.map((_, i) => PALETTE[i % PALETTE.length]),
+            borderWidth: 1,
+            borderRadius: 4,
+          }],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_event, elements) => {
+            if (elements.length > 0) {
+              const idx = elements[0].index;
+              setSelectedTag(topTags[idx]?.tag ?? null);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => topTags[items[0].dataIndex]?.tag ?? "",
+                label: (item) => `Used in ${item.raw} SOPs — click to manage`,
+              },
+            },
+          },
+          scales: {
+            x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#888" } },
+            y: { grid: { display: false }, ticks: { color: "#ccc", font: { size: 11 } } },
+          },
+        },
+      });
+    },
+    [data?.topTags]
+  );
+
+  const renderCategoryChart = useCallback(
+    (ctx: CanvasRenderingContext2D) => {
+      const categoryBreakdown = data?.categoryBreakdown ?? [];
+      return new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: categoryBreakdown.map(c => c.category),
+          datasets: [{
+            data: categoryBreakdown.map(c => c.uniqueTags),
+            backgroundColor: categoryBreakdown.map((_, i) => PALETTE[i % PALETTE.length] + "CC"),
+            borderColor: "rgba(0,0,0,0.2)",
+            borderWidth: 1,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "right", labels: { color: "#ccc", font: { size: 11 }, boxWidth: 12 } },
+            tooltip: {
+              callbacks: {
+                label: (item) => {
+                  const cat = categoryBreakdown[item.dataIndex];
+                  return `${cat.uniqueTags} unique tags · ${cat.sopCount} SOPs · ${cat.avgTagsPerSop} avg/SOP`;
+                },
+              },
+            },
+          },
+        },
+      });
+    },
+    [data?.categoryBreakdown]
+  );
 
   if (isLoading) {
     return (
@@ -81,6 +420,16 @@ export default function TagAnalytics() {
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
+      {/* Tag detail modal */}
+      {selectedTag && (
+        <TagDetailModal
+          tag={selectedTag}
+          open={!!selectedTag}
+          onClose={() => setSelectedTag(null)}
+          isAdmin={isAdmin}
+        />
+      )}
+
       {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
@@ -89,7 +438,8 @@ export default function TagAnalytics() {
             SOP Tag Analytics
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Tag usage statistics, coverage gaps, and documentation health across all SOPs.
+            Tag usage statistics, coverage gaps, and documentation health.
+            {isAdmin && " Click any tag to rename, merge, or delete it."}
           </p>
         </div>
       </div>
@@ -158,45 +508,11 @@ export default function TagAnalytics() {
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Tag className="w-4 h-4" style={{ color: ACCENT }} />
               Top 30 Tags by Usage
+              {isAdmin && <span className="text-[10px] text-muted-foreground font-normal">(click bar to manage)</span>}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ChartCanvas
-              id="top-tags-chart"
-              height={400}
-              render={(ctx) => new Chart(ctx, {
-                type: "bar",
-                data: {
-                  labels: topTags.map(t => t.tag.length > 20 ? t.tag.slice(0, 18) + "…" : t.tag),
-                  datasets: [{
-                    label: "SOPs using this tag",
-                    data: topTags.map(t => t.count),
-                    backgroundColor: topTags.map((_, i) => PALETTE[i % PALETTE.length] + "CC"),
-                    borderColor: topTags.map((_, i) => PALETTE[i % PALETTE.length]),
-                    borderWidth: 1,
-                    borderRadius: 4,
-                  }],
-                },
-                options: {
-                  indexAxis: "y",
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                      callbacks: {
-                        title: (items) => topTags[items[0].dataIndex]?.tag ?? "",
-                        label: (item) => `Used in ${item.raw} SOPs`,
-                      },
-                    },
-                  },
-                  scales: {
-                    x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#888" } },
-                    y: { grid: { display: false }, ticks: { color: "#ccc", font: { size: 11 } } },
-                  },
-                },
-              })}
-            />
+            <ChartCanvas id="top-tags-chart" height={400} render={renderTopTagsChart} />
           </CardContent>
         </Card>
 
@@ -209,37 +525,7 @@ export default function TagAnalytics() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ChartCanvas
-              id="category-chart"
-              height={300}
-              render={(ctx) => new Chart(ctx, {
-                type: "doughnut",
-                data: {
-                  labels: categoryBreakdown.map(c => c.category),
-                  datasets: [{
-                    data: categoryBreakdown.map(c => c.uniqueTags),
-                    backgroundColor: categoryBreakdown.map((_, i) => PALETTE[i % PALETTE.length] + "CC"),
-                    borderColor: "rgba(0,0,0,0.2)",
-                    borderWidth: 1,
-                  }],
-                },
-                options: {
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  plugins: {
-                    legend: { position: "right", labels: { color: "#ccc", font: { size: 11 }, boxWidth: 12 } },
-                    tooltip: {
-                      callbacks: {
-                        label: (item) => {
-                          const cat = categoryBreakdown[item.dataIndex];
-                          return `${cat.uniqueTags} unique tags · ${cat.sopCount} SOPs · ${cat.avgTagsPerSop} avg/SOP`;
-                        },
-                      },
-                    },
-                  },
-                },
-              })}
-            />
+            <ChartCanvas id="category-chart" height={300} render={renderCategoryChart} />
             {/* Category table */}
             <div className="mt-4 max-h-48 overflow-y-auto">
               <table className="w-full text-xs">
@@ -343,14 +629,15 @@ export default function TagAnalytics() {
         <CardContent>
           <div className="flex flex-wrap gap-1.5 max-h-64 overflow-y-auto">
             {filteredTags.map(t => (
-              <span
+              <button
                 key={t.tag}
-                className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-border hover:border-primary/50 transition-colors cursor-default"
-                title={`Used in ${t.count} SOP(s)`}
+                onClick={() => setSelectedTag(t.tag)}
+                className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-border hover:border-primary/50 hover:bg-accent/30 transition-colors cursor-pointer"
+                title={`Used in ${t.count} SOP(s) — click to view/manage`}
               >
                 <span className="text-foreground">{t.tag}</span>
                 <span className="text-[10px] text-muted-foreground font-mono">{t.count}</span>
-              </span>
+              </button>
             ))}
             {filteredTags.length === 0 && (
               <span className="text-xs text-muted-foreground">No tags match "{tagSearch}"</span>
@@ -371,17 +658,18 @@ export default function TagAnalytics() {
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground mb-3">
-              Tags used by only one SOP — potential cleanup candidates or niche specialisations.
+              Tags used by only one SOP — potential cleanup candidates or niche specialisations. Click to manage.
             </p>
             <div className="flex flex-wrap gap-1.5">
               {(showAllLowFreq ? lowFreqTags : lowFreqTags.slice(0, 40)).map(t => (
-                <span
+                <button
                   key={t.tag}
-                  className="text-xs px-2 py-0.5 rounded-full border border-amber-500/20 bg-amber-500/5 text-amber-300 cursor-default"
-                  title={`SOP IDs: ${t.sopIds.join(", ")}`}
+                  onClick={() => setSelectedTag(t.tag)}
+                  className="text-xs px-2 py-0.5 rounded-full border border-amber-500/20 bg-amber-500/5 text-amber-300 cursor-pointer hover:bg-amber-500/15 transition-colors"
+                  title={`SOP IDs: ${t.sopIds.join(", ")} — click to manage`}
                 >
                   {t.tag}
-                </span>
+                </button>
               ))}
             </div>
             {lowFreqTags.length > 40 && (

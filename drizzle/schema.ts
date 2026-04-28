@@ -3223,3 +3223,22 @@ export const complianceAlertConfig = mysqlTable("compliance_alert_config", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 export type ComplianceAlertConfig = typeof complianceAlertConfig.$inferSelect;
+
+
+// ─── SOP RECOMMENDATION FEEDBACK ────────────────────────────────────────────
+// Tracks analyst votes (up/down) on SOP recommendations shown in cases/reports.
+// Used to tune recommendation scoring over time.
+export const sopRecommendationFeedback = mysqlTable("sop_recommendation_feedback", {
+  id: int("id").autoincrement().primaryKey(),
+  sopId: int("sopId").notNull(),
+  /** The context type where the recommendation was shown */
+  contextType: varchar("contextType", { length: 32 }).notNull(), // 'case' | 'report'
+  /** The case or report ID */
+  contextId: varchar("contextId", { length: 128 }),
+  userId: int("userId").notNull(),
+  /** 1 = thumbs up, -1 = thumbs down */
+  vote: int("vote").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type SopRecommendationFeedback = typeof sopRecommendationFeedback.$inferSelect;
+export type InsertSopRecommendationFeedback = typeof sopRecommendationFeedback.$inferInsert;
