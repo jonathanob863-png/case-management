@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { STALE_STATIC } from "../lib/queryConfig";
 
-type TrackId = "4-week" | "8-week" | "12-week";
+type TrackId = "4-week" | "8-week" | "12-week" | "gdpr";
 
 // ─── Tab type ────────────────────────────────────────────────────────────────
 type Tab = "training" | "practice";
@@ -48,12 +48,20 @@ const TRACK_INFO: Record<TrackId, { label: string; color: string; icon: string; 
     audience: "Complete beginners with no prior intelligence experience",
     weeks: 12,
   },
+  "gdpr": {
+    label: "GDPR & Data Protection",
+    color: "text-violet-400 border-violet-400/30 bg-violet-400/10",
+    icon: "🛡️",
+    audience: "All analysts, compliance officers, and data protection leads",
+    weeks: 4,
+  },
 };
 
 const TRACK_LABELS: Record<TrackId, string> = {
   "4-week": "4-Week Accelerated",
   "8-week": "8-Week Standard",
   "12-week": "12-Week Foundation",
+  "gdpr": "GDPR & Data Protection",
 };
 
 const ASSIGNMENT_STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {

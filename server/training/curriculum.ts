@@ -2,6 +2,8 @@
 // Curriculum Data — All Tracks, Modules, Quizzes, and Practice Assignments
 // Generated from SOPs and Working Instructions — April 2026
 
+import { gdprModules, gdprAssignments, gdprTrack } from "./gdpr-curriculum";
+
 export type QuizQuestion = {
   id: string;
   question: string;
@@ -33,7 +35,7 @@ export type PracticeAssignment = {
 export type TrainingTrack = {
   id: string;
   name: string;
-  durationWeeks: 4 | 8 | 12;
+  durationWeeks: number;
   description: string;
   targetAudience: string;
   moduleIds: string[];
@@ -2990,7 +2992,12 @@ Completing this training programme is the beginning of your professional develop
         explanation: "The professional standard encompasses integrity (report what the evidence shows), objectivity (follow the evidence), confidentiality (protect sensitive information), accountability (own your work), and continuous learning (the profession never stands still)."
       }
     ]
-  }
+  },
+
+  // ═══════════════════════════════════════════════════════════════════
+  // GDPR & DATA PROTECTION COMPLIANCE MODULES
+  // ═══════════════════════════════════════════════════════════════════
+  ...gdprModules,
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3165,6 +3172,7 @@ Produce a combined DDRS + ORP report for Meridian Consulting Group Ltd and Marcu
 - **Needs Improvement (0–4):** Poor structure, unprofessional language, or missing sections.
     `,
   },
+  ...gdprAssignments,
 ];
 
 
@@ -3200,6 +3208,7 @@ export const tracks: TrainingTrack[] = [
     moduleIds: ["w1m1", "w1m2", "w1m3", "w1m4", "w2m1", "w2m2", "w3m1", "w3m2", "w4m1", "w4m2", "w5m1", "w5m2", "w6m1", "w9m1", "w10m1", "w11m1", "w12m1"],
     assignmentIds: ["pa-w1", "pa-w2"],
   },
+  gdprTrack,
 ];
 
 // Build a curriculum object keyed by track ID for easy lookup
@@ -3342,6 +3351,33 @@ export const curriculum = {
         weekNumber: 12,
         title: "Week 12 — Final Assessment & Certification",
         modules: modules.filter(m => m.id.startsWith("w12")),
+      },
+    ],
+  },
+  "gdpr": {
+    title: gdprTrack.name,
+    description: gdprTrack.description,
+    totalWeeks: gdprTrack.durationWeeks,
+    weeks: [
+      {
+        weekNumber: 1,
+        title: "Week 1 — GDPR Foundations & Lawful Basis",
+        modules: modules.filter(m => m.id === "gdpr-m1" || m.id === "gdpr-m2"),
+      },
+      {
+        weekNumber: 2,
+        title: "Week 2 — Data Subject Rights & Breach Notification",
+        modules: modules.filter(m => m.id === "gdpr-m3" || m.id === "gdpr-m4"),
+      },
+      {
+        weekNumber: 3,
+        title: "Week 3 — DPIAs & International Transfers",
+        modules: modules.filter(m => m.id === "gdpr-m5" || m.id === "gdpr-m6"),
+      },
+      {
+        weekNumber: 4,
+        title: "Week 4 — Practice Assignment & Assessment",
+        modules: [],
       },
     ],
   },

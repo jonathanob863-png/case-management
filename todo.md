@@ -4563,3 +4563,23 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Browser E2E test: enroll in 12-week track
 - [x] BUG FIX: Training Portal enrollment detection — used enrollmentData instead of progressData for track card state; added invalidation on enroll mutation
 - [x] Created LMS database tables (lms_enrollments, lms_progress, lms_quiz_attempts, lms_assignments) via create-lms-tables.mjs
+
+## LMS Enhancements Batch (Apr 28)
+
+### Video Support in LMS Modules
+- [x] Add videoUrl field to curriculum module type definition (ALREADY EXISTED)
+- [x] Add sample video URLs to select modules across all 3 tracks (ALREADY EXISTED — all 18 modules have videoUrl)
+- [x] Build video player component in module detail view (ALREADY EXISTED — YouTube embed + HTML5 video)
+- [x] Add video completion tracking (optional — mark module progress after video watched) (ALREADY EXISTED)
+
+### Practice Assignments Grading Workflow
+- [x] Build admin grading UI panel in Training Portal (ALREADY EXISTED — pending alert banner + full grading view)
+- [x] Add score slider/input, feedback textarea, and approve/reject actions (ALREADY EXISTED — 0-100% slider + notes)
+- [x] Show grading history and feedback to trainees on their assignment view (ALREADY EXISTED)
+- [x] Add toast notifications for successful grading (ALREADY EXISTED)
+
+### GDPR Training Course
+- [x] Build GDPR training course curriculum (6 modules: Foundations, Lawful Basis, DSARs, Breach Notification, DPIAs, International Transfers)
+- [x] Add scenario-based quiz questions for each module (30 questions total, 5 per module)
+- [x] Add GDPR course as new "gdpr" track in LMS curriculum (4 weeks, 6 modules)
+- [x] Write tests for GDPR course content and quiz scoring (39 tests passing)

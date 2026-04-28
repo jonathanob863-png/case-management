@@ -13,7 +13,7 @@ import { logger } from "../logger";
 export const lmsRouter = router({
   // Get the full curriculum for a given track
   getCurriculum: protectedProcedure
-    .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week"]) }))
+    .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week", "gdpr"]) }))
     .query(async ({ input, ctx }) => {
       const now = Date.now();
       const userId = ctx.user.id;
@@ -75,7 +75,7 @@ export const lmsRouter = router({
 
   // Enroll in a track
   enroll: protectedProcedure
-    .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week"]) }))
+    .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week", "gdpr"]) }))
     .mutation(async ({ input, ctx }) => {
       const now = Date.now();
       const userId = ctx.user.id;
@@ -97,7 +97,7 @@ export const lmsRouter = router({
   // Mark a module as started / update time spent
   updateProgress: protectedProcedure
     .input(z.object({
-      trackId: z.enum(["4-week", "8-week", "12-week"]),
+      trackId: z.enum(["4-week", "8-week", "12-week", "gdpr"]),
       moduleId: z.string().max(1024),
       weekNumber: z.number(),
       completed: z.boolean().optional(),
@@ -136,7 +136,7 @@ export const lmsRouter = router({
   // Get quiz questions for a module (without answers)
   getQuiz: protectedProcedure
     .input(z.object({
-      trackId: z.enum(["4-week", "8-week", "12-week"]),
+      trackId: z.enum(["4-week", "8-week", "12-week", "gdpr"]),
       moduleId: z.string().max(1024),
     }))
     .query(async ({ input, ctx }) => {
@@ -164,7 +164,7 @@ export const lmsRouter = router({
   // Submit quiz answers
   submitQuiz: protectedProcedure
     .input(z.object({
-      trackId: z.enum(["4-week", "8-week", "12-week"]),
+      trackId: z.enum(["4-week", "8-week", "12-week", "gdpr"]),
       moduleId: z.string().max(1024),
       answers: z.record(z.string(), z.string()), // questionId -> selectedOption
     }))
@@ -240,7 +240,7 @@ export const lmsRouter = router({
 
   // Get all practice assignments for a track
   getAssignments: protectedProcedure
-    .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week"]) }))
+    .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week", "gdpr"]) }))
     .query(async ({ input, ctx }) => {
       const userId = ctx.user.id;
 
@@ -273,7 +273,7 @@ export const lmsRouter = router({
   // Submit or save a practice assignment
   submitAssignment: protectedProcedure
     .input(z.object({
-      trackId: z.enum(["4-week", "8-week", "12-week"]),
+      trackId: z.enum(["4-week", "8-week", "12-week", "gdpr"]),
       assignmentId: z.string().max(1024),
       weekNumber: z.number(),
       title: z.string().max(512),
@@ -369,7 +369,7 @@ export const lmsRouter = router({
 
   // Check if a track is fully complete and auto-issue certificate
   checkTrackCompletion: protectedProcedure
-    .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week"]) }))
+    .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week", "gdpr"]) }))
     .mutation(async ({ input, ctx }) => {
       const userId = ctx.user.id;
       const track = curriculum[input.trackId];
