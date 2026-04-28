@@ -723,7 +723,7 @@ function SummaryDashboard({ onNavigate, onRerunWizard }: { onNavigate: (view: Vi
   useMemo(() => {
     if (!prefsInitialized) {
       setLocalOrder([...tileOrder]);
-      setLocalVisible(new Set(visibleSet));
+      setLocalVisible(new Set<string>(visibleSet));
       setPrefsInitialized(true);
     }
   }, [tileOrder, visibleSet, prefsInitialized]);

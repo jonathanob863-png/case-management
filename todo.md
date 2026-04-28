@@ -4541,3 +4541,10 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Frontend: threshold configuration panel (per-framework slider/input + enable toggle)
 - [x] Frontend: alert history display showing recent triggered alerts
 - [x] Tests: complianceDashboardEnhancements.test.ts (16 tests covering trends, prefs, alerts)
+
+## Bug Fixes (Apr 28)
+
+- [x] BUG: SOP page — filtered out 282 section-heading tags ("1. Purpose", etc.) from tag cloud; real keyword tags remain
+- [x] BUG: Training Portal enrollment — replaced all 20 drizzle db.execute() calls with rawQuery/rawExecute in lms.ts; enrollment now works
+- [x] BUG: Intel Hub map — added getMapsApiKey tRPC endpoint; Map.tsx now fetches API key from server when VITE_GOOGLE_MAPS_API_KEY is not set
+- [x] BUG: RAZOR Manage Feeds — fixed SQL column mismatches (tile_order→sort_order, title→label, removed params_json); 15 tiles now load correctly

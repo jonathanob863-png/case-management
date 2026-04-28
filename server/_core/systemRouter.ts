@@ -54,6 +54,11 @@ async function logSetupAudit(opts: {
 }
 
 export const systemRouter = router({
+  /** Return the Google Maps API key for client-side map loading */
+  getMapsApiKey: protectedProcedure.query(() => {
+    return { key: ENV.googleMapsApiKey || null };
+  }),
+
   /** Safe deployment configuration — no secrets, only booleans and non-sensitive values */
   deploymentConfig: adminProcedure.query(() => {
     const modules = getModuleStatus();

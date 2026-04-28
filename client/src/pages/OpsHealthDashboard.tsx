@@ -2087,7 +2087,7 @@ function ResponseTimePanel() {
 // ─── Latency Trend Chart ──────────────────────────────────────────────────────
 function LatencyChart({ data }: { data: any[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {{
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || data.length === 0) return;
     const ctx = canvas.getContext('2d');

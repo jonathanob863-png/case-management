@@ -680,8 +680,19 @@ export const razorRouter = router({
   // ── Monitor Tile Management ────────────────────────────────────────────────
   getMonitorTiles: protectedProcedure
     .query(async () => {
-        const rows = await rawQuery(`SELECT * FROM razor_monitor_tiles ORDER BY tile_order ASC`) as any[];
-        return (rows as any[]).map(r => ({ ...r, params: JSON.parse(r.params_json) }));
+        const rows = await rawQuery(`SELECT * FROM razor_monitor_tiles ORDER BY sort_order ASC`) as any[];
+        return (rows as any[]).map(r => ({
+          id: String(r.id),
+          monitorId: r.monitor_id,
+          title: r.label,
+          type: r.layer,
+          order: r.sort_order,
+          active: !!r.active,
+          description: r.description,
+          icon: r.icon,
+          region: r.region,
+          params: {},
+        }));
     }),
 
   saveMonitorTiles: protectedProcedure
@@ -698,8 +709,8 @@ export const razorRouter = router({
             await conn.execute("DELETE FROM razor_monitor_tiles", []);
             for (const tile of input) {
               await conn.execute(
-                `INSERT INTO razor_monitor_tiles (id, title, type, tile_order, params_json) VALUES (?, ?, ?, ?, ?)`,
-                [tile.id, tile.title, tile.type, tile.order, JSON.stringify(tile.params)]
+                `INSERT INTO razor_monitor_tiles (monitor_id, label, layer, sort_order, active, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)`,
+                [tile.id, tile.title, tile.type, tile.order, Date.now(), Date.now()]
               );
             }
           });
@@ -1210,11 +1221,11 @@ export const razorRouter = router({
     }))
     .mutation(async ({ input }) => {
       const id = `tile_${Date.now()}`;
-      const maxOrder = await rawQuery(`SELECT COALESCE(MAX(tile_order), 0) as mx FROM razor_monitor_tiles`) as any[];
+      const maxOrder = await rawQuery(`SELECT COALESCE(MAX(sort_order), 0) as mx FROM razor_monitor_tiles`) as any[];
       const order = (maxOrder[0]?.mx ?? 0) + 1;
       await rawExecute(
-        `INSERT INTO razor_monitor_tiles (id, title, type, tile_order, params_json) VALUES (?, ?, ?, ?, ?)`,
-        [id, input.title, input.type, order, JSON.stringify(input.params)]
+        `INSERT INTO razor_monitor_tiles (monitor_id, label, layer, sort_order, active, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)`,
+        [id, input.title, input.type, order, Date.now(), Date.now()]
       );
       return { id, success: true };
     }),
@@ -1229,9 +1240,9 @@ export const razorRouter = router({
     .mutation(async ({ input }) => {
       const updates: string[] = [];
       const params: any[] = [];
-      if (input.title) { updates.push('title = ?'); params.push(input.title); }
-      if (input.type) { updates.push('type = ?'); params.push(input.type); }
-      if (input.params !== undefined) { updates.push('params_json = ?'); params.push(JSON.stringify(input.params)); }
+      if (input.title) { updates.push('label = ?'); params.push(input.title); }
+      if (input.type) { updates.push('layer = ?'); params.push(input.type); }
+      updates.push('updated_at = ?'); params.push(Date.now());
       if (updates.length === 0) return { success: true };
       params.push(input.id);
       await rawExecute(`UPDATE razor_monitor_tiles SET ${updates.join(', ')} WHERE id = ?`, params);
@@ -1249,7 +1260,7 @@ export const razorRouter = router({
     .input(z.array(z.object({ id: z.string(), order: z.number() })))
     .mutation(async ({ input }) => {
       for (const tile of input) {
-        await rawExecute(`UPDATE razor_monitor_tiles SET tile_order = ? WHERE id = ?`, [tile.order, tile.id]);
+        await rawExecute(`UPDATE razor_monitor_tiles SET sort_order = ? WHERE id = ?`, [tile.order, tile.id]);
       }
       return { success: true };
     }),

@@ -515,7 +515,7 @@ function SopCard({
       {/* Tags */}
       {sop.tags && (
         <div className="flex gap-1 flex-wrap">
-          {sop.tags.split(",").map((t: string) => t.trim()).filter(Boolean).map((tag: string) => (
+          {sop.tags.split(",").map((t: string) => t.trim()).filter(Boolean).filter((t: string) => !/^\d+\.\s/.test(t)).map((tag: string) => (
             <button key={tag} onClick={() => setTagFilter(tagFilter === tag ? "" : tag)} className="text-[10px] px-2 py-0.5 rounded-full transition-colors" style={{ background: tagFilter === tag ? "rgba(30,144,255,0.25)" : "rgba(30,144,255,0.1)", color: "var(--primary)" }}>{tag}</button>
           ))}
         </div>
@@ -657,7 +657,7 @@ export default function SopBot() {
     return groups;
   }, [filteredSops]);
 
-  const allTags: string[] = Array.from(new Set((sops ?? []).flatMap((s: any) => s.tags ? s.tags.split(",").map((t: string) => t.trim()).filter(Boolean) : [])));
+  const allTags: string[] = Array.from(new Set((sops ?? []).flatMap((s: any) => s.tags ? s.tags.split(",").map((t: string) => t.trim()).filter(Boolean).filter((t: string) => !/^\d+\.\s/.test(t)) : [])));
 
   const handleAsk = () => {
     if (!aiQuestion.trim()) return;

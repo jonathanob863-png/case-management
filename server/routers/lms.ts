@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure } from "../_core/trpc";
-import { getDb } from "../db";
-import { rawQuery, rawExecute, rawQueryScoped, rawExecuteScoped } from "../rawDb";
+import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 import { sendEmailNotification } from "../emailNotifications";
 import { curriculum, practiceAssignments, type TrainingTrack } from "../training/curriculum";
@@ -16,34 +15,33 @@ export const lmsRouter = router({
   getCurriculum: protectedProcedure
     .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week"]) }))
     .query(async ({ input, ctx }) => {
-      const db = await getDb();
       const now = Date.now();
       const userId = ctx.user.id;
 
       // Get enrollment
-      const [enrollmentRows] = await db.execute(
+      const enrollmentRows = await rawQuery<any>(
         "SELECT * FROM lms_enrollments WHERE userId = ? AND trackId = ?",
         [userId, input.trackId]
-      ) as any;
-      const enrollment = (enrollmentRows as any[])[0] || null;
+      );
+      const enrollment = enrollmentRows[0] || null;
 
       // Get all progress records for this user/track
-      const [progressRows] = await db.execute(
+      const progressRows = await rawQuery<any>(
         "SELECT * FROM lms_progress WHERE userId = ? AND trackId = ?",
         [userId, input.trackId]
-      ) as any;
+      );
       const progressMap = new Map<string, any>();
-      for (const p of progressRows as any[]) {
+      for (const p of progressRows) {
         progressMap.set(p.moduleId, p);
       }
 
       // Get latest quiz attempt per module
-      const [quizRows] = await db.execute(
+      const quizRows = await rawQuery<any>(
         "SELECT moduleId, MAX(score) as bestScore, MAX(passed) as passed, COUNT(*) as attempts FROM lms_quiz_attempts WHERE userId = ? AND trackId = ? GROUP BY moduleId",
         [userId, input.trackId]
-      ) as any;
+      );
       const quizMap = new Map<string, any>();
-      for (const q of quizRows as any[]) {
+      for (const q of quizRows) {
         quizMap.set(q.moduleId, q);
       }
 
@@ -79,7 +77,6 @@ export const lmsRouter = router({
   enroll: protectedProcedure
     .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week"]) }))
     .mutation(async ({ input, ctx }) => {
-      const db = await getDb();
       const now = Date.now();
       const userId = ctx.user.id;
 
@@ -87,7 +84,7 @@ export const lmsRouter = router({
       const weeksMs = track.totalWeeks * 7 * 24 * 60 * 60 * 1000;
       const targetCompletion = now + weeksMs;
 
-      await db.execute(
+      await rawExecute(
         `INSERT INTO lms_enrollments (id, userId, trackId, enrolledAt, targetCompletionDate, status)
          VALUES (UUID(), ?, ?, ?, ?, 'active')
          ON DUPLICATE KEY UPDATE status = 'active', enrolledAt = ?, targetCompletionDate = ?`,
@@ -107,13 +104,12 @@ export const lmsRouter = router({
       timeSpentSeconds: z.number().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = await getDb();
       const now = Date.now();
       const userId = ctx.user.id;
 
       const completedAt = input.completed ? now : null;
 
-      await db.execute(
+      await rawExecute(
         `INSERT INTO lms_progress (id, userId, trackId, moduleId, weekNumber, completed, completedAt, timeSpentSeconds, createdAt, updatedAt)
          VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE
@@ -173,7 +169,6 @@ export const lmsRouter = router({
       answers: z.record(z.string(), z.string()), // questionId -> selectedOption
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = await getDb();
       const now = Date.now();
       const userId = ctx.user.id;
 
@@ -209,14 +204,14 @@ export const lmsRouter = router({
       const passed = score >= 70; // 70% passing score
 
       // Get attempt number
-      const [attemptRows] = await db.execute(
+      const attemptRows = await rawQuery<any>(
         "SELECT COUNT(*) as count FROM lms_quiz_attempts WHERE userId = ? AND moduleId = ?",
         [userId, input.moduleId]
-      ) as any;
-      const attemptNumber = ((attemptRows as any[])[0]?.count ?? 0) + 1;
+      );
+      const attemptNumber = (attemptRows[0]?.count ?? 0) + 1;
 
       // Save attempt
-      await db.execute(
+      await rawExecute(
         `INSERT INTO lms_quiz_attempts (id, userId, moduleId, trackId, answers, score, totalQuestions, passed, attemptNumber, createdAt)
          VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [userId, input.moduleId, input.trackId, JSON.stringify(input.answers), score, questions.length, passed ? 1 : 0, attemptNumber, now]
@@ -224,7 +219,7 @@ export const lmsRouter = router({
 
       // If passed, mark module as complete
       if (passed) {
-        await db.execute(
+        await rawExecute(
           `INSERT INTO lms_progress (id, userId, trackId, moduleId, weekNumber, completed, completedAt, timeSpentSeconds, createdAt, updatedAt)
            VALUES (UUID(), ?, ?, ?, ?, 1, ?, 0, ?, ?)
            ON DUPLICATE KEY UPDATE completed = 1, completedAt = COALESCE(completedAt, VALUES(completedAt)), updatedAt = VALUES(updatedAt)`,
@@ -247,15 +242,14 @@ export const lmsRouter = router({
   getAssignments: protectedProcedure
     .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week"]) }))
     .query(async ({ input, ctx }) => {
-      const db = await getDb();
       const userId = ctx.user.id;
 
-      const [submissionRows] = await db.execute(
+      const submissionRows = await rawQuery<any>(
         "SELECT * FROM lms_assignments WHERE userId = ? AND trackId = ?",
         [userId, input.trackId]
-      ) as any;
+      );
       const submissionMap = new Map<string, any>();
-      for (const s of submissionRows as any[]) {
+      for (const s of submissionRows) {
         submissionMap.set(s.assignmentId, s);
       }
 
@@ -287,14 +281,13 @@ export const lmsRouter = router({
       isDraft: z.boolean().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = await getDb();
       const now = Date.now();
       const userId = ctx.user.id;
 
       const status = input.isDraft ? "in_progress" : "submitted";
       const submittedAt = input.isDraft ? null : now;
 
-      await db.execute(
+      await rawExecute(
         `INSERT INTO lms_assignments (id, userId, trackId, weekNumber, assignmentId, title, status, submissionText, submittedAt, createdAt, updatedAt)
          VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE
@@ -310,7 +303,7 @@ export const lmsRouter = router({
         const assignment = practiceAssignments.find(a => a.id === input.assignmentId);
         if (assignment) {
           // Generate AI feedback asynchronously
-          generateAIFeedback(db, String(userId), input.assignmentId, input.submissionText, assignment).catch((e: any) => logger.error(e));
+          generateAIFeedback(String(userId), input.assignmentId, input.submissionText, assignment).catch((e: any) => logger.error(e));
         }
       }
 
@@ -321,12 +314,11 @@ export const lmsRouter = router({
   getAssignmentFeedback: protectedProcedure
     .input(z.object({ assignmentId: z.string() }))
     .query(async ({ input, ctx }) => {
-      const db = await getDb();
-      const [rows] = await db.execute(
+      const rows = await rawQuery<any>(
         "SELECT aiFeedback, aiScore, aiGrade, managerFeedback, managerScore, managerGrade, status FROM lms_assignments WHERE userId = ? AND assignmentId = ?",
         [ctx.user.id, input.assignmentId]
-      ) as any;
-      return (rows as any[])[0] || null;
+      );
+      return rows[0] || null;
     }),
 
   // Manager: grade an assignment
@@ -338,7 +330,6 @@ export const lmsRouter = router({
       score: z.number().min(0).max(100),
     }))
     .mutation(async ({ input, ctx }) => {
-      const db = await getDb();
       const now = Date.now();
 
       // Only managers and admins can grade
@@ -348,7 +339,7 @@ export const lmsRouter = router({
 
       const grade = input.score >= 80 ? "Distinction" : input.score >= 65 ? "Merit" : input.score >= 50 ? "Pass" : "Needs Improvement";
 
-      await db.execute(
+      await rawExecute(
         `UPDATE lms_assignments SET managerFeedback = ?, managerScore = ?, managerGrade = ?, gradedBy = ?, gradedAt = ?, status = 'graded', updatedAt = ?
          WHERE userId = ? AND assignmentId = ?`,
         [input.feedback, input.score, grade, ctx.user.name, now, now, input.userId, input.assignmentId]
@@ -360,29 +351,26 @@ export const lmsRouter = router({
   // Get all submissions pending grading (manager view)
   getPendingGrading: protectedProcedure
     .query(async ({ ctx }) => {
-      const db = await getDb();
-
       if (!["manager", "admin"].includes(ctx.user.role ?? "")) {
         return [];
       }
 
-      const [rows] = await db.execute(
+      const rows = await rawQuery<any>(
         `SELECT a.*, u.name as learnerName, u.email as learnerEmail
          FROM lms_assignments a
          LEFT JOIN users u ON a.userId = u.id
          WHERE a.status IN ('submitted', 'graded')
          ORDER BY a.submittedAt DESC
          LIMIT 100`
-      ) as any;
+      );
 
-      return rows as any[];
+      return rows;
     }),
 
   // Check if a track is fully complete and auto-issue certificate
   checkTrackCompletion: protectedProcedure
     .input(z.object({ trackId: z.enum(["4-week", "8-week", "12-week"]) }))
     .mutation(async ({ input, ctx }) => {
-      const db = await getDb();
       const userId = ctx.user.id;
       const track = curriculum[input.trackId];
 
@@ -391,11 +379,11 @@ export const lmsRouter = router({
       if (totalModules === 0) return { completed: false, certId: null };
 
       // Count completed modules
-      const [rows] = await db.execute(
+      const rows = await rawQuery<any>(
         "SELECT COUNT(*) as completedCount FROM lms_progress WHERE userId = ? AND trackId = ? AND completed = 1",
         [userId, input.trackId]
-      ) as any;
-      const completedCount = (rows as any[])[0]?.completedCount ?? 0;
+      );
+      const completedCount = rows[0]?.completedCount ?? 0;
 
       if (completedCount < totalModules) return { completed: false, certId: null, completedCount, totalModules };
 
@@ -416,7 +404,7 @@ export const lmsRouter = router({
       );
 
       // Update enrollment status
-      await db.execute(
+      await rawExecute(
         "UPDATE lms_enrollments SET status = 'completed' WHERE userId = ? AND trackId = ?",
         [userId, input.trackId]
       );
@@ -476,41 +464,39 @@ export const lmsRouter = router({
   // Get overall progress summary for the current user
   getMyProgress: protectedProcedure
     .query(async ({ ctx }) => {
-      const db = await getDb();
       const userId = ctx.user.id;
 
-      const [enrollmentRows] = await db.execute(
+      const enrollmentRows = await rawQuery<any>(
         "SELECT * FROM lms_enrollments WHERE userId = ?",
         [userId]
-      ) as any;
+      );
 
-      const [progressRows] = await db.execute(
+      const progressRows = await rawQuery<any>(
         "SELECT trackId, COUNT(*) as totalModules, SUM(completed) as completedModules FROM lms_progress WHERE userId = ? GROUP BY trackId",
         [userId]
-      ) as any;
+      );
 
-      const [quizRows] = await db.execute(
+      const quizRows = await rawQuery<any>(
         "SELECT trackId, COUNT(DISTINCT moduleId) as quizzesPassed FROM lms_quiz_attempts WHERE userId = ? AND passed = 1 GROUP BY trackId",
         [userId]
-      ) as any;
+      );
 
-      const [assignmentRows] = await db.execute(
+      const assignmentRows = await rawQuery<any>(
         "SELECT trackId, status, COUNT(*) as count FROM lms_assignments WHERE userId = ? GROUP BY trackId, status",
         [userId]
-      ) as any;
+      );
 
       return {
-        enrollments: enrollmentRows as any[],
-        progress: progressRows as any[],
-        quizzes: quizRows as any[],
-        assignments: assignmentRows as any[],
+        enrollments: enrollmentRows,
+        progress: progressRows,
+        quizzes: quizRows,
+        assignments: assignmentRows,
       };
     }),
 });
 
 // Helper: generate AI feedback for a submitted assignment
 async function generateAIFeedback(
-  db: any,
   userId: string,
   assignmentId: string,
   submissionText: string,
@@ -581,12 +567,12 @@ Format your response as JSON with this structure:
 
     const content = response.choices[0]?.message?.content;
     if (!content || typeof content !== 'string') return;
-    const feedback = JSON.parse(content);;
+    const feedback = JSON.parse(content);
     const now = Date.now();
 
-      const feedbackText = `## AI Assessment\n\n**Score:** ${feedback.score}/100\n**Grade:** ${feedback.grade}\n\n### Criteria Feedback\n${Object.entries(feedback.criteriaFeedback).map(([k, v]) => `**${k}:** ${String(v)}`).join("\n\n")}\n\n### Key Strengths\n${feedback.strengths.map((s: string) => `- ${s}`).join("\n")}\n\n### Areas for Improvement\n${feedback.improvements.map((i: string) => `- ${i}`).join("\n")}\n\n### Overall Summary\n${feedback.summary}`;
+    const feedbackText = `## AI Assessment\n\n**Score:** ${feedback.score}/100\n**Grade:** ${feedback.grade}\n\n### Criteria Feedback\n${Object.entries(feedback.criteriaFeedback).map(([k, v]) => `**${k}:** ${String(v)}`).join("\n\n")}\n\n### Key Strengths\n${feedback.strengths.map((s: string) => `- ${s}`).join("\n")}\n\n### Areas for Improvement\n${feedback.improvements.map((i: string) => `- ${i}`).join("\n")}\n\n### Overall Summary\n${feedback.summary}`;
 
-    await db.execute(
+    await rawExecute(
       `UPDATE lms_assignments SET aiFeedback = ?, aiScore = ?, aiGrade = ?, status = 'graded', updatedAt = ?
        WHERE userId = ? AND assignmentId = ?`,
       [feedbackText, feedback.score, feedback.grade, now, userId, assignmentId]
