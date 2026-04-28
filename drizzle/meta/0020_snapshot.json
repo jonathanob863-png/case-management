@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "e89f2967-19a3-406b-b87a-ea90f0bd1abc",
-  "prevId": "d1d55975-b7b2-4828-ba8d-9b1ffa501f7a",
+  "id": "82239c74-4974-458d-a967-a1c27ac88ea2",
+  "prevId": "e89f2967-19a3-406b-b87a-ea90f0bd1abc",
   "tables": {
     "alert_sla_config": {
       "name": "alert_sla_config",
@@ -15876,6 +15876,74 @@
       "compositePrimaryKeys": {
         "sop_recommendation_feedback_id": {
           "name": "sop_recommendation_feedback_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "sop_views": {
+      "name": "sop_views",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "sopId": {
+          "name": "sopId",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "userId": {
+          "name": "userId",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'direct'"
+        },
+        "contextType": {
+          "name": "contextType",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "contextId": {
+          "name": "contextId",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "sop_views_id": {
+          "name": "sop_views_id",
           "columns": [
             "id"
           ]

@@ -4734,12 +4734,13 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests (2 new), README updated, GitHub synced — 1,547 tests passing
 
 ### 2. SOP Usage Tracking
-- [ ] Add `sop_views` DB table (sopId, userId, context, source, timestamp)
-- [ ] Add `sop.trackView` backend procedure — logs SOP views from recommendations
-- [ ] Add `sop.getUsageStats` backend procedure — returns most/least viewed SOPs
-- [ ] Track views when user clicks "Open SOP" from recommendations
-- [ ] Add "Most Viewed" section to Tag Analytics dashboard
-- [ ] Tests, README update, GitHub sync
+- [x] Add `sop_views` DB table (sopId, userId, source, contextType, contextId, timestamp) with indexes
+- [x] Add `sop.trackView` backend procedure — logs SOP views with source context
+- [x] Add `sop.getUsageStats` backend procedure — returns most/least viewed, trending, never-viewed, daily views, by-source
+- [x] Track views when user clicks "Open SOP" from recommendations (SopRecommendations component)
+- [x] Track views when user clicks SOP title or Open button in SOP Bot library
+- [x] Add "SOP Usage Tracking" section to Tag Analytics dashboard with KPI cards, daily views chart, source doughnut, most viewed, trending, never-viewed
+- [x] Tests (4 new: trackView x2, getUsageStats x2), README updated, GitHub synced — 1,551 tests passing
 
 ### 3. Bulk Tag Operations
 - [ ] Add `sop.bulkRenameTags` backend procedure — rename multiple tags at once

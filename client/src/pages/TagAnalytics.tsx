@@ -565,9 +565,252 @@ function RecommendationAnalyticsSection() {
   );
 }
 
-// ── Main Page ────────────────────────────────────────────────────────────────
-export default function TagAnalytics() {
-  const { data, isLoading, error } = trpc.sopRecommendations.getTagAnalytics.useQuery(undefined, {
+// ── SOP Usage Tracking Section ──────────────────────────────────────────────────────────
+function SopUsageSection() {
+  const { data, isLoading } = trpc.sopRecommendations.getUsageStats.useQuery(undefined, {
+    staleTime: 120_000,
+  });
+  const [showNeverViewed, setShowNeverViewed] = useState(false);
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="py-8 flex justify-center">
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data) return null;
+
+  const { totals, mostViewed, bySource, trending, neverViewed, dailyViews } = data;
+  const totalViews = Number(totals.totalViews);
+
+  const sourceColors: Record<string, string> = {
+    recommendation: "#22c55e",
+    browse: "#3b82f6",
+    search: "#f59e0b",
+    direct: "#8b5cf6",
+  };
+
+  const renderDailyChart = useCallback((ctx: CanvasRenderingContext2D) => {
+    return new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: dailyViews.map(d => {
+          const dt = new Date(d.viewDate);
+          return `${dt.getMonth() + 1}/${dt.getDate()}`;
+        }),
+        datasets: [{
+          label: "Views",
+          data: dailyViews.map(d => Number(d.viewCount)),
+          borderColor: "#3b82f6",
+          backgroundColor: "rgba(59,130,246,0.1)",
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { font: { size: 10 }, color: "#9ca3af" }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { font: { size: 10 }, color: "#9ca3af" }, grid: { color: "rgba(255,255,255,0.05)" } },
+        },
+      },
+    });
+  }, [dailyViews]);
+
+  const renderSourceChart = useCallback((ctx: CanvasRenderingContext2D) => {
+    return new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: bySource.map(s => s.source),
+        datasets: [{
+          data: bySource.map(s => Number(s.viewCount)),
+          backgroundColor: bySource.map(s => sourceColors[s.source] || "#6b7280"),
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: "right", labels: { font: { size: 11 }, color: "#d1d5db", padding: 8 } },
+        },
+      },
+    });
+  }, [bySource]);
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <Activity className="w-4 h-4 text-blue-400" />
+          SOP Usage Tracking
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* KPI row */}
+        <div className="grid grid-cols-3 gap-3">
+          <div className="bg-muted/30 rounded-lg p-3 text-center">
+            <div className="text-2xl font-bold text-blue-400">{totalViews}</div>
+            <div className="text-[10px] text-muted-foreground">Total Views</div>
+          </div>
+          <div className="bg-muted/30 rounded-lg p-3 text-center">
+            <div className="text-2xl font-bold text-green-400">{Number(totals.uniqueSopsViewed)}</div>
+            <div className="text-[10px] text-muted-foreground">SOPs Viewed</div>
+          </div>
+          <div className="bg-muted/30 rounded-lg p-3 text-center">
+            <div className="text-2xl font-bold text-purple-400">{Number(totals.uniqueViewers)}</div>
+            <div className="text-[10px] text-muted-foreground">Unique Viewers</div>
+          </div>
+        </div>
+
+        {totalViews === 0 ? (
+          <div className="text-center py-6 text-muted-foreground text-xs">
+            <Activity className="w-8 h-8 mx-auto mb-2 opacity-30" />
+            <p>No SOP views tracked yet.</p>
+            <p className="mt-1">Views are recorded when analysts open SOPs from recommendations or the SOP library.</p>
+          </div>
+        ) : (
+          <>
+            {/* Charts row */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground mb-2">Daily Views (30 days)</div>
+                {dailyViews.length > 0 ? (
+                  <ChartCanvas id="sop-daily-views" height={180} render={renderDailyChart} />
+                ) : (
+                  <div className="text-xs text-muted-foreground text-center py-8">No data yet</div>
+                )}
+              </div>
+              <div>
+                <div className="text-xs font-medium text-muted-foreground mb-2">Views by Source</div>
+                {bySource.length > 0 ? (
+                  <ChartCanvas id="sop-source-chart" height={180} render={renderSourceChart} />
+                ) : (
+                  <div className="text-xs text-muted-foreground text-center py-8">No data yet</div>
+                )}
+              </div>
+            </div>
+
+            {/* Most Viewed + Trending */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
+                  <TrendingUp className="w-3 h-3" /> Most Viewed (All Time)
+                </div>
+                <div className="max-h-48 overflow-y-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border text-muted-foreground">
+                        <th className="text-left py-1 font-medium">SOP</th>
+                        <th className="text-right py-1 font-medium">Views</th>
+                        <th className="text-right py-1 font-medium">Viewers</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mostViewed.map((s, i) => (
+                        <tr key={i} className="border-b border-border/50">
+                          <td className="py-1 truncate max-w-[200px]" title={s.sopTitle ?? ""}>
+                            <a href={`/sop-bot?highlight=${s.sopId}`} target="_blank" rel="noopener noreferrer"
+                              className="hover:underline text-blue-400">
+                              {s.sopTitle ?? `SOP #${s.sopId}`}
+                            </a>
+                          </td>
+                          <td className="text-right py-1 font-mono">{Number(s.viewCount)}</td>
+                          <td className="text-right py-1 font-mono">{Number(s.uniqueViewers)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
+                  <Zap className="w-3 h-3" /> Trending (Last 7 Days)
+                </div>
+                {trending.length > 0 ? (
+                  <div className="max-h-48 overflow-y-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-border text-muted-foreground">
+                          <th className="text-left py-1 font-medium">SOP</th>
+                          <th className="text-right py-1 font-medium">Views</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trending.map((s, i) => (
+                          <tr key={i} className="border-b border-border/50">
+                            <td className="py-1 truncate max-w-[200px]" title={s.sopTitle ?? ""}>
+                              <a href={`/sop-bot?highlight=${s.sopId}`} target="_blank" rel="noopener noreferrer"
+                                className="hover:underline text-blue-400">
+                                {s.sopTitle ?? `SOP #${s.sopId}`}
+                              </a>
+                            </td>
+                            <td className="text-right py-1 font-mono">{Number(s.viewCount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="text-xs text-muted-foreground text-center py-4">No views in the last 7 days</div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Never Viewed SOPs */}
+        {neverViewed.length > 0 && (
+          <div>
+            <button
+              onClick={() => setShowNeverViewed(!showNeverViewed)}
+              className="text-xs font-medium text-muted-foreground flex items-center gap-1 hover:text-foreground transition-colors"
+            >
+              <AlertTriangle className="w-3 h-3 text-amber-400" />
+              Never Viewed SOPs
+              <Badge variant="secondary" className="text-[10px] ml-1">{neverViewed.length}</Badge>
+              {showNeverViewed ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+            {showNeverViewed && (
+              <div className="mt-2 max-h-40 overflow-y-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-border text-muted-foreground">
+                      <th className="text-left py-1 font-medium">SOP</th>
+                      <th className="text-left py-1 font-medium">Category</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {neverViewed.map((s, i) => (
+                      <tr key={i} className="border-b border-border/50">
+                        <td className="py-1 truncate max-w-[200px]">
+                          <a href={`/sop-bot?highlight=${s.sopId}`} target="_blank" rel="noopener noreferrer"
+                            className="hover:underline text-blue-400">
+                            {s.sopTitle ?? `SOP #${s.sopId}`}
+                          </a>
+                        </td>
+                        <td className="py-1 text-muted-foreground">{s.category ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── Main Page ────────────────────────────────────────────────────────────────────────
+export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRecommendations.getTagAnalytics.useQuery(undefined, {
     staleTime: 120_000,
   });
   const { user } = useAuth();
@@ -954,6 +1197,9 @@ export default function TagAnalytics() {
 
       {/* ── Synonym Detection ── */}
       <SynonymDetectionSection isAdmin={isAdmin} />
+
+      {/* ── SOP Usage Tracking ── */}
+      <SopUsageSection />
 
       {/* ── Recommendation Analytics ── */}
       <RecommendationAnalyticsSection />

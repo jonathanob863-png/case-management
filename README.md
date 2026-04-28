@@ -2,7 +2,7 @@
 
 TriveraCore is a full-stack operations platform built for intelligence, investigations, executive protection, financial crime, and compliance teams. It consolidates over 160 operational modules into a single authenticated web application with 9 dedicated workspaces and 135 sidebar navigation items, covering the complete lifecycle from case intake through regulatory audit to executive reporting.
 
-The platform ships with 200+ routes, 110 tRPC routers, 137+ database tables, 124 standard operating procedures (319 keyword tags), 90 reusable UI components, 192 page-level views, 1,547+ automated tests across 73 test suites, 21 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
+The platform ships with 200+ routes, 110 tRPC routers, 137+ database tables, 124 standard operating procedures (319 keyword tags), 90 reusable UI components, 192 page-level views, 1,551+ automated tests across 73 test suites, 21 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
 
 **Codebase:** ~254,000 lines of TypeScript across 609 source files (90K+ server, 140K+ client, 3K schema).
 
@@ -76,7 +76,7 @@ The platform is organised into 9 workspace groups plus a Home dashboard:
 | **Investigations** | HR, supply chain, and background investigations | HR Investigations (10 complaint types), Background Investigations (5 case types), Supply Chain Risk, Entity Graph, Entity Register, Country Risk Profiling |
 | **Compliance & Governance** | Multi-framework regulatory compliance | Compliance Hub, ISO 27001/27009 Audit, DORA Audit, NIST CSF 2.0 Audit, SOC 2 Audit, SOX Audit, ITIL 4 Audit, COBIT Audit, GDPR Compliance, GDPR Breach Register, MCA/RCSA Attestation, AI Governance, Document Vault, Findings Register, Detection Engine |
 | **Operations & Team** | Team management, reporting, and projects | T&D Dashboard, Team Dashboard, Project Dashboard, Team Workload, Hours Capacity, Schedule, Scorecard, Cost Scorecard, Automated Reports, Weekly/Monthly Reports, Analyst Schedules, Coverage Report |
-| **Knowledge Base** | SOPs, training, and documentation | SOP Bot (124 SOPs, 319 keyword tags, AI auto-tag suggestions), Tag Analytics Dashboard (synonym detection, recommendation analytics), Platform Docs, Help Centre (22 FAQs), Training Portal, Training Quizzes, Videos, Knowledge Base, Cybersecurity Skills KB (754 skills) |
+| **Knowledge Base** | SOPs, training, and documentation | SOP Bot (124 SOPs, 319 keyword tags, AI auto-tag suggestions), Tag Analytics Dashboard (synonym detection, recommendation analytics, usage tracking), Platform Docs, Help Centre (22 FAQs), Training Portal, Training Quizzes, Videos, Knowledge Base, Cybersecurity Skills KB (754 skills) |
 | **Administration** | System administration | Admin Console, System Health, Security Log, Identity Governance, SaaS Clients, AI Analysts, Template Manager, Notification Rules, Integrations, API Keys, Deployment Settings, Team Analytics |
 
 ---
@@ -255,7 +255,7 @@ TriveraCore integrates AI across 30+ features using the pluggable `invokeLLM` he
 | Weekly Recap Generation | CMS | AI-generated weekly operational summary from case data |
 | SAR Draft Generation | Financial Crime | Suspicious Activity Report narrative drafting |
 | SOP Bot RAG | Knowledge Base | Question answering against 124 SOPs with 319 keyword tags |
-| SOP Tag Analytics | Knowledge Base | Tag usage statistics, coverage gaps, documentation health, and admin tag management (rename, merge, delete) |
+| SOP Tag Analytics | Knowledge Base | Tag usage statistics, coverage gaps, documentation health, admin tag management (rename, merge, delete), and SOP usage tracking (views by source, trending, never-viewed) |
 | Contextual SOP Recommendations | Case Management, Reports | Tag-based SOP suggestions on case detail views and all 6 report editors, ranked by keyword overlap with feedback-adjusted scoring |
 | SOP Recommendation Feedback | Case Management, Reports | Thumbs-up/down feedback loop on SOP recommendations to tune relevance scoring |
 | AI Auto-Tag Suggestions | Knowledge Base | LLM-powered keyword tag suggestions when creating or editing SOPs, based on title, category, and content |
@@ -750,6 +750,7 @@ Configure alerting with environment variables:
 - **Tag Synonym Detection** — AI-powered synonym scanner on the Tag Analytics dashboard. Analyses all 319 tags to detect semantically equivalent pairs (e.g. "KYC" / "know your customer", "AML" / "anti-money laundering") and presents them with one-click merge. Uses the existing `sop.mergeTag` procedure for execution.
 - **Recommendation Analytics** — Feedback analytics section on the Tag Analytics dashboard showing total votes, upvotes, downvotes, unique voters, approval rate, and top/bottom SOPs ranked by analyst feedback. Includes empty state guidance for teams that haven't started rating recommendations yet.
 - **Tag Auto-Complete** — Typeahead tag input component (`TagAutoComplete`) on both SOP create and edit forms. Queries all existing tags with usage counts, filters as you type, supports keyboard navigation (arrow keys, Enter, Escape, Backspace to remove), and displays tags as removable badges. Reduces duplicates and enforces consistency across the 319-tag vocabulary.
+- **SOP Usage Tracking** — Automatic view tracking when analysts open SOPs from recommendations, the SOP library, or search. Tag Analytics dashboard includes a new "SOP Usage Tracking" section with KPI cards (total views, unique SOPs viewed, unique viewers), daily views line chart (30 days), views-by-source doughnut chart (recommendation, browse, search, direct), most viewed SOPs (all time), trending SOPs (last 7 days), and collapsible never-viewed SOPs list.
 - **Ops Health Anomaly Detection** — Hourly health score snapshots with automatic anomaly detection. When the composite score drops by 15+ points between consecutive snapshots, the system auto-escalates to the project owner and shift handover email list, and logs the event to `health_score_anomalies` for audit.
 - **Ops Health Email Digest** — Configurable daily or weekly HTML email summarising the composite health score (with 4-dimension breakdown), top 5 slowest endpoints, and active alerts. Includes DigestConfigPanel with enable toggle, frequency selector, and Send Now button.
 - **Ops Health PDF Report** — On-demand downloadable report combining health score card, 7-day score trend table, anomaly history, and index suggestions. Opens in a print-ready HTML window for browser Save as PDF.

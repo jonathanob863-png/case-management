@@ -3242,3 +3242,20 @@ export const sopRecommendationFeedback = mysqlTable("sop_recommendation_feedback
 });
 export type SopRecommendationFeedback = typeof sopRecommendationFeedback.$inferSelect;
 export type InsertSopRecommendationFeedback = typeof sopRecommendationFeedback.$inferInsert;
+
+
+// ── SOP Usage Tracking ──────────────────────────────────────────────────────
+export const sopViews = mysqlTable("sop_views", {
+  id: int("id").autoincrement().primaryKey(),
+  sopId: int("sopId").notNull(),
+  userId: int("userId").notNull(),
+  /** Where the view originated: 'recommendation', 'search', 'browse', 'direct' */
+  source: varchar("source", { length: 32 }).notNull().default("direct"),
+  /** Context type if from recommendation: 'case', 'report' */
+  contextType: varchar("contextType", { length: 32 }),
+  /** The case or report ID if from recommendation */
+  contextId: varchar("contextId", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type SopView = typeof sopViews.$inferSelect;
+export type InsertSopView = typeof sopViews.$inferInsert;

@@ -86,6 +86,8 @@ export function SopRecommendations({
     },
   });
 
+  const trackViewMut = trpc.sopRecommendations.trackView.useMutation();
+
   // Don't render if no context or no results
   if (!context && !serviceType && !template) return null;
   if (!isLoading && (!recommendations || recommendations.length === 0)) return null;
@@ -249,6 +251,14 @@ export function SopRecommendations({
                           rel="noopener noreferrer"
                           className="p-1 opacity-0 group-hover:opacity-100 transition-opacity"
                           title="Open in SOP Library"
+                          onClick={() => {
+                            trackViewMut.mutate({
+                              sopId: sop.id,
+                              source: "recommendation",
+                              contextType: contextType,
+                              contextId: contextId,
+                            });
+                          }}
                         >
                           <ExternalLink size={12} className="text-muted-foreground hover:text-primary" />
                         </a>

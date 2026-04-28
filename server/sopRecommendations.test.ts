@@ -827,4 +827,96 @@ describe("sopRecommendations router", () => {
       expect(result).toEqual([]);
     });
   });
+
+  // ── trackView ─────────────────────────────────────────────────────────────
+  describe("trackView", () => {
+    it("inserts a view record with source and context", async () => {
+      const caller = makeCaller();
+      mockRawExecute.mockResolvedValueOnce(undefined);
+
+      const result = await caller.sopRecommendations.trackView({
+        sopId: 42,
+        source: "recommendation",
+        contextType: "case",
+        contextId: "TC-2026-001",
+      });
+
+      expect(result).toEqual({ success: true });
+      expect(mockRawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO sop_views"),
+        [42, 1, "recommendation", "case", "TC-2026-001"]
+      );
+    });
+
+    it("defaults source to direct and null context", async () => {
+      const caller = makeCaller();
+      mockRawExecute.mockResolvedValueOnce(undefined);
+
+      const result = await caller.sopRecommendations.trackView({ sopId: 10 });
+
+      expect(result).toEqual({ success: true });
+      expect(mockRawExecute).toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO sop_views"),
+        [10, 1, "direct", null, null]
+      );
+    });
+  });
+
+  // ── getUsageStats ─────────────────────────────────────────────────────────
+  describe("getUsageStats", () => {
+    it("returns usage statistics", async () => {
+      const caller = makeCaller();
+
+      // totals
+      mockRawQuery.mockResolvedValueOnce([{ totalViews: 150, uniqueSopsViewed: 30, uniqueViewers: 12 }]);
+      // mostViewed
+      mockRawQuery.mockResolvedValueOnce([
+        { sopId: 1, sopTitle: "SOP A", category: "Compliance", tags: "kyc,aml", viewCount: 50, uniqueViewers: 8 },
+      ]);
+      // bySource
+      mockRawQuery.mockResolvedValueOnce([
+        { source: "recommendation", viewCount: 80 },
+        { source: "browse", viewCount: 70 },
+      ]);
+      // trending
+      mockRawQuery.mockResolvedValueOnce([
+        { sopId: 1, sopTitle: "SOP A", category: "Compliance", viewCount: 15 },
+      ]);
+      // neverViewed
+      mockRawQuery.mockResolvedValueOnce([
+        { sopId: 99, sopTitle: "Unused SOP", category: "Training", tags: "onboarding" },
+      ]);
+      // dailyViews
+      mockRawQuery.mockResolvedValueOnce([
+        { viewDate: "2026-04-27", viewCount: 20 },
+        { viewDate: "2026-04-28", viewCount: 25 },
+      ]);
+
+      const result = await caller.sopRecommendations.getUsageStats();
+
+      expect(result.totals.totalViews).toBe(150);
+      expect(result.mostViewed).toHaveLength(1);
+      expect(result.bySource).toHaveLength(2);
+      expect(result.trending).toHaveLength(1);
+      expect(result.neverViewed).toHaveLength(1);
+      expect(result.dailyViews).toHaveLength(2);
+    });
+
+    it("handles empty usage data", async () => {
+      const caller = makeCaller();
+
+      mockRawQuery.mockResolvedValueOnce([{ totalViews: 0, uniqueSopsViewed: 0, uniqueViewers: 0 }]);
+      mockRawQuery.mockResolvedValueOnce([]);
+      mockRawQuery.mockResolvedValueOnce([]);
+      mockRawQuery.mockResolvedValueOnce([]);
+      mockRawQuery.mockResolvedValueOnce([]);
+      mockRawQuery.mockResolvedValueOnce([]);
+
+      const result = await caller.sopRecommendations.getUsageStats();
+
+      expect(result.totals.totalViews).toBe(0);
+      expect(result.mostViewed).toHaveLength(0);
+      expect(result.neverViewed).toHaveLength(0);
+    });
+  });
 });

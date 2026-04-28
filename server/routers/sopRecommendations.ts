@@ -762,4 +762,102 @@ Rules:
       contextBreakdown,
     };
   }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SOP Usage Tracking
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Track an SOP view — called when user clicks "Open SOP" from recommendations, search, or browse */
+  trackView: protectedProcedure
+    .input(z.object({
+      sopId: z.number(),
+      source: z.enum(["recommendation", "search", "browse", "direct"]).default("direct"),
+      contextType: z.string().optional(),
+      contextId: z.string().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      await rawExecute(
+        `INSERT INTO sop_views (sopId, userId, source, contextType, contextId) VALUES (?, ?, ?, ?, ?)`,
+        [input.sopId, ctx.user!.id, input.source, input.contextType ?? null, input.contextId ?? null]
+      );
+      return { success: true };
+    }),
+
+  /** Get SOP usage statistics — most/least viewed, view sources, trending */
+  getUsageStats: protectedProcedure.query(async () => {
+    // Overall totals
+    const [totals] = (await rawQuery(
+      `SELECT
+         COUNT(*) as totalViews,
+         COUNT(DISTINCT sopId) as uniqueSopsViewed,
+         COUNT(DISTINCT userId) as uniqueViewers
+       FROM sop_views`
+    )) as Array<{ totalViews: number; uniqueSopsViewed: number; uniqueViewers: number }>;
+
+    // Most viewed SOPs (all time)
+    const mostViewed = (await rawQuery(
+      `SELECT sv.sopId, s.title as sopTitle, s.category, s.tags,
+              COUNT(*) as viewCount,
+              COUNT(DISTINCT sv.userId) as uniqueViewers
+       FROM sop_views sv
+       LEFT JOIN sops s ON sv.sopId = s.id
+       GROUP BY sv.sopId, s.title, s.category, s.tags
+       ORDER BY viewCount DESC
+       LIMIT 15`
+    )) as Array<{
+      sopId: number; sopTitle: string | null; category: string | null;
+      tags: string | null; viewCount: number; uniqueViewers: number;
+    }>;
+
+    // Views by source
+    const bySource = (await rawQuery(
+      `SELECT source, COUNT(*) as viewCount
+       FROM sop_views
+       GROUP BY source
+       ORDER BY viewCount DESC`
+    )) as Array<{ source: string; viewCount: number }>;
+
+    // Trending SOPs (last 7 days)
+    const trending = (await rawQuery(
+      `SELECT sv.sopId, s.title as sopTitle, s.category,
+              COUNT(*) as viewCount
+       FROM sop_views sv
+       LEFT JOIN sops s ON sv.sopId = s.id
+       WHERE sv.createdAt >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+       GROUP BY sv.sopId, s.title, s.category
+       ORDER BY viewCount DESC
+       LIMIT 10`
+    )) as Array<{
+      sopId: number; sopTitle: string | null; category: string | null; viewCount: number;
+    }>;
+
+    // Never-viewed SOPs
+    const neverViewed = (await rawQuery(
+      `SELECT s.id as sopId, s.title as sopTitle, s.category, s.tags
+       FROM sops s
+       LEFT JOIN sop_views sv ON s.id = sv.sopId
+       WHERE sv.id IS NULL
+       ORDER BY s.title`
+    )) as Array<{
+      sopId: number; sopTitle: string | null; category: string | null; tags: string | null;
+    }>;
+
+    // Daily view counts (last 30 days)
+    const dailyViews = (await rawQuery(
+      `SELECT DATE(createdAt) as viewDate, COUNT(*) as viewCount
+       FROM sop_views
+       WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+       GROUP BY DATE(createdAt)
+       ORDER BY viewDate`
+    )) as Array<{ viewDate: string; viewCount: number }>;
+
+    return {
+      totals: totals ?? { totalViews: 0, uniqueSopsViewed: 0, uniqueViewers: 0 },
+      mostViewed,
+      bySource,
+      trending,
+      neverViewed,
+      dailyViews,
+    };
+  }),
 });

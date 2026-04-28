@@ -458,7 +458,7 @@ function SopCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <button
-            onClick={() => openSopInNewTab(sop)}
+            onClick={() => { trackViewMut.mutate({ sopId: sop.id, source: "browse" }); openSopInNewTab(sop); }}
             className="font-semibold text-sm hover:underline text-left leading-snug"
             style={{ color: "#60a5fa" }}
             title="Open in new tab"
@@ -468,7 +468,7 @@ function SopCard({
         </div>
         {/* Action buttons — compact row */}
         <div className="flex items-center gap-0.5 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
-          <Button size="icon" variant="ghost" className="h-7 w-7" title="Open" onClick={() => openSopInNewTab(sop)}>
+          <Button size="icon" variant="ghost" className="h-7 w-7" title="Open" onClick={() => { trackViewMut.mutate({ sopId: sop.id, source: "browse" }); openSopInNewTab(sop); }}>
             <ExternalLink className="w-3 h-3" />
           </Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Download" onClick={() => downloadSop(sop)}>
@@ -572,6 +572,7 @@ export default function SopBot() {
   const resolveQueryMut = trpc.sop.aiResolveQuery.useMutation();
   const gapMut = trpc.sop.aiAnalyseGaps.useMutation();
   const suggestTagsMut = trpc.sop.suggestTags.useMutation();
+  const trackViewMut = trpc.sopRecommendations.trackView.useMutation();
   const [resolveQuery, setResolveQuery] = useState("");
   const [resolveResult, setResolveResult] = useState<any>(null);
   const [resolveLoading, setResolveLoading] = useState(false);
