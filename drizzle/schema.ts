@@ -3259,3 +3259,27 @@ export const sopViews = mysqlTable("sop_views", {
 });
 export type SopView = typeof sopViews.$inferSelect;
 export type InsertSopView = typeof sopViews.$inferInsert;
+
+// ─── SOP VERSION HISTORY ────────────────────────────────────────────────────────
+// Note: actual DB columns use snake_case (sop_id, edited_by_id, etc.)
+// Procedures in sopRecommendations.ts use rawQuery with actual column names.
+export const sopVersions = mysqlTable("sop_versions", {
+  id: int("id").autoincrement().primaryKey(),
+  sopId: int("sop_id").notNull(),
+  version: varchar("version", { length: 32 }),
+  title: varchar("title", { length: 512 }).notNull(),
+  content: text("content"),
+  tags: varchar("tags", { length: 512 }),
+  driveUrl: varchar("drive_url", { length: 1024 }),
+  owner: varchar("owner", { length: 256 }),
+  editedById: int("edited_by_id"),
+  editedByName: varchar("edited_by_name", { length: 256 }),
+  changeNote: varchar("change_note", { length: 512 }),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  // Added columns
+  category: varchar("category", { length: 128 }),
+  sopType: varchar("sopType", { length: 128 }),
+  changeType: varchar("changeType", { length: 128 }),
+}, (table) => [
+  index("idx_sv_sop_id").on(table.sopId),
+]);

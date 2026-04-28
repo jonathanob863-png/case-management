@@ -10,6 +10,7 @@
  */
 import { z } from "zod";
 import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { rawQuery, rawExecute } from "../rawDb";
 import { safeLLM } from "../llmCircuitBreaker";
 
@@ -1066,5 +1067,116 @@ Rules:
         nonCompliant,
         categoryBreakdown,
       };
+    }),
+
+  // ── SOP Version History (enhanced) ──────────────────────────────────────────────
+  // Uses existing sop_versions table (columns: sop_id, version, title, content, tags,
+  // drive_url, owner, edited_by_id, edited_by_name, change_note, created_at,
+  // + added: category, sopType, changeType)
+
+  /** Get version history for a specific SOP */
+  getSopHistory: protectedProcedure
+    .input(z.object({ sopId: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery(
+        `SELECT id, sop_id, version, title, category, tags, sopType, changeType,
+                change_note, edited_by_id, edited_by_name, created_at
+         FROM sop_versions WHERE sop_id = ? ORDER BY created_at DESC`,
+        [input.sopId]
+      ) as any[];
+      return rows.map((r: any) => ({
+        id: r.id,
+        sopId: r.sop_id,
+        version: r.version,
+        title: r.title,
+        category: r.category,
+        tags: r.tags,
+        sopType: r.sopType,
+        changeType: r.changeType || "updated",
+        changeSummary: r.change_note,
+        changedBy: r.edited_by_id,
+        changedByName: r.edited_by_name,
+        createdAt: typeof r.created_at === "number" ? new Date(r.created_at) : r.created_at,
+      }));
+    }),
+
+  /** Get a specific version's full content for diff comparison */
+  getSopVersion: protectedProcedure
+    .input(z.object({ versionId: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery(
+        `SELECT id, sop_id, version, title, category, content, tags, sopType, changeType,
+                change_note, edited_by_id, edited_by_name, created_at
+         FROM sop_versions WHERE id = ?`,
+        [input.versionId]
+      ) as any[];
+      if (rows.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "Version not found" });
+      const r = rows[0];
+      return {
+        id: r.id,
+        sopId: r.sop_id,
+        version: r.version,
+        title: r.title,
+        category: r.category,
+        content: r.content,
+        tags: r.tags,
+        sopType: r.sopType,
+        changeType: r.changeType || "updated",
+        changeSummary: r.change_note,
+        changedBy: r.edited_by_id,
+        changedByName: r.edited_by_name,
+        createdAt: typeof r.created_at === "number" ? new Date(r.created_at) : r.created_at,
+      };
+    }),
+
+  /** Compare two versions of an SOP */
+  compareSopVersions: protectedProcedure
+    .input(z.object({ versionIdA: z.number(), versionIdB: z.number() }))
+    .query(async ({ input }) => {
+      const rows = await rawQuery(
+        `SELECT id, sop_id, version, title, category, content, tags, sopType, changeType,
+                change_note, edited_by_id, edited_by_name, created_at
+         FROM sop_versions WHERE id IN (?, ?) ORDER BY created_at ASC`,
+        [input.versionIdA, input.versionIdB]
+      ) as any[];
+      if (rows.length < 2) throw new TRPCError({ code: "NOT_FOUND", message: "One or both versions not found" });
+      const [a, b] = rows;
+
+      const diffs: { field: string; before: string; after: string }[] = [];
+      for (const field of ["title", "category", "tags", "sopType"] as const) {
+        const valA = (a[field] || "").toString();
+        const valB = (b[field] || "").toString();
+        if (valA !== valB) diffs.push({ field, before: valA, after: valB });
+      }
+      const contentChanged = (a.content || "") !== (b.content || "");
+
+      return {
+        versionA: { id: a.id, version: a.version, changeType: a.changeType || "updated", changedByName: a.edited_by_name, createdAt: typeof a.created_at === "number" ? new Date(a.created_at) : a.created_at },
+        versionB: { id: b.id, version: b.version, changeType: b.changeType || "updated", changedByName: b.edited_by_name, createdAt: typeof b.created_at === "number" ? new Date(b.created_at) : b.created_at },
+        diffs,
+        contentChanged,
+      };
+    }),
+
+  /** Get recent activity across all SOPs */
+  getRecentSopChanges: protectedProcedure
+    .input(z.object({ limit: z.number().min(1).max(100).default(50) }).optional())
+    .query(async ({ input }) => {
+      const limit = input?.limit ?? 50;
+      const rows = await rawQuery(
+        `SELECT v.id, v.sop_id, v.version, v.title, v.changeType, v.change_note, v.edited_by_name, v.created_at
+         FROM sop_versions v ORDER BY v.created_at DESC LIMIT ?`,
+        [limit]
+      ) as any[];
+      return rows.map((r: any) => ({
+        id: r.id,
+        sopId: r.sop_id,
+        version: r.version,
+        title: r.title,
+        changeType: r.changeType || "updated",
+        changeSummary: r.change_note,
+        changedByName: r.edited_by_name,
+        createdAt: typeof r.created_at === "number" ? new Date(r.created_at) : r.created_at,
+      }));
     }),
 });

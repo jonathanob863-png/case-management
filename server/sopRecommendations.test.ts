@@ -1049,4 +1049,156 @@ describe("sopRecommendations router", () => {
       expect(result.nonCompliantCount).toBe(1);
     });
   });
+
+  // ── SOP Version History ──────────────────────────────────────────────────
+  describe("getSopHistory", () => {
+    it("returns version history for a specific SOP ordered by created_at DESC", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 10, sop_id: 1, version: "v2.0", title: "Updated SOP", category: "Investigation", tags: "osint,social", sopType: "SOP", changeType: "updated", change_note: "Revised section 3", edited_by_id: "user-1", edited_by_name: "Alice", created_at: 1700000000000 },
+        { id: 9, sop_id: 1, version: "v1.0", title: "Original SOP", category: "Investigation", tags: "osint", sopType: "SOP", changeType: "created", change_note: "Initial creation", edited_by_id: "user-1", edited_by_name: "Alice", created_at: 1699000000000 },
+      ]);
+      const result = await caller.sopRecommendations.getSopHistory({ sopId: 1 });
+      expect(result).toHaveLength(2);
+      expect(result[0].id).toBe(10);
+      expect(result[0].sopId).toBe(1);
+      expect(result[0].version).toBe("v2.0");
+      expect(result[0].changeType).toBe("updated");
+      expect(result[0].changeSummary).toBe("Revised section 3");
+      expect(result[0].changedByName).toBe("Alice");
+      expect(result[0].createdAt).toBeInstanceOf(Date);
+      expect(result[1].changeType).toBe("created");
+      expect(mockRawQuery).toHaveBeenCalledWith(
+        expect.stringContaining("FROM sop_versions WHERE sop_id = ?"),
+        [1]
+      );
+    });
+
+    it("returns empty array when no versions exist", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([]);
+      const result = await caller.sopRecommendations.getSopHistory({ sopId: 999 });
+      expect(result).toEqual([]);
+    });
+
+    it("defaults changeType to 'updated' when null", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 5, sop_id: 1, version: "v1.0", title: "SOP", category: null, tags: null, sopType: null, changeType: null, change_note: null, edited_by_id: null, edited_by_name: null, created_at: 1700000000000 },
+      ]);
+      const result = await caller.sopRecommendations.getSopHistory({ sopId: 1 });
+      expect(result[0].changeType).toBe("updated");
+    });
+  });
+
+  describe("getSopVersion", () => {
+    it("returns full version detail including content", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 10, sop_id: 1, version: "v2.0", title: "Updated SOP", category: "Investigation", content: "Step 1: Do this\nStep 2: Do that", tags: "osint,social", sopType: "SOP", changeType: "updated", change_note: "Revised", edited_by_id: "user-1", edited_by_name: "Alice", created_at: 1700000000000 },
+      ]);
+      const result = await caller.sopRecommendations.getSopVersion({ versionId: 10 });
+      expect(result.id).toBe(10);
+      expect(result.sopId).toBe(1);
+      expect(result.content).toBe("Step 1: Do this\nStep 2: Do that");
+      expect(result.title).toBe("Updated SOP");
+      expect(result.category).toBe("Investigation");
+      expect(result.tags).toBe("osint,social");
+      expect(result.changedByName).toBe("Alice");
+      expect(mockRawQuery).toHaveBeenCalledWith(
+        expect.stringContaining("FROM sop_versions WHERE id = ?"),
+        [10]
+      );
+    });
+
+    it("throws when version not found", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([]);
+      await expect(caller.sopRecommendations.getSopVersion({ versionId: 999 })).rejects.toThrow(/Version not found/);
+    });
+  });
+
+  describe("compareSopVersions", () => {
+    it("returns diffs and contentChanged flag between two versions", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 9, sop_id: 1, version: "v1.0", title: "Original SOP", category: "Investigation", content: "Old content", tags: "osint", sopType: "SOP", changeType: "created", change_note: "Initial", edited_by_id: "u1", edited_by_name: "Alice", created_at: 1699000000000 },
+        { id: 10, sop_id: 1, version: "v2.0", title: "Updated SOP", category: "Investigation", content: "New content", tags: "osint,social", sopType: "SOP", changeType: "updated", change_note: "Revised", edited_by_id: "u1", edited_by_name: "Alice", created_at: 1700000000000 },
+      ]);
+      const result = await caller.sopRecommendations.compareSopVersions({ versionIdA: 9, versionIdB: 10 });
+      expect(result.versionA.id).toBe(9);
+      expect(result.versionB.id).toBe(10);
+      expect(result.contentChanged).toBe(true);
+      // title changed
+      const titleDiff = result.diffs.find(d => d.field === "title");
+      expect(titleDiff).toBeDefined();
+      expect(titleDiff!.before).toBe("Original SOP");
+      expect(titleDiff!.after).toBe("Updated SOP");
+      // tags changed
+      const tagsDiff = result.diffs.find(d => d.field === "tags");
+      expect(tagsDiff).toBeDefined();
+      expect(tagsDiff!.before).toBe("osint");
+      expect(tagsDiff!.after).toBe("osint,social");
+    });
+
+    it("returns no diffs when versions are identical", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 9, sop_id: 1, version: "v1.0", title: "SOP", category: "Cat", content: "Same", tags: "a", sopType: "SOP", changeType: "created", change_note: null, edited_by_id: "u1", edited_by_name: "Alice", created_at: 1699000000000 },
+        { id: 10, sop_id: 1, version: "v1.1", title: "SOP", category: "Cat", content: "Same", tags: "a", sopType: "SOP", changeType: "updated", change_note: null, edited_by_id: "u1", edited_by_name: "Alice", created_at: 1700000000000 },
+      ]);
+      const result = await caller.sopRecommendations.compareSopVersions({ versionIdA: 9, versionIdB: 10 });
+      expect(result.diffs).toHaveLength(0);
+      expect(result.contentChanged).toBe(false);
+    });
+
+    it("throws when fewer than 2 versions found", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 9, sop_id: 1, version: "v1.0", title: "SOP", category: "Cat", content: "X", tags: "a", sopType: "SOP", changeType: "created", change_note: null, edited_by_id: "u1", edited_by_name: "Alice", created_at: 1699000000000 },
+      ]);
+      await expect(caller.sopRecommendations.compareSopVersions({ versionIdA: 9, versionIdB: 999 })).rejects.toThrow(/One or both versions not found/);
+    });
+  });
+
+  describe("getRecentSopChanges", () => {
+    it("returns recent changes across all SOPs", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 20, sop_id: 3, version: "v3.0", title: "GDPR Update", changeType: "updated", change_note: "Annual review", edited_by_name: "Carol", created_at: 1700100000000 },
+        { id: 19, sop_id: 1, version: "v2.0", title: "OSINT SOP", changeType: "tags_changed", change_note: "Added tags", edited_by_name: "Alice", created_at: 1700000000000 },
+      ]);
+      const result = await caller.sopRecommendations.getRecentSopChanges({ limit: 10 });
+      expect(result).toHaveLength(2);
+      expect(result[0].id).toBe(20);
+      expect(result[0].sopId).toBe(3);
+      expect(result[0].changeType).toBe("updated");
+      expect(result[0].changeSummary).toBe("Annual review");
+      expect(result[0].changedByName).toBe("Carol");
+      expect(result[0].createdAt).toBeInstanceOf(Date);
+      expect(mockRawQuery).toHaveBeenCalledWith(
+        expect.stringContaining("ORDER BY v.created_at DESC LIMIT ?"),
+        [10]
+      );
+    });
+
+    it("defaults to limit 50 when no input provided", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([]);
+      await caller.sopRecommendations.getRecentSopChanges();
+      expect(mockRawQuery).toHaveBeenCalledWith(
+        expect.stringContaining("LIMIT ?"),
+        [50]
+      );
+    });
+
+    it("defaults changeType to 'updated' when null", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 1, sop_id: 1, version: "v1", title: "Test", changeType: null, change_note: null, edited_by_name: null, created_at: 1700000000000 },
+      ]);
+      const result = await caller.sopRecommendations.getRecentSopChanges({ limit: 5 });
+      expect(result[0].changeType).toBe("updated");
+    });
+  });
 });

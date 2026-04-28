@@ -17,7 +17,8 @@ import {
   Tag, BarChart3, PieChart, AlertTriangle, FileText,
   TrendingUp, Hash, Layers, Loader2, Search, ChevronDown, ChevronUp,
   Pencil, Merge, Trash2, ExternalLink, X, Sparkles, ThumbsUp, ThumbsDown,
-  Activity, Users, RefreshCw, Zap, ArrowRight, Shield, CheckCircle2
+  Activity, Users, RefreshCw, Zap, ArrowRight, Shield, CheckCircle2,
+  History, Clock, User, GitCompare
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -983,6 +984,73 @@ function SopUsageSection() {
   );
 }
 
+// ── Recent SOP Changes Section ────────────────────────────────────────────────────
+function RecentSopChangesSection() {
+  const { data, isLoading } = trpc.sopRecommendations.getRecentSopChanges.useQuery(
+    { limit: 20 },
+    { staleTime: 120_000 }
+  );
+
+  const CHANGE_STYLES: Record<string, { label: string; color: string }> = {
+    created: { label: "Created", color: "#2ed573" },
+    updated: { label: "Updated", color: "#1e90ff" },
+    tags_changed: { label: "Tags", color: "#9c5fff" },
+    deleted: { label: "Deleted", color: "#ff4757" },
+    restored: { label: "Restored", color: "#ffa502" },
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="py-8 flex justify-center">
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data || data.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <History className="w-4 h-4 text-blue-400" />
+          Recent SOP Changes
+          <Badge variant="secondary" className="text-[10px]">{data.length}</Badge>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="max-h-64 overflow-y-auto space-y-1">
+          {data.map((entry: any) => {
+            const style = CHANGE_STYLES[entry.changeType] || CHANGE_STYLES.updated;
+            const date = entry.createdAt ? new Date(entry.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+            return (
+              <div key={entry.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-accent/20 text-xs">
+                <div className="w-2 h-2 rounded-full shrink-0" style={{ background: style.color }} />
+                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded" style={{ background: `${style.color}15`, color: style.color }}>
+                  {style.label}
+                </span>
+                <span className="flex-1 truncate text-foreground font-medium">{entry.title}</span>
+                {entry.changedByName && (
+                  <span className="text-muted-foreground flex items-center gap-1 shrink-0">
+                    <User className="w-3 h-3" />
+                    {entry.changedByName}
+                  </span>
+                )}
+                <span className="text-muted-foreground shrink-0 flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  {date}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 // ── Main Page ────────────────────────────────────────────────────────────────────────
 export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRecommendations.getTagAnalytics.useQuery(undefined, {
     staleTime: 120_000,
@@ -1530,6 +1598,9 @@ export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRe
 
       {/* ── Recommendation Analytics ── */}
       <RecommendationAnalyticsSection />
+
+      {/* ── Recent SOP Changes ── */}
+      <RecentSopChangesSection />
 
       {/* SOPs Without Tags */}
       {sopsNoTags.length > 0 && (

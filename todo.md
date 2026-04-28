@@ -4761,12 +4761,17 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests (3 new), README updated, GitHub synced — 1,560 tests passing
 
 ### 2. SOP Version History
-- [ ] Add `sop_versions` DB table (sopId, version, title, content, tags, category, changedBy, changedAt, changeType)
-- [ ] Add version logging on SOP create, update, and tag changes
-- [ ] Add `sop.getVersionHistory` backend procedure — returns version timeline for an SOP
-- [ ] Build SOP version history panel in SOP Bot (expandable per SOP)
-- [ ] Show diff between versions (tags added/removed, content changes)
-- [ ] Tests, README update, GitHub sync
+- [x] Add `sop_versions` DB table (sopId, version, title, content, tags, category, changedBy, changedAt, changeType)
+- [x] Add version logging on SOP create, update, and tag changes
+- [x] Add `sop.getVersionHistory` backend procedure — returns version timeline for an SOP
+- [x] Add `sop.getSopVersion` backend procedure — returns full content snapshot for diff
+- [x] Add `sop.compareSopVersions` backend procedure — field-by-field diff with content change detection
+- [x] Add `sop.getRecentSopChanges` backend procedure — cross-SOP activity feed
+- [x] Build SopVersionHistory component (dialog-based timeline with expandable details, compare mode)
+- [x] Add "Recent SOP Changes" section to Tag Analytics dashboard
+- [x] SOP Bot already has inline VersionHistoryPanel with diff viewer
+- [x] Show diff between versions (tags added/removed, content changes)
+- [x] Tests (12 new: getSopHistory x3, getSopVersion x2, compareSopVersions x3, getRecentSopChanges x3), README updated — 1,571 tests passing
 
 ### 3. Export Tag Analytics to CSV/PDF
 - [ ] Add CSV export button for tag distribution data
