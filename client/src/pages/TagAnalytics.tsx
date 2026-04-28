@@ -815,11 +815,64 @@ export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRe
   });
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const utils = trpc.useUtils();
 
   const [tagSearch, setTagSearch] = useState("");
   const [showAllLowFreq, setShowAllLowFreq] = useState(false);
   const [showAllGaps, setShowAllGaps] = useState(false);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+
+  // Bulk selection state
+  const [bulkMode, setBulkMode] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<"delete" | "merge" | null>(null);
+  const [bulkMergeTarget, setBulkMergeTarget] = useState("");
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
+
+  const toggleTagSelection = (tag: string) => {
+    setSelectedTags(prev => {
+      const next = new Set(prev);
+      if (next.has(tag)) next.delete(tag); else next.add(tag);
+      return next;
+    });
+  };
+
+  const clearBulkSelection = () => {
+    setSelectedTags(new Set());
+    setBulkAction(null);
+    setBulkMergeTarget("");
+    setBulkConfirmOpen(false);
+  };
+
+  const bulkDeleteMut = trpc.sopRecommendations.bulkDeleteTags.useMutation({
+    onSuccess: (res) => {
+      toast.success(`Deleted ${res.deletedTags.length} tags from ${res.sopsUpdated} SOPs`);
+      clearBulkSelection();
+      utils.sopRecommendations.getTagAnalytics.invalidate();
+      utils.sopRecommendations.getAllTags.invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const bulkMergeMut = trpc.sopRecommendations.bulkMergeTags.useMutation({
+    onSuccess: (res) => {
+      toast.success(`Merged ${res.sourceTags.length} tags into "${res.targetTag}" across ${res.sopsUpdated} SOPs`);
+      clearBulkSelection();
+      utils.sopRecommendations.getTagAnalytics.invalidate();
+      utils.sopRecommendations.getAllTags.invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const executeBulkAction = () => {
+    const tags = [...selectedTags];
+    if (bulkAction === "delete") {
+      bulkDeleteMut.mutate({ tags });
+    } else if (bulkAction === "merge" && bulkMergeTarget.trim()) {
+      bulkMergeMut.mutate({ sourceTags: tags, targetTag: bulkMergeTarget.trim() });
+    }
+    setBulkConfirmOpen(false);
+  };
 
   // Filtered tag distribution
   const filteredTags = useMemo(() => {
@@ -1126,26 +1179,74 @@ export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRe
               Full Tag Distribution
               <Badge variant="secondary" className="text-[10px]">{kpis.uniqueTagCount} tags</Badge>
             </CardTitle>
-            <div className="relative w-56">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search tags..."
-                value={tagSearch}
-                onChange={e => setTagSearch(e.target.value)}
-                className="pl-8 h-8 text-xs"
-              />
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => { setBulkMode(v => !v); if (bulkMode) clearBulkSelection(); }}
+                >
+                  {bulkMode ? <><X size={12} className="mr-1" /> Exit Bulk</> : "Bulk Select"}
+                </Button>
+              )}
+              <div className="relative w-56">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <Input
+                  placeholder="Search tags..."
+                  value={tagSearch}
+                  onChange={e => setTagSearch(e.target.value)}
+                  className="pl-8 h-8 text-xs"
+                />
+              </div>
             </div>
           </div>
         </CardHeader>
         <CardContent>
+          {/* Bulk action toolbar */}
+          {bulkMode && selectedTags.size > 0 && (
+            <div className="flex items-center gap-2 mb-3 p-2 rounded-lg bg-primary/5 border border-primary/20">
+              <Badge variant="secondary" className="text-xs">{selectedTags.size} selected</Badge>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs text-red-400 border-red-500/30 hover:bg-red-500/10"
+                onClick={() => { setBulkAction("delete"); setBulkConfirmOpen(true); }}
+              >
+                <Trash2 size={12} className="mr-1" /> Delete All
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs text-blue-400 border-blue-500/30 hover:bg-blue-500/10"
+                onClick={() => { setBulkAction("merge"); setBulkConfirmOpen(true); }}
+              >
+                <Merge size={12} className="mr-1" /> Merge Into…
+              </Button>
+              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={clearBulkSelection}>
+                Clear
+              </Button>
+            </div>
+          )}
           <div className="flex flex-wrap gap-1.5 max-h-64 overflow-y-auto">
             {filteredTags.map(t => (
               <button
                 key={t.tag}
-                onClick={() => setSelectedTag(t.tag)}
-                className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-border hover:border-primary/50 hover:bg-accent/30 transition-colors cursor-pointer"
-                title={`Used in ${t.count} SOP(s) — click to view/manage`}
+                onClick={() => bulkMode ? toggleTagSelection(t.tag) : setSelectedTag(t.tag)}
+                className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+                  bulkMode && selectedTags.has(t.tag)
+                    ? "border-primary bg-primary/20 text-primary ring-1 ring-primary/40"
+                    : "border-border hover:border-primary/50 hover:bg-accent/30"
+                }`}
+                title={bulkMode ? `Click to ${selectedTags.has(t.tag) ? "deselect" : "select"}` : `Used in ${t.count} SOP(s) — click to view/manage`}
               >
+                {bulkMode && (
+                  <span className={`w-3 h-3 rounded-sm border flex items-center justify-center text-[8px] ${
+                    selectedTags.has(t.tag) ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground/40"
+                  }`}>
+                    {selectedTags.has(t.tag) && "✓"}
+                  </span>
+                )}
                 <span className="text-foreground">{t.tag}</span>
                 <span className="text-[10px] text-muted-foreground font-mono">{t.count}</span>
               </button>
@@ -1156,6 +1257,55 @@ export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRe
           </div>
         </CardContent>
       </Card>
+
+      {/* Bulk Action Confirmation Dialog */}
+      <Dialog open={bulkConfirmOpen} onOpenChange={setBulkConfirmOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              {bulkAction === "delete" ? "Delete Selected Tags" : "Merge Selected Tags"}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {bulkAction === "delete"
+                ? `This will remove ${selectedTags.size} tag(s) from all SOPs. This cannot be undone.`
+                : `Merge ${selectedTags.size} tag(s) into a single target tag.`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-2">
+            <div className="flex flex-wrap gap-1 mb-3 max-h-32 overflow-y-auto">
+              {[...selectedTags].map(tag => (
+                <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+              ))}
+            </div>
+            {bulkAction === "merge" && (
+              <div className="space-y-2">
+                <label className="text-xs font-medium">Merge all into:</label>
+                <Input
+                  placeholder="Target tag name..."
+                  value={bulkMergeTarget}
+                  onChange={e => setBulkMergeTarget(e.target.value)}
+                  className="h-8 text-xs"
+                />
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" size="sm" onClick={() => setBulkConfirmOpen(false)}>Cancel</Button>
+            <Button
+              variant={bulkAction === "delete" ? "destructive" : "default"}
+              size="sm"
+              onClick={executeBulkAction}
+              disabled={
+                (bulkAction === "merge" && !bulkMergeTarget.trim()) ||
+                bulkDeleteMut.isPending || bulkMergeMut.isPending
+              }
+            >
+              {(bulkDeleteMut.isPending || bulkMergeMut.isPending) && <Loader2 size={12} className="mr-1 animate-spin" />}
+              {bulkAction === "delete" ? `Delete ${selectedTags.size} Tags` : "Merge Tags"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Low-Frequency Tags */}
       {lowFreqTags.length > 0 && (

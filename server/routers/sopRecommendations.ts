@@ -420,6 +420,146 @@ export const sopRecommendationsRouter = router({
     }),
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // 3b. BULK TAG OPERATIONS (admin only)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Delete multiple tags from all SOPs in one operation */
+  bulkDeleteTags: adminProcedure
+    .input(z.object({ tags: z.array(z.string().min(1).max(256)).min(1).max(100) }))
+    .mutation(async ({ input }) => {
+      const tagsToDelete = new Set(input.tags.map(t => t.toLowerCase().trim()));
+
+      const allSops = (await rawQuery(
+        `SELECT id, tags FROM sops WHERE deletedAt IS NULL`
+      )) as Array<{ id: number; tags: string | null }>;
+
+      let totalUpdated = 0;
+      let totalRemoved = 0;
+      for (const sop of allSops) {
+        const tags = parseTags(sop.tags);
+        const filtered = tags.filter(t => !tagsToDelete.has(t.toLowerCase()));
+        const removedCount = tags.length - filtered.length;
+        if (removedCount === 0) continue;
+
+        await rawExecute(
+          "UPDATE sops SET tags = ?, updatedAt = NOW() WHERE id = ?",
+          [filtered.join(","), sop.id]
+        );
+        totalUpdated++;
+        totalRemoved += removedCount;
+      }
+
+      return { sopsUpdated: totalUpdated, tagsRemoved: totalRemoved, deletedTags: input.tags };
+    }),
+
+  /** Merge multiple tags into a single target tag */
+  bulkMergeTags: adminProcedure
+    .input(z.object({
+      sourceTags: z.array(z.string().min(1).max(256)).min(1).max(100),
+      targetTag: z.string().min(1).max(256),
+    }))
+    .mutation(async ({ input }) => {
+      const sourceLowers = new Set(input.sourceTags.map(t => t.toLowerCase().trim()));
+      const targetTag = input.targetTag.trim();
+
+      const allSops = (await rawQuery(
+        `SELECT id, tags FROM sops WHERE deletedAt IS NULL`
+      )) as Array<{ id: number; tags: string | null }>;
+
+      let totalUpdated = 0;
+      let totalMerged = 0;
+      for (const sop of allSops) {
+        const tags = parseTags(sop.tags);
+        let changed = false;
+        const newTags: string[] = [];
+        let addedTarget = false;
+        for (const tag of tags) {
+          if (sourceLowers.has(tag.toLowerCase())) {
+            changed = true;
+            totalMerged++;
+            if (!addedTarget) {
+              newTags.push(targetTag);
+              addedTarget = true;
+            }
+          } else {
+            newTags.push(tag);
+          }
+        }
+        if (!changed) continue;
+
+        // Deduplicate
+        const seen = new Set<string>();
+        const deduped = newTags.filter(t => {
+          const key = t.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        await rawExecute(
+          "UPDATE sops SET tags = ?, updatedAt = NOW() WHERE id = ?",
+          [deduped.join(","), sop.id]
+        );
+        totalUpdated++;
+      }
+
+      return { sopsUpdated: totalUpdated, tagsMerged: totalMerged, sourceTags: input.sourceTags, targetTag };
+    }),
+
+  /** Rename multiple tags at once (each old→new pair) */
+  bulkRenameTags: adminProcedure
+    .input(z.object({
+      renames: z.array(z.object({
+        oldTag: z.string().min(1).max(256),
+        newTag: z.string().min(1).max(256),
+      })).min(1).max(100),
+    }))
+    .mutation(async ({ input }) => {
+      const renameMap = new Map<string, string>();
+      for (const r of input.renames) {
+        renameMap.set(r.oldTag.toLowerCase().trim(), r.newTag.trim());
+      }
+
+      const allSops = (await rawQuery(
+        `SELECT id, tags FROM sops WHERE deletedAt IS NULL`
+      )) as Array<{ id: number; tags: string | null }>;
+
+      let totalUpdated = 0;
+      let totalRenamed = 0;
+      for (const sop of allSops) {
+        const tags = parseTags(sop.tags);
+        let changed = false;
+        const newTags = tags.map(tag => {
+          const replacement = renameMap.get(tag.toLowerCase());
+          if (replacement) {
+            changed = true;
+            totalRenamed++;
+            return replacement;
+          }
+          return tag;
+        });
+        if (!changed) continue;
+
+        // Deduplicate
+        const seen = new Set<string>();
+        const deduped = newTags.filter(t => {
+          const key = t.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        await rawExecute(
+          "UPDATE sops SET tags = ?, updatedAt = NOW() WHERE id = ?",
+          [deduped.join(","), sop.id]
+        );
+        totalUpdated++;
+      }
+
+      return { sopsUpdated: totalUpdated, tagsRenamed: totalRenamed, renames: input.renames };
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
   // 4. RECOMMENDATION FEEDBACK
   // ═══════════════════════════════════════════════════════════════════════════
 

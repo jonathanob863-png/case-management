@@ -919,4 +919,92 @@ describe("sopRecommendations router", () => {
       expect(result.neverViewed).toHaveLength(0);
     });
   });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // BULK TAG OPERATIONS
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe("bulkDeleteTags", () => {
+    it("deletes multiple tags from all SOPs", async () => {
+      const caller = makeCaller({ role: "admin" });
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 1, tags: "compliance,gdpr,forensics" },
+        { id: 2, tags: "gdpr,investigation,aml" },
+        { id: 3, tags: "forensics,osint" },
+      ]);
+      mockRawExecute.mockResolvedValue({ affectedRows: 1 });
+
+      const result = await caller.sopRecommendations.bulkDeleteTags({
+        tags: ["gdpr", "forensics"],
+      });
+
+      expect(result.sopsUpdated).toBe(3);
+      expect(result.tagsRemoved).toBe(4);
+      expect(result.deletedTags).toEqual(["gdpr", "forensics"]);
+      expect(mockRawExecute).toHaveBeenCalledTimes(3);
+    });
+
+    it("requires admin role", async () => {
+      const caller = makeCaller({ role: "user" });
+      await expect(
+        caller.sopRecommendations.bulkDeleteTags({ tags: ["test"] })
+      ).rejects.toThrow();
+    });
+  });
+
+  describe("bulkMergeTags", () => {
+    it("merges multiple source tags into a target", async () => {
+      const caller = makeCaller({ role: "admin" });
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 1, tags: "kyc,know your customer,compliance" },
+        { id: 2, tags: "aml,anti-money laundering" },
+        { id: 3, tags: "kyc,aml" },
+      ]);
+      mockRawExecute.mockResolvedValue({ affectedRows: 1 });
+
+      const result = await caller.sopRecommendations.bulkMergeTags({
+        sourceTags: ["kyc", "know your customer"],
+        targetTag: "KYC",
+      });
+
+      expect(result.sopsUpdated).toBe(2);
+      expect(result.tagsMerged).toBe(3);
+      expect(result.targetTag).toBe("KYC");
+    });
+
+    it("requires admin role", async () => {
+      const caller = makeCaller({ role: "user" });
+      await expect(
+        caller.sopRecommendations.bulkMergeTags({ sourceTags: ["a"], targetTag: "b" })
+      ).rejects.toThrow();
+    });
+  });
+
+  describe("bulkRenameTags", () => {
+    it("renames multiple tags at once", async () => {
+      const caller = makeCaller({ role: "admin" });
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 1, tags: "osint,humint" },
+        { id: 2, tags: "osint,sigint" },
+      ]);
+      mockRawExecute.mockResolvedValue({ affectedRows: 1 });
+
+      const result = await caller.sopRecommendations.bulkRenameTags({
+        renames: [
+          { oldTag: "osint", newTag: "OSINT" },
+          { oldTag: "humint", newTag: "HUMINT" },
+        ],
+      });
+
+      expect(result.sopsUpdated).toBe(2);
+      expect(result.tagsRenamed).toBe(3);
+    });
+
+    it("requires admin role", async () => {
+      const caller = makeCaller({ role: "user" });
+      await expect(
+        caller.sopRecommendations.bulkRenameTags({ renames: [{ oldTag: "a", newTag: "b" }] })
+      ).rejects.toThrow();
+    });
+  });
 });

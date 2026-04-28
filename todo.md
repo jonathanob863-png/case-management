@@ -4743,9 +4743,9 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests (4 new: trackView x2, getUsageStats x2), README updated, GitHub synced — 1,551 tests passing
 
 ### 3. Bulk Tag Operations
-- [ ] Add `sop.bulkRenameTags` backend procedure — rename multiple tags at once
-- [ ] Add `sop.bulkDeleteTags` backend procedure — delete multiple tags at once
-- [ ] Add `sop.bulkMergeTags` backend procedure — merge multiple tags into one
-- [ ] Add multi-select checkboxes to tag list on Tag Analytics page
-- [ ] Add bulk action toolbar (rename all, merge all, delete all) with confirmation
-- [ ] Tests, README update, GitHub sync
+- [x] Add `sop.bulkRenameTags` backend procedure — rename multiple tags at once
+- [x] Add `sop.bulkDeleteTags` backend procedure — delete multiple tags at once
+- [x] Add `sop.bulkMergeTags` backend procedure — merge multiple tags into one
+- [x] Add multi-select checkboxes to tag list on Tag Analytics page ("Bulk Select" toggle)
+- [x] Add bulk action toolbar (Delete All, Merge Into…) with confirmation dialogs
+- [x] Tests (6 new: bulkDelete x2, bulkMerge x2, bulkRename x2), README updated, GitHub synced — 1,557 tests passing
