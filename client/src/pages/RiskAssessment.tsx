@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useReportExport } from "@/hooks/useReportExport";
+import { SopRecommendations } from "@/components/SopRecommendations";
 
 type WorkflowStatus = "analyst_draft" | "sme_review" | "analyst_accept" | "ready";
 type RiskRating = "Low" | "Medium" | "High" | "Critical";
@@ -452,6 +453,14 @@ function ReportEditor({ report, onBack }: { report: RaReport; onBack: () => void
 
         {/* Main content */}
         <main className="flex-1 p-6 max-w-3xl">
+          {/* SOP Recommendations */}
+          <div className="mb-4">
+            <SopRecommendations
+              context={[local.reportType, local.location, local.country, local.eventName, local.venue].filter(Boolean).join(" ")}
+              serviceType="RA"
+              compact
+            />
+          </div>
           {/* Subject bar */}
           <div className="bg-white rounded-lg border border-border p-4 mb-5 grid grid-cols-2 gap-4 shadow-sm">
             <div>

@@ -136,6 +136,7 @@ const NAV_GROUPS = [
       { icon: Inbox,           label: "Service Requests", path: "/service-requests" },
       { icon: Shield,          label: "RAZOR Intelligence",path: "/razor" },
       { icon: BookOpen,        label: "SOP Bot",          path: "/sop-bot" },
+      { icon: BarChart3,        label: "Tag Analytics",    path: "/sop-tag-analytics" },
       { icon: CalendarClock,    label: "Review Schedule",  path: "/review-schedule" },
       { icon: BarChart3,        label: "Review Coverage",   path: "/review-coverage" },
       { icon: FileText,         label: "Quarterly Report",  path: "/quarterly-review-report" },

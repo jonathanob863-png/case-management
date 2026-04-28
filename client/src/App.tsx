@@ -34,6 +34,7 @@ const DeploymentSettings = lazy(() => import("@/pages/DeploymentSettings"));
 const Hub = lazy(() => import("./pages/Hub"));
 const ExecSummary = lazy(() => import("./pages/ExecSummary"));
 const SopBot = lazy(() => import("./pages/SopBot"));
+const TagAnalytics = lazy(() => import("./pages/TagAnalytics"));
 const ReviewSchedule = lazy(() => import("./pages/ReviewSchedule"));
 const ReviewCoverage = lazy(() => import("./pages/ReviewCoverage"));
 const QuarterlyReviewReport = lazy(() => import("./pages/QuarterlyReviewReport"));
@@ -251,6 +252,7 @@ function AuthenticatedApp() {
           <Route path={"/projects/:id"} component={ProjectDashboard} />
           <Route path={"/"} component={MyDashboard} />
           <Route path={"/sop-bot"} component={SopBot} />
+          <Route path={"/sop-tag-analytics"} component={TagAnalytics} />
           <Route path={"/review-schedule"} component={ReviewSchedule} />
           <Route path={"/review-coverage"} component={ReviewCoverage} />
           <Route path={"/quarterly-review-report"} component={QuarterlyReviewReport} />

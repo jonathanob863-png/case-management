@@ -320,6 +320,7 @@ const WORKSPACES: WorkspaceDef[] = [
     roles: ["analyst", "manager", "admin"],
     items: [
       { icon: BookOpen,     label: "SOP Bot",              path: "/sop-bot" },
+      { icon: BarChart3,    label: "Tag Analytics",         path: "/sop-tag-analytics" },
       { icon: FileText,     label: "Platform Docs",        path: "/platform-docs" },
       { icon: HelpCircle,   label: "Help Centre",          path: "/help" },
       { icon: GraduationCap, label: "Training Portal",     path: "/training-portal" },

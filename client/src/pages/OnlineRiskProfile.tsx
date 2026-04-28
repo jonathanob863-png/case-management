@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { STALE_STANDARD } from "../lib/queryConfig";
+import { SopRecommendations } from "@/components/SopRecommendations";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 type RiskCategory = "UNASSESSED" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
@@ -716,6 +717,15 @@ function ProfileEditor({ profile: initialProfile, onBack }: { profile: Profile; 
         {/* MAIN CONTENT */}
         <main className="flex-1 overflow-y-auto p-4">
           <div className="max-w-2xl">
+
+            {/* SOP Recommendations */}
+            <div className="mb-4">
+              <SopRecommendations
+                context={[profile.subjectName, profile.titleCompany, profile.caseRef].filter(Boolean).join(" ")}
+                serviceType="ORP"
+                compact
+              />
+            </div>
 
             {/* Search Results Panel */}
             {showSearchPanel && searchResults.length > 0 && (

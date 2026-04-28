@@ -25,6 +25,7 @@ const PAGES = [
   { id: "exec-summary", title: "Executive Summary", description: "8-KPI command bar with briefing table", path: "/exec-summary", category: "Reports", icon: "TrendingUp", keywords: ["executive", "summary", "briefing"] },
   { id: "intel-report", title: "Intel Report Generator", description: "AI-powered intelligence report builder", path: "/intel-report", category: "Reports", icon: "Zap", keywords: ["intel", "ai", "report"] },
   { id: "sop-bot", title: "SOP Bot", description: "AI assistant for SOPs and working instructions", path: "/sop-bot", category: "Tools", icon: "BookOpen", keywords: ["sop", "bot", "ai", "assistant"] },
+  { id: "tag-analytics", title: "Tag Analytics", description: "SOP tag usage statistics, coverage gaps, and documentation health", path: "/sop-tag-analytics", category: "Tools", icon: "BarChart3", keywords: ["tag", "analytics", "sop", "coverage", "gaps"] },
   { id: "td-dashboard", title: "T&D Dashboard", description: "Weekly recap, hours tracking, QC status", path: "/td-dashboard", category: "Tools", icon: "Activity", keywords: ["training", "development", "recap"] },
   { id: "subject-monitoring", title: "Subject Monitoring", description: "Active monitoring profiles and sentiment", path: "/subject-monitoring", category: "Tools", icon: "Cpu", keywords: ["monitoring", "subject", "sentiment"] },
   { id: "iso-audit", title: "ISO Audit Tracker", description: "Audit cycles, findings, corrective actions", path: "/iso-audit", category: "Tools", icon: "Star", keywords: ["iso", "audit", "compliance"] },

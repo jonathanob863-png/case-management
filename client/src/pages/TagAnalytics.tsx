@@ -1,0 +1,435 @@
+/**
+ * TagAnalytics.tsx
+ *
+ * Tag analytics dashboard showing SOP tag usage statistics, coverage gaps,
+ * and documentation health metrics.
+ */
+import { useMemo, useState, useEffect, useRef } from "react";
+import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Tag, BarChart3, PieChart, AlertTriangle, FileText,
+  TrendingUp, Hash, Layers, Loader2, Search, ChevronDown, ChevronUp
+} from "lucide-react";
+import { Input } from "@/components/ui/input";
+import Chart from "chart.js/auto";
+
+// ── Chart helper ─────────────────────────────────────────────────────────────
+function ChartCanvas({ id, height = 300, render }: { id: string; height?: number; render: (ctx: CanvasRenderingContext2D) => Chart }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const chartRef = useRef<Chart | null>(null);
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    if (chartRef.current) chartRef.current.destroy();
+    chartRef.current = render(canvasRef.current.getContext("2d")!);
+    return () => { chartRef.current?.destroy(); };
+  }, [render]);
+
+  return (
+    <div style={{ height }}>
+      <canvas ref={canvasRef} id={id} />
+    </div>
+  );
+}
+
+// ── Colour palette ───────────────────────────────────────────────────────────
+const ACCENT = "#1e90ff";
+const PALETTE = [
+  "#1e90ff", "#9c5fff", "#2ed573", "#ffa502", "#ff4757",
+  "#06b6d4", "#f59e0b", "#ec4899", "#8b5cf6", "#10b981",
+  "#f97316", "#6366f1", "#14b8a6", "#e11d48", "#a855f7",
+];
+
+export default function TagAnalytics() {
+  const { data, isLoading, error } = trpc.sopRecommendations.getTagAnalytics.useQuery(undefined, {
+    staleTime: 120_000,
+  });
+
+  const [tagSearch, setTagSearch] = useState("");
+  const [showAllLowFreq, setShowAllLowFreq] = useState(false);
+  const [showAllGaps, setShowAllGaps] = useState(false);
+
+  // Filtered tag distribution
+  const filteredTags = useMemo(() => {
+    if (!data?.tagDistribution) return [];
+    if (!tagSearch.trim()) return data.tagDistribution;
+    const q = tagSearch.toLowerCase();
+    return data.tagDistribution.filter(t => t.tag.toLowerCase().includes(q));
+  }, [data?.tagDistribution, tagSearch]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        <span className="ml-2 text-muted-foreground">Loading tag analytics...</span>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex items-center justify-center h-64 text-red-400">
+        <AlertTriangle className="w-5 h-5 mr-2" />
+        Failed to load tag analytics.
+      </div>
+    );
+  }
+
+  const { kpis, topTags, lowFreqTags, categoryBreakdown, gaps, sopsNoTags } = data;
+
+  return (
+    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+      {/* Page header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+            <BarChart3 className="w-6 h-6" style={{ color: ACCENT }} />
+            SOP Tag Analytics
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Tag usage statistics, coverage gaps, and documentation health across all SOPs.
+          </p>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="pt-4 pb-3 px-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: `${ACCENT}15` }}>
+                <FileText className="w-5 h-5" style={{ color: ACCENT }} />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{kpis.totalSops}</p>
+                <p className="text-xs text-muted-foreground">Total SOPs</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 pb-3 px-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: "#9c5fff15" }}>
+                <Hash className="w-5 h-5" style={{ color: "#9c5fff" }} />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{kpis.uniqueTagCount}</p>
+                <p className="text-xs text-muted-foreground">Unique Tags</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 pb-3 px-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: "#2ed57315" }}>
+                <TrendingUp className="w-5 h-5" style={{ color: "#2ed573" }} />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{kpis.avgTagsPerSop}</p>
+                <p className="text-xs text-muted-foreground">Avg Tags / SOP</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 pb-3 px-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: kpis.sopsWithoutTags > 0 ? "#ff475715" : "#2ed57315" }}>
+                <AlertTriangle className="w-5 h-5" style={{ color: kpis.sopsWithoutTags > 0 ? "#ff4757" : "#2ed573" }} />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{kpis.sopsWithoutTags}</p>
+                <p className="text-xs text-muted-foreground">SOPs Without Tags</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Charts row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Top 30 Tags Bar Chart */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Tag className="w-4 h-4" style={{ color: ACCENT }} />
+              Top 30 Tags by Usage
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ChartCanvas
+              id="top-tags-chart"
+              height={400}
+              render={(ctx) => new Chart(ctx, {
+                type: "bar",
+                data: {
+                  labels: topTags.map(t => t.tag.length > 20 ? t.tag.slice(0, 18) + "…" : t.tag),
+                  datasets: [{
+                    label: "SOPs using this tag",
+                    data: topTags.map(t => t.count),
+                    backgroundColor: topTags.map((_, i) => PALETTE[i % PALETTE.length] + "CC"),
+                    borderColor: topTags.map((_, i) => PALETTE[i % PALETTE.length]),
+                    borderWidth: 1,
+                    borderRadius: 4,
+                  }],
+                },
+                options: {
+                  indexAxis: "y",
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                      callbacks: {
+                        title: (items) => topTags[items[0].dataIndex]?.tag ?? "",
+                        label: (item) => `Used in ${item.raw} SOPs`,
+                      },
+                    },
+                  },
+                  scales: {
+                    x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#888" } },
+                    y: { grid: { display: false }, ticks: { color: "#ccc", font: { size: 11 } } },
+                  },
+                },
+              })}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Category Coverage Doughnut */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <PieChart className="w-4 h-4" style={{ color: "#9c5fff" }} />
+              Tag Coverage by Category
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ChartCanvas
+              id="category-chart"
+              height={300}
+              render={(ctx) => new Chart(ctx, {
+                type: "doughnut",
+                data: {
+                  labels: categoryBreakdown.map(c => c.category),
+                  datasets: [{
+                    data: categoryBreakdown.map(c => c.uniqueTags),
+                    backgroundColor: categoryBreakdown.map((_, i) => PALETTE[i % PALETTE.length] + "CC"),
+                    borderColor: "rgba(0,0,0,0.2)",
+                    borderWidth: 1,
+                  }],
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { position: "right", labels: { color: "#ccc", font: { size: 11 }, boxWidth: 12 } },
+                    tooltip: {
+                      callbacks: {
+                        label: (item) => {
+                          const cat = categoryBreakdown[item.dataIndex];
+                          return `${cat.uniqueTags} unique tags · ${cat.sopCount} SOPs · ${cat.avgTagsPerSop} avg/SOP`;
+                        },
+                      },
+                    },
+                  },
+                },
+              })}
+            />
+            {/* Category table */}
+            <div className="mt-4 max-h-48 overflow-y-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground">
+                    <th className="text-left py-1.5 font-medium">Category</th>
+                    <th className="text-right py-1.5 font-medium">SOPs</th>
+                    <th className="text-right py-1.5 font-medium">Unique Tags</th>
+                    <th className="text-right py-1.5 font-medium">Avg/SOP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categoryBreakdown.map(c => (
+                    <tr key={c.category} className="border-b border-border/50 hover:bg-accent/20">
+                      <td className="py-1.5 text-foreground">{c.category}</td>
+                      <td className="py-1.5 text-right text-foreground">{c.sopCount}</td>
+                      <td className="py-1.5 text-right text-foreground">{c.uniqueTags}</td>
+                      <td className="py-1.5 text-right">
+                        <span className={c.avgTagsPerSop < 2 ? "text-amber-400" : "text-foreground"}>
+                          {c.avgTagsPerSop}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Documentation Gaps */}
+      {gaps.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400" />
+              Documentation Gaps
+              <Badge variant="secondary" className="text-[10px]">{gaps.length}</Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground mb-3">
+              Categories with fewer than 5 SOPs, low tag density (&lt;2 avg), or low tag diversity (&lt;3 unique tags).
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {(showAllGaps ? gaps : gaps.slice(0, 6)).map(g => (
+                <div key={g.category} className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/5">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-semibold text-foreground">{g.category}</span>
+                    <Badge
+                      className="text-[10px] border-0"
+                      style={{
+                        background: g.reason === "Low SOP count" ? "#ff475720" : g.reason === "Low tag density" ? "#ffa50220" : "#9c5fff20",
+                        color: g.reason === "Low SOP count" ? "#ff4757" : g.reason === "Low tag density" ? "#ffa502" : "#9c5fff",
+                      }}
+                    >
+                      {g.reason}
+                    </Badge>
+                  </div>
+                  <div className="flex gap-4 text-[10px] text-muted-foreground">
+                    <span>{g.sopCount} SOPs</span>
+                    <span>{g.avgTagsPerSop} avg tags</span>
+                    <span>{g.uniqueTags} unique</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {gaps.length > 6 && (
+              <button
+                onClick={() => setShowAllGaps(v => !v)}
+                className="mt-2 text-xs text-primary hover:underline flex items-center gap-1"
+              >
+                {showAllGaps ? <><ChevronUp size={12} /> Show less</> : <><ChevronDown size={12} /> Show all {gaps.length} gaps</>}
+              </button>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Tag Search + Full Distribution */}
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Layers className="w-4 h-4" style={{ color: "#06b6d4" }} />
+              Full Tag Distribution
+              <Badge variant="secondary" className="text-[10px]">{kpis.uniqueTagCount} tags</Badge>
+            </CardTitle>
+            <div className="relative w-56">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search tags..."
+                value={tagSearch}
+                onChange={e => setTagSearch(e.target.value)}
+                className="pl-8 h-8 text-xs"
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-1.5 max-h-64 overflow-y-auto">
+            {filteredTags.map(t => (
+              <span
+                key={t.tag}
+                className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-border hover:border-primary/50 transition-colors cursor-default"
+                title={`Used in ${t.count} SOP(s)`}
+              >
+                <span className="text-foreground">{t.tag}</span>
+                <span className="text-[10px] text-muted-foreground font-mono">{t.count}</span>
+              </span>
+            ))}
+            {filteredTags.length === 0 && (
+              <span className="text-xs text-muted-foreground">No tags match "{tagSearch}"</span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Low-Frequency Tags */}
+      {lowFreqTags.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Hash className="w-4 h-4 text-amber-400" />
+              Low-Frequency Tags (used once)
+              <Badge variant="secondary" className="text-[10px]">{lowFreqTags.length}</Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground mb-3">
+              Tags used by only one SOP — potential cleanup candidates or niche specialisations.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {(showAllLowFreq ? lowFreqTags : lowFreqTags.slice(0, 40)).map(t => (
+                <span
+                  key={t.tag}
+                  className="text-xs px-2 py-0.5 rounded-full border border-amber-500/20 bg-amber-500/5 text-amber-300 cursor-default"
+                  title={`SOP IDs: ${t.sopIds.join(", ")}`}
+                >
+                  {t.tag}
+                </span>
+              ))}
+            </div>
+            {lowFreqTags.length > 40 && (
+              <button
+                onClick={() => setShowAllLowFreq(v => !v)}
+                className="mt-2 text-xs text-primary hover:underline flex items-center gap-1"
+              >
+                {showAllLowFreq ? <><ChevronUp size={12} /> Show less</> : <><ChevronDown size={12} /> Show all {lowFreqTags.length} tags</>}
+              </button>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* SOPs Without Tags */}
+      {sopsNoTags.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-400" />
+              SOPs Without Tags
+              <Badge variant="secondary" className="text-[10px]">{sopsNoTags.length}</Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="max-h-48 overflow-y-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground">
+                    <th className="text-left py-1.5 font-medium">ID</th>
+                    <th className="text-left py-1.5 font-medium">Title</th>
+                    <th className="text-left py-1.5 font-medium">Category</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sopsNoTags.map(s => (
+                    <tr key={s.id} className="border-b border-border/50 hover:bg-accent/20">
+                      <td className="py-1.5 text-muted-foreground">{s.id}</td>
+                      <td className="py-1.5 text-foreground">{s.title}</td>
+                      <td className="py-1.5 text-muted-foreground">{s.category ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

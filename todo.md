@@ -4632,3 +4632,29 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Keep only meaningful SOP keyword tags (e.g., compliance, forensics, GDPR, investigation)
 - [x] Test cleaned-up tag cloud in browser — 154 SOPs, 471 unique keyword tags, 0 section headings
 - [x] All 1,501 tests still passing
+
+## Tag-Based SOP Recommendations (Apr 28)
+
+### Backend
+- [x] Add `sop.getRecommendations` procedure — accepts context keywords (from case title, template, serviceType, notes) and returns top 5 matching SOPs ranked by tag overlap
+- [x] Add `sop.getTagAnalytics` procedure — returns tag frequency distribution, coverage stats, low-usage tags, category breakdown
+
+### Frontend — Contextual SOP Recommendations
+- [x] Build `SopRecommendations` component — collapsible card showing recommended SOPs based on context
+- [x] Integrate SopRecommendations into CmsDashboard case detail Overview tab
+- [x] Integrate SopRecommendations into report editors (IR, DDRS, ORP, RA, FinCrime, Crypto)
+- [x] Each recommendation shows SOP title, category, matching tags, and "Open SOP" link
+
+### Frontend — Tag Analytics Dashboard
+- [x] Build TagAnalytics page with KPI cards (total tags, avg tags/SOP, SOPs without tags, most common tag)
+- [x] Add tag frequency chart (top 30 tags by usage count)
+- [x] Add tag coverage by category (doughnut chart + table with SOPs, unique tags, avg/SOP)
+- [x] Add low-frequency tags section (tags used only once — potential cleanup candidates)
+- [x] Add "Documentation Gaps" section — categories with fewest SOPs or lowest tag diversity
+- [x] Add TagAnalytics nav link to sidebar, WorkspaceLayout, and CommandPalette
+- [x] Wire /sop-tag-analytics route in App.tsx
+
+### Tests
+- [x] Write tests for sop.getRecommendations procedure (9 tests)
+- [x] Write tests for sop.getTagAnalytics procedure (8 tests)
+- [x] All 17 new tests passing

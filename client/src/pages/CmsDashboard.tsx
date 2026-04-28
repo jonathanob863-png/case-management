@@ -21,6 +21,7 @@ import CaseEvidencePanel from "@/components/CaseEvidencePanel";
 import { GuardrailConfirmDialog } from "@/components/GuardrailConfirmDialog";
 import { useSSEMulti } from "@/hooks/useSSE";
 import { STALE_STANDARD } from "../lib/queryConfig";
+import { SopRecommendations } from "@/components/SopRecommendations";
 
 const STATUS_COLORS: Record<string, string> = {
   new:         "oklch(0.620 0.230 250)",
@@ -942,6 +943,12 @@ export default function CmsDashboard() {
                       description={c.notes ?? ""}
                       severity={c.priority === "high" ? "high" : "medium"}
                       category={c.template ?? c.region ?? ""}
+                    />
+                    {/* SOP Recommendations — contextual SOPs based on case metadata */}
+                    <SopRecommendations
+                      context={[c.title, c.notes, c.template, c.region].filter(Boolean).join(" ")}
+                      serviceType={(c as any).serviceType}
+                      template={c.template ?? undefined}
                     />
                 {/* Workflow Progress Bar — shown when case has a service type */}
                 {(c as any).serviceType && (

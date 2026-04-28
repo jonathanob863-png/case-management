@@ -15,6 +15,7 @@ import {
   Zap, Eye, BarChart3
 } from "lucide-react";
 import { InfoTooltip, type TooltipDescriptor } from "@/components/InfoTooltip";
+import { SopRecommendations } from "@/components/SopRecommendations";
 
 const FCR_SECTION_TOOLTIPS: Record<string, TooltipDescriptor> = {
   execSummary: {
@@ -521,6 +522,14 @@ export default function FinancialCrimeReport() {
         {/* Main editor area */}
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 p-6 overflow-y-auto">
+            {/* SOP Recommendations */}
+            <div className="mb-4">
+              <SopRecommendations
+                context={[report.caseName, report.subjectName, report.category].filter(Boolean).join(" ")}
+                serviceType="FinCrime"
+                compact
+              />
+            </div>
             {/* Section header */}
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">

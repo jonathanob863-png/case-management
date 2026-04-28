@@ -17,6 +17,7 @@ import {
   ClipboardList, ListChecks, Star, Recycle, RotateCcw, Download, ArrowDownToLine, Zap
 } from "lucide-react";
 import { STALE_STANDARD } from "../lib/queryConfig";
+import { SopRecommendations } from "@/components/SopRecommendations";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type WorkflowStage = "analyst_draft" | "sme_review_1" | "rtl_review" | "finalized";
@@ -671,6 +672,12 @@ export default function InvestigationReport() {
 
       {/* Main content */}
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
+
+        {/* SOP Recommendations */}
+        <SopRecommendations
+          context={[report.caseName, report.businessUnit, report.investigationType, report.summary].filter(Boolean).join(" ")}
+          serviceType="IR"
+        />
 
         {/* Case Information */}
         <div className="bg-card border border-border rounded-xl p-5">

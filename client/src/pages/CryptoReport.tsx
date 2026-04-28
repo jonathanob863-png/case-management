@@ -13,6 +13,7 @@ import {
   AlertTriangle, FileText, Wand2,
   X, CheckCircle, Loader2, Zap, Link, Activity, Eye
 } from "lucide-react";
+import { SopRecommendations } from "@/components/SopRecommendations";
 
 type WorkflowStatus = "analyst_draft" | "sme_review" | "analyst_accept" | "finalized";
 type RiskRating = "Low" | "Medium" | "High" | "Critical";
@@ -438,6 +439,14 @@ export default function CryptoReport() {
         {/* Main editor */}
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 p-6 overflow-y-auto">
+            {/* SOP Recommendations */}
+            <div className="mb-4">
+              <SopRecommendations
+                context={[report.caseName, report.walletAddress, report.network, report.category].filter(Boolean).join(" ")}
+                serviceType="Crypto"
+                compact
+              />
+            </div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <currentSection.icon className="w-5 h-5 text-violet-400" />

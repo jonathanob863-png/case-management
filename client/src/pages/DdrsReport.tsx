@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { usePdfExport } from "@/hooks/usePdfExport";
 import { useReportExport } from "@/hooks/useReportExport";
+import { SopRecommendations } from "@/components/SopRecommendations";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type ReportType = "entity" | "individual" | "hrsa" | "affiliations";
@@ -722,6 +723,12 @@ function DdrsBuilder({
           </button>
         </div>
       </div>
+
+      {/* SOP Recommendations */}
+      <SopRecommendations
+        context={[subjectName, subjectCountry, subjectWebsite].filter(Boolean).join(" ")}
+        serviceType="DDRS"
+      />
 
       {/* Report type cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 20 }}>
