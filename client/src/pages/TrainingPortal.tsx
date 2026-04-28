@@ -125,9 +125,11 @@ export default function TrainingPortal() {
     { assignmentId: selectedAssignment?.assignmentId ?? "" }, { staleTime: STALE_STATIC, enabled: practiceView === "feedback" && !!selectedAssignment?.assignmentId });
 
   // ─── Training mutations ─────────────────────────────────────────────────────
+  const utils = trpc.useUtils();
   const enrollMutation = trpc.lms.enroll.useMutation({
     onSuccess: () => {
       toast.success("Enrolled successfully! Your training has begun.");
+      utils.lms.getMyProgress.invalidate();
     },
     onError: (e) => toast.error(e.message),
   });
@@ -288,6 +290,7 @@ export default function TrainingPortal() {
 
   // ─── Derived progress data ──────────────────────────────────────────────────
   const progressData = progress?.progress ?? [];
+  const enrollmentData = progress?.enrollments ?? [];
   const trackProgress = progressData.find((p: any) => p.trackId === selectedTrack);
   const completedModules = trackProgress?.completedModules ?? 0;
   const totalModules = trackProgress?.totalModules ?? 0;
@@ -351,21 +354,24 @@ export default function TrainingPortal() {
         </div>
 
         {/* Progress summary if enrolled */}
-        {progressData && progressData.length > 0 && (
+        {enrollmentData && enrollmentData.length > 0 && (
           <div className="mb-6 p-4 rounded-xl border border-blue-500/20 bg-blue-500/5">
             <div className="flex items-center gap-2 mb-3">
               <BarChart2 className="w-4 h-4 text-primary" />
               <span className="text-sm font-medium text-primary">Your Progress</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {progressData.map((p: any) => {
-                const info = TRACK_INFO[p.trackId as TrackId];
+              {enrollmentData.map((e: any) => {
+                const info = TRACK_INFO[e.trackId as TrackId];
                 if (!info) return null;
-                const pct = p.totalModules > 0 ? Math.round((p.completedModules / p.totalModules) * 100) : 0;
+                const tp = progressData.find((p: any) => p.trackId === e.trackId);
+                const completed = Number(tp?.completedModules ?? 0);
+                const total = Number(tp?.totalModules ?? 0);
+                const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
                 return (
                   <button
-                    key={p.trackId}
-                    onClick={() => handleSelectTrack(p.trackId as TrackId)}
+                    key={e.trackId}
+                    onClick={() => handleSelectTrack(e.trackId as TrackId)}
                     className="text-left p-3 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 transition-colors"
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -373,7 +379,7 @@ export default function TrainingPortal() {
                       <span className="text-xs font-medium text-foreground">{pct}%</span>
                     </div>
                     <Progress value={pct} className="h-1.5" />
-                    <p className="text-xs text-muted-foreground mt-1">{p.completedModules}/{p.totalModules} modules</p>
+                    <p className="text-xs text-muted-foreground mt-1">{completed}/{total > 0 ? total : '—'} modules</p>
                   </button>
                 );
               })}
@@ -384,7 +390,7 @@ export default function TrainingPortal() {
         {/* Track cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {(Object.entries(TRACK_INFO) as [TrackId, typeof TRACK_INFO[TrackId]][]).map(([trackId, info]) => {
-            const enrolled = progressData.find((p: any) => p.trackId === trackId);
+            const enrolled = enrollmentData.find((e: any) => e.trackId === trackId) || progressData.find((p: any) => p.trackId === trackId);
             const pct = enrolled && enrolled.totalModules > 0
               ? Math.round((enrolled.completedModules / enrolled.totalModules) * 100)
               : 0;

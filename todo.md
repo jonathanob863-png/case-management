@@ -4548,3 +4548,18 @@ Analysts and managers can register office locations and individual people (trave
 - [x] BUG: Training Portal enrollment — replaced all 20 drizzle db.execute() calls with rawQuery/rawExecute in lms.ts; enrollment now works
 - [x] BUG: Intel Hub map — added getMapsApiKey tRPC endpoint; Map.tsx now fetches API key from server when VITE_GOOGLE_MAPS_API_KEY is not set
 - [x] BUG: RAZOR Manage Feeds — fixed SQL column mismatches (tile_order→sort_order, title→label, removed params_json); 15 tiles now load correctly
+
+## Training Portal E2E Tests & SOP Tag Seeding (Apr 28)
+
+- [x] Seed real keyword tags for SOPs 30001+ (replace section headings with proper keyword tags — 88 SOPs tagged)
+- [x] Comprehensive test suite: LMS enrollment (4-week, 8-week, 12-week tracks)
+- [x] Comprehensive test suite: LMS module completion and progress tracking
+- [x] Comprehensive test suite: LMS assignment queries and status updates
+- [x] Comprehensive test suite: Training plan creation from SOPs
+- [x] Comprehensive test suite: Training plan getAvailableTools procedure
+- [x] Comprehensive test suite: Curriculum data structure validation
+- [x] Browser E2E test: enroll in 4-week track, complete a module, verify progress
+- [x] Browser E2E test: enroll in 8-week track
+- [x] Browser E2E test: enroll in 12-week track
+- [x] BUG FIX: Training Portal enrollment detection — used enrollmentData instead of progressData for track card state; added invalidation on enroll mutation
+- [x] Created LMS database tables (lms_enrollments, lms_progress, lms_quiz_attempts, lms_assignments) via create-lms-tables.mjs
