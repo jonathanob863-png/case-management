@@ -4600,3 +4600,22 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Wire existing certificate generation to support the GDPR track
 - [x] Verify certificate download works after completing all GDPR modules
 - [x] Test certificate content includes GDPR track name and completion date
+
+## LMS Enhancements Batch 3 (Apr 28)
+
+### Training Admin Dashboard
+- [x] Backend: getAdminDashboard procedure (enrollment counts per track, enrollment rate over time)
+- [x] Backend: average quiz scores per track and per module
+- [x] Backend: assignment grading queue depth (pending/graded/total per track)
+- [x] Backend: time-to-completion metrics per track (avg days from enrollment to completion)
+- [x] Frontend: Admin Dashboard tab in Training Portal (admin-only)
+- [x] Frontend: KPI cards (total enrollments, active learners, avg quiz score, pending grades)
+- [x] Frontend: per-track breakdown table with all metrics
+- [x] Frontend: enrollment trend chart (recent activity feed)
+
+### Prerequisite Enforcement
+- [x] Backend: check 4-Week Accelerated track completion before allowing 8-Week/12-Week enrollment
+- [x] Backend: return prerequisite status via getPrerequisiteStatus procedure
+- [x] Frontend: lock icon on gated tracks (8-Week, 12-Week) when prerequisite not met
+- [x] Frontend: tooltip/message explaining prerequisite requirement
+- [x] Frontend: unlock tracks automatically when 4-Week is completed

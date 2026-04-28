@@ -89,24 +89,30 @@ describe("LMS Router", () => {
     });
 
     it("enrolls user in 8-week track", async () => {
-      mockRawExecute.mockResolvedValue({ affectedRows: 1 });
+      // First rawExecute call: prerequisite check (4-week completed with 14 modules)
+      mockRawExecute.mockResolvedValueOnce([[{ cnt: 14 }]]);
+      // Second rawExecute call: INSERT enrollment
+      mockRawExecute.mockResolvedValueOnce({ affectedRows: 1 });
 
       const caller = makeCaller();
       const result = await caller.lms.enroll({ trackId: "8-week" });
 
       expect(result.success).toBe(true);
-      const params = mockRawExecute.mock.calls[0][1] as any[];
+      const params = mockRawExecute.mock.calls[1][1] as any[];
       expect(params[1]).toBe("8-week");
     });
 
     it("enrolls user in 12-week track", async () => {
-      mockRawExecute.mockResolvedValue({ affectedRows: 1 });
+      // First rawExecute call: prerequisite check (4-week completed with 14 modules)
+      mockRawExecute.mockResolvedValueOnce([[{ cnt: 14 }]]);
+      // Second rawExecute call: INSERT enrollment
+      mockRawExecute.mockResolvedValueOnce({ affectedRows: 1 });
 
       const caller = makeCaller();
       const result = await caller.lms.enroll({ trackId: "12-week" });
 
       expect(result.success).toBe(true);
-      const params = mockRawExecute.mock.calls[0][1] as any[];
+      const params = mockRawExecute.mock.calls[1][1] as any[];
       expect(params[1]).toBe("12-week");
     });
 

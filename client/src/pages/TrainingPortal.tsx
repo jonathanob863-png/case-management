@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,14 +12,15 @@ import {
   GraduationCap, BookOpen, CheckCircle, Clock, ChevronRight,
   ChevronLeft, Award, BarChart2, Play, RotateCcw, ArrowLeft,
   Layers, Target, Users, Zap, FileText, Send, AlertCircle,
-  Star, Loader2, Trophy, Medal, Crown
+  Star, Loader2, Trophy, Medal, Crown, Lock, ShieldCheck,
+  TrendingUp, Activity, ClipboardList
 } from "lucide-react";
 import { STALE_STATIC } from "../lib/queryConfig";
 
 type TrackId = "4-week" | "8-week" | "12-week" | "gdpr";
 
 // ─── Tab type ────────────────────────────────────────────────────────────────
-type Tab = "training" | "practice" | "leaderboard";
+type Tab = "training" | "practice" | "leaderboard" | "admin";
 
 // ─── Training view states ─────────────────────────────────────────────────────
 type TrainingView = "tracks" | "curriculum" | "module" | "quiz";
@@ -88,6 +90,9 @@ const ASSIGNMENT_STATUS_CONFIG: Record<string, { label: string; color: string; i
 };
 
 export default function TrainingPortal() {
+  const { user } = useAuth();
+  const isAdmin = ["manager", "admin"].includes(user?.role ?? "");
+
   // ─── Top-level tab ──────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState<Tab>("training");
 
@@ -131,6 +136,14 @@ export default function TrainingPortal() {
 
   const { data: assignmentFeedback, isLoading: feedbackLoading } = trpc.lms.getAssignmentFeedback.useQuery(
     { assignmentId: selectedAssignment?.assignmentId ?? "" }, { staleTime: STALE_STATIC, enabled: practiceView === "feedback" && !!selectedAssignment?.assignmentId });
+
+  // ─── Admin & Prerequisite queries ──────────────────────────────────────────
+  const { data: adminDashboard, isLoading: adminLoading } = trpc.lms.getAdminDashboard.useQuery(
+    undefined, { staleTime: 30_000, enabled: isAdmin && activeTab === "admin" }
+  );
+  const { data: prereqStatus } = trpc.lms.getPrerequisiteStatus.useQuery(
+    undefined, { staleTime: STALE_STATIC }
+  );
 
   // ─── Training mutations ─────────────────────────────────────────────────────
   const utils = trpc.useUtils();
@@ -345,6 +358,19 @@ export default function TrainingPortal() {
         <Trophy className="w-4 h-4" />
         Leaderboard
       </button>
+      {isAdmin && (
+        <button
+          onClick={() => setActiveTab("admin")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+            activeTab === "admin"
+              ? "bg-emerald-600 text-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          Admin Dashboard
+        </button>
+      )}
     </div>
   );
 
@@ -407,17 +433,34 @@ export default function TrainingPortal() {
         )}
 
         {/* Track cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
           {(Object.entries(TRACK_INFO) as [TrackId, typeof TRACK_INFO[TrackId]][]).map(([trackId, info]) => {
             const enrolled = enrollmentData.find((e: any) => e.trackId === trackId) || progressData.find((p: any) => p.trackId === trackId);
             const pct = enrolled && enrolled.totalModules > 0
               ? Math.round((enrolled.completedModules / enrolled.totalModules) * 100)
               : 0;
 
+            // Prerequisite check: 8-week and 12-week require 4-week completion
+            const requiresPrereq = trackId === "8-week" || trackId === "12-week";
+            const prereqCompleted = prereqStatus?.fourWeekCompleted ?? false;
+            const prereqProgress = prereqStatus?.fourWeekProgress ?? 0;
+            const prereqTotal = prereqStatus?.fourWeekTotal ?? 0;
+            const isLocked = requiresPrereq && !prereqCompleted && !enrolled;
+
             return (
-              <Card key={trackId} className="border border-white/10 bg-card/50 hover:border-white/20 transition-all">
+              <Card key={trackId} className={`border bg-card/50 transition-all ${
+                isLocked ? 'border-white/5 opacity-75' : 'border-white/10 hover:border-white/20'
+              }`}>
                 <CardHeader className="pb-3">
-                  <div className="text-3xl mb-2">{info.icon}</div>
+                  <div className="flex items-center justify-between">
+                    <div className="text-3xl mb-2">{info.icon}</div>
+                    {isLocked && (
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-amber-400/30 bg-amber-400/10">
+                        <Lock className="w-3 h-3 text-amber-400" />
+                        <span className="text-[10px] font-medium text-amber-400">LOCKED</span>
+                      </div>
+                    )}
+                  </div>
                   <CardTitle className="text-lg text-foreground">{info.label}</CardTitle>
                   <Badge variant="outline" className={`w-fit text-xs ${info.color}`}>
                     {info.weeks} weeks
@@ -441,6 +484,26 @@ export default function TrainingPortal() {
                     </div>
                   )}
 
+                  {/* Prerequisite notice for locked tracks */}
+                  {isLocked && (
+                    <div className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3">
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <Lock className="w-3.5 h-3.5 text-amber-400" />
+                        <span className="text-xs font-medium text-amber-400">Prerequisite Required</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Complete the <span className="text-foreground font-medium">4-Week Accelerated</span> track to unlock this course.
+                      </p>
+                      <div className="mt-2">
+                        <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
+                          <span>4-Week Progress</span>
+                          <span>{prereqProgress}/{prereqTotal} modules</span>
+                        </div>
+                        <Progress value={prereqTotal > 0 ? (prereqProgress / prereqTotal) * 100 : 0} className="h-1" />
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex flex-col gap-2">
                     {enrolled ? (
                       <Button
@@ -450,6 +513,15 @@ export default function TrainingPortal() {
                       >
                         <Play className="w-3.5 h-3.5 mr-1.5" />
                         Continue Training
+                      </Button>
+                    ) : isLocked ? (
+                      <Button
+                        size="sm"
+                        disabled
+                        className="w-full opacity-50"
+                      >
+                        <Lock className="w-3.5 h-3.5 mr-1.5" />
+                        Complete 4-Week Track First
                       </Button>
                     ) : (
                       <>
@@ -1319,7 +1391,243 @@ export default function TrainingPortal() {
     );
   }
 
-  // ─── Certificate Completion Modal ────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════════════════
+  // ADMIN DASHBOARD TAB
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (activeTab === "admin" && isAdmin) {
+    const d = adminDashboard;
+    const totalEnrollments = d?.enrollmentStats?.reduce((s: number, r: any) => s + r.totalEnrollments, 0) ?? 0;
+    const totalPending = d?.gradingQueue?.reduce((s: number, r: any) => s + r.pendingGrading, 0) ?? 0;
+    const overallAvgScore = d?.quizStats?.length
+      ? Math.round(d.quizStats.reduce((s: number, r: any) => s + r.avgScore, 0) / d.quizStats.length)
+      : 0;
+
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-6xl mx-auto">
+        {renderTabNav()}
+
+        {/* Header */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-emerald-500/20">
+              <ShieldCheck className="w-6 h-6 text-emerald-400" />
+            </div>
+            Training Admin Dashboard
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Enrollment rates, quiz performance, grading queue, and time-to-completion metrics
+          </p>
+        </div>
+
+        {adminLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* KPI Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                  <Users className="w-3.5 h-3.5" /> Total Enrollments
+                </div>
+                <div className="text-2xl font-bold text-foreground">{totalEnrollments}</div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                  <Activity className="w-3.5 h-3.5" /> Active Learners
+                </div>
+                <div className="text-2xl font-bold text-foreground">{d?.totalUniqueLearners ?? 0}</div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                  <TrendingUp className="w-3.5 h-3.5" /> Avg Quiz Score
+                </div>
+                <div className="text-2xl font-bold text-foreground">{overallAvgScore}%</div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                  <ClipboardList className="w-3.5 h-3.5" /> Pending Grades
+                </div>
+                <div className="text-2xl font-bold text-foreground">
+                  {totalPending > 0 ? (
+                    <span className="text-amber-400">{totalPending}</span>
+                  ) : (
+                    <span className="text-emerald-400">0</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Per-Track Breakdown Table */}
+            <div className="rounded-xl border border-white/10 bg-white/5 overflow-hidden">
+              <div className="px-4 py-3 border-b border-white/10">
+                <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <BarChart2 className="w-4 h-4 text-emerald-400" />
+                  Per-Track Metrics
+                </h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-muted-foreground text-xs border-b border-white/10">
+                      <th className="text-left px-4 py-2">Track</th>
+                      <th className="text-center px-3 py-2">Enrolled</th>
+                      <th className="text-center px-3 py-2">Completed</th>
+                      <th className="text-center px-3 py-2">Completion %</th>
+                      <th className="text-center px-3 py-2">Avg Quiz</th>
+                      <th className="text-center px-3 py-2">Pass Rate</th>
+                      <th className="text-center px-3 py-2">Pending Grades</th>
+                      <th className="text-center px-3 py-2">Avg Days</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(["4-week", "8-week", "12-week", "gdpr"] as TrackId[]).map(trackId => {
+                      const info = TRACK_INFO[trackId];
+                      const enrollment = d?.enrollmentStats?.find((e: any) => e.trackId === trackId);
+                      const quiz = d?.quizStats?.find((q: any) => q.trackId === trackId);
+                      const grading = d?.gradingQueue?.find((g: any) => g.trackId === trackId);
+                      const completion = d?.completionMetrics?.find((c: any) => c.trackId === trackId);
+
+                      return (
+                        <tr key={trackId} className="border-b border-white/5 hover:bg-white/5">
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <span className="text-lg">{info?.icon}</span>
+                              <span className="font-medium text-foreground">{info?.label ?? trackId}</span>
+                            </div>
+                          </td>
+                          <td className="text-center px-3 py-3 text-foreground">{enrollment?.totalEnrollments ?? 0}</td>
+                          <td className="text-center px-3 py-3 text-foreground">{enrollment?.completedEnrollments ?? 0}</td>
+                          <td className="text-center px-3 py-3">
+                            <span className={`font-medium ${
+                              (enrollment?.completionRate ?? 0) >= 50 ? 'text-emerald-400' : 'text-amber-400'
+                            }`}>
+                              {enrollment?.completionRate ?? 0}%
+                            </span>
+                          </td>
+                          <td className="text-center px-3 py-3">
+                            <span className={`font-medium ${
+                              (quiz?.avgScore ?? 0) >= 70 ? 'text-emerald-400' : 'text-amber-400'
+                            }`}>
+                              {quiz?.avgScore ?? '-'}%
+                            </span>
+                          </td>
+                          <td className="text-center px-3 py-3">
+                            <span className={`font-medium ${
+                              (quiz?.passRate ?? 0) >= 70 ? 'text-emerald-400' : 'text-amber-400'
+                            }`}>
+                              {quiz?.passRate ?? '-'}%
+                            </span>
+                          </td>
+                          <td className="text-center px-3 py-3">
+                            {(grading?.pendingGrading ?? 0) > 0 ? (
+                              <Badge variant="outline" className="text-amber-400 border-amber-400/30 bg-amber-400/10">
+                                {grading?.pendingGrading}
+                              </Badge>
+                            ) : (
+                              <span className="text-muted-foreground">0</span>
+                            )}
+                          </td>
+                          <td className="text-center px-3 py-3 text-foreground">
+                            {completion?.avgDaysToComplete != null ? `${completion.avgDaysToComplete}d` : '-'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Grading Queue Summary */}
+            {totalPending > 0 && (
+              <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4">
+                <div className="flex items-center gap-3">
+                  <AlertCircle className="w-5 h-5 text-amber-400" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {totalPending} assignment{totalPending !== 1 ? 's' : ''} awaiting grading
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Switch to the Practice Assignments tab to review and grade submissions
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="ml-auto border-amber-400/30 text-amber-400 hover:bg-amber-400/10"
+                    onClick={() => setActiveTab("practice")}
+                  >
+                    Review Now
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Enrollment Trend */}
+            {d?.enrollmentTrend && d.enrollmentTrend.length > 0 && (
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                  Enrollment Trend (Last 12 Weeks)
+                </h2>
+                <div className="flex items-end gap-2 h-32">
+                  {d.enrollmentTrend.map((week: any, i: number) => {
+                    const maxVal = Math.max(...d.enrollmentTrend.map((w: any) => w.enrollments));
+                    const heightPct = maxVal > 0 ? (week.enrollments / maxVal) * 100 : 0;
+                    return (
+                      <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                        <span className="text-xs text-muted-foreground">{week.enrollments}</span>
+                        <div
+                          className="w-full rounded-t bg-emerald-500/60 min-h-[4px]"
+                          style={{ height: `${Math.max(heightPct, 4)}%` }}
+                        />
+                        <span className="text-[10px] text-muted-foreground truncate w-full text-center">
+                          {week.weekStart?.slice(5)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Recent Activity */}
+            {d?.recentActivity && d.recentActivity.length > 0 && (
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+                  <Activity className="w-4 h-4 text-emerald-400" />
+                  Recent Activity
+                </h2>
+                <div className="space-y-2">
+                  {d.recentActivity.map((event: any, i: number) => (
+                    <div key={i} className="flex items-center gap-3 text-sm">
+                      <span className="text-lg">
+                        {event.type === 'enrollment' ? '📝' : '📝'}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {event.type === 'enrollment' ? 'New enrollment in' : 'Quiz completed in'}{' '}
+                        <span className="text-foreground font-medium">
+                          {TRACK_INFO[event.trackId as TrackId]?.label ?? event.trackId}
+                        </span>
+                        {event.detail && <span className="text-primary ml-1">({event.detail})</span>}
+                      </span>
+                      <span className="text-xs text-muted-foreground ml-auto">
+                        {new Date(event.timestamp).toLocaleDateString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ─── Certificate Completion Modal ────────────────────────────────────────
   return (
     <>
       {certModal && (
