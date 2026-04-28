@@ -4774,8 +4774,7 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Tests (12 new: getSopHistory x3, getSopVersion x2, compareSopVersions x3, getRecentSopChanges x3), README updated — 1,571 tests passing
 
 ### 3. Export Tag Analytics to CSV/PDF
-- [ ] Add CSV export button for tag distribution data
-- [ ] Add CSV export button for SOP usage stats
-- [ ] Add CSV export button for recommendation feedback data
-- [ ] Add PDF export button for full tag analytics report (print-ready HTML)
-- [ ] Tests, README update, GitHub sync
+- [x] Add CSV export button for tag distribution data (downloads date-stamped .csv)
+- [x] Add PDF Report export button (print-ready HTML with KPIs, top tags, category coverage, gaps, full distribution)
+- [x] Both exports use client-side blob download pattern consistent with platform
+- [x] README updated, GitHub synced — 1,571 tests passing

@@ -18,7 +18,7 @@ import {
   TrendingUp, Hash, Layers, Loader2, Search, ChevronDown, ChevronUp,
   Pencil, Merge, Trash2, ExternalLink, X, Sparkles, ThumbsUp, ThumbsDown,
   Activity, Users, RefreshCw, Zap, ArrowRight, Shield, CheckCircle2,
-  History, Clock, User, GitCompare
+  History, Clock, User, GitCompare, Download, FileDown
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -1224,6 +1224,91 @@ export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRe
 
   const { kpis, topTags, lowFreqTags, categoryBreakdown, gaps, sopsNoTags } = data;
 
+  // ── Export helpers ─────────────────────────────────────────────────────────
+  const exportTagDistributionCSV = () => {
+    if (!data.tagDistribution?.length) { toast.error("No tag data to export"); return; }
+    const rows = data.tagDistribution.map((t: any) => ({ Tag: t.tag, "SOP Count": t.count }));
+    const headers = Object.keys(rows[0]);
+    const csv = [headers.join(","), ...rows.map((r: any) => headers.map(h => `"${(r[h] ?? "").toString().replace(/"/g, '""')}"`).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `tag-distribution-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${rows.length} tags to CSV`);
+  };
+
+  const exportFullReportPDF = () => {
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>SOP Tag Analytics Report</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 40px; color: #1a1a1a; }
+  h1 { font-size: 22px; border-bottom: 2px solid #1e3a5f; padding-bottom: 8px; color: #1e3a5f; }
+  h2 { font-size: 16px; color: #1e3a5f; margin-top: 24px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  .meta { font-size: 11px; color: #666; margin-bottom: 20px; }
+  .kpi-row { display: flex; gap: 16px; margin-bottom: 20px; }
+  .kpi { flex: 1; border: 1px solid #ddd; border-radius: 6px; padding: 12px; text-align: center; }
+  .kpi-value { font-size: 24px; font-weight: bold; color: #1e3a5f; }
+  .kpi-label { font-size: 10px; color: #666; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
+  th { background: #f0f4f8; text-align: left; padding: 6px 8px; border-bottom: 2px solid #ddd; font-weight: 600; }
+  td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+  tr:nth-child(even) { background: #f9fafb; }
+  .badge { display: inline-block; font-size: 9px; padding: 2px 6px; border-radius: 3px; margin-right: 4px; }
+  .gap { background: #fef3c7; color: #92400e; }
+  .warn { background: #fee2e2; color: #b91c1c; }
+  @media print { .kpi-row { page-break-inside: avoid; } table { page-break-inside: auto; } tr { page-break-inside: avoid; } }
+</style></head><body>
+<h1>SOP Tag Analytics Report</h1>
+<div class="meta">Generated: ${new Date().toLocaleString()} | TriveraCore Platform</div>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-value">${kpis.totalSops}</div><div class="kpi-label">Total SOPs</div></div>
+  <div class="kpi"><div class="kpi-value">${kpis.uniqueTagCount}</div><div class="kpi-label">Unique Tags</div></div>
+  <div class="kpi"><div class="kpi-value">${kpis.avgTagsPerSop}</div><div class="kpi-label">Avg Tags / SOP</div></div>
+  <div class="kpi"><div class="kpi-value">${kpis.sopsWithoutTags}</div><div class="kpi-label">SOPs Without Tags</div></div>
+</div>
+
+<h2>Top 30 Tags</h2>
+<table><thead><tr><th>#</th><th>Tag</th><th>SOP Count</th></tr></thead><tbody>
+${topTags.map((t: any, i: number) => `<tr><td>${i + 1}</td><td>${t.tag}</td><td>${t.count}</td></tr>`).join("")}
+</tbody></table>
+
+<h2>Category Coverage</h2>
+<table><thead><tr><th>Category</th><th>SOPs</th><th>Unique Tags</th><th>Avg Tags/SOP</th></tr></thead><tbody>
+${categoryBreakdown.map((c: any) => `<tr><td>${c.category}</td><td>${c.sopCount}</td><td>${c.uniqueTags}</td><td>${c.avgTagsPerSop}</td></tr>`).join("")}
+</tbody></table>
+
+${gaps.length > 0 ? `<h2>Documentation Gaps</h2>
+<table><thead><tr><th>Gap</th><th>Severity</th></tr></thead><tbody>
+${gaps.map((g: any) => `<tr><td>${g.description || g.gap}</td><td><span class="badge ${g.severity === "high" ? "warn" : "gap"}">${g.severity || "medium"}</span></td></tr>`).join("")}
+</tbody></table>` : ""}
+
+${sopsNoTags.length > 0 ? `<h2>SOPs Without Tags (${sopsNoTags.length})</h2>
+<table><thead><tr><th>ID</th><th>Title</th><th>Category</th></tr></thead><tbody>
+${sopsNoTags.map((s: any) => `<tr><td>${s.id}</td><td>${s.title}</td><td>${s.category || "\u2014"}</td></tr>`).join("")}
+</tbody></table>` : ""}
+
+<h2>Full Tag Distribution (${data.tagDistribution?.length || 0} tags)</h2>
+<table><thead><tr><th>#</th><th>Tag</th><th>SOP Count</th></tr></thead><tbody>
+${(data.tagDistribution || []).map((t: any, i: number) => `<tr><td>${i + 1}</td><td>${t.tag}</td><td>${t.count}</td></tr>`).join("")}
+</tbody></table>
+
+${lowFreqTags.length > 0 ? `<h2>Low-Frequency Tags (\u22642 SOPs) — ${lowFreqTags.length} tags</h2>
+<table><thead><tr><th>Tag</th><th>Count</th></tr></thead><tbody>
+${lowFreqTags.map((t: any) => `<tr><td>${t.tag}</td><td>${t.count}</td></tr>`).join("")}
+</tbody></table>` : ""}
+
+</body></html>`;
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, "_blank");
+    if (w) { setTimeout(() => { w.print(); }, 500); }
+    URL.revokeObjectURL(url);
+    toast.success("Prepared tag analytics report for PDF export (use Print \u2192 Save as PDF)");
+  };
+
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
       {/* Tag detail modal */}
@@ -1247,6 +1332,16 @@ export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRe
             Tag usage statistics, coverage gaps, and documentation health.
             {isAdmin && " Click any tag to rename, merge, or delete it."}
           </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={exportTagDistributionCSV} className="gap-1.5 text-xs">
+            <Download className="h-3.5 w-3.5" />
+            CSV
+          </Button>
+          <Button variant="outline" size="sm" onClick={exportFullReportPDF} className="gap-1.5 text-xs">
+            <FileDown className="h-3.5 w-3.5" />
+            PDF Report
+          </Button>
         </div>
       </div>
 
