@@ -308,6 +308,10 @@ async function startServer() {
   const { performanceReportPdfRouter } = await import('../performanceReportPdf.js');
   app.use('/api/reports', requireSessionAuth, performanceReportPdfRouter);
 
+  // Tag Governance Scheduled Report (auth required — weekly compliance summary)
+  const { tagGovernanceReportRouter } = await import('../tagGovernanceReport.js');
+  app.use('/api/scheduled/tag-governance-report', requireSessionAuth, tagGovernanceReportRouter);
+
   // ─── Persistent iCal Compliance Calendar Feed ────────────────────────────
   app.get('/api/compliance-calendar.ics', async (req, res) => {
     try {

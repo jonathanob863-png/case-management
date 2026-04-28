@@ -371,10 +371,15 @@ export const appRouter = router({
         version: z.string().max(1024).optional(),
         owner: z.string().max(1024).optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
         await db.insert(sops).values(input);
+        // Notify owner of new SOP creation
+        notifyOwner({
+          title: `SOP Created: ${input.title}`,
+          content: `A new SOP has been created.\n\nTitle: ${input.title}\nCategory: ${input.category ?? "General"}\nCreated by: ${ctx.user.name ?? "Unknown"}\nTags: ${input.tags ?? "none"}`,
+        }).catch(() => {});
         return { success: true };
       }),
     update: protectedProcedure
@@ -392,6 +397,12 @@ export const appRouter = router({
           );
         }
         await db.update(sops).set({ ...rest, updatedAt: new Date() }).where(eq(sops.id, id));
+        // Notify owner of SOP update
+        const changedFields = Object.keys(rest).filter(k => (rest as any)[k] !== undefined);
+        notifyOwner({
+          title: `SOP Updated: ${current?.title ?? `SOP #${id}`}`,
+          content: `An SOP has been updated.\n\nSOP: ${current?.title ?? `#${id}`}\nFields changed: ${changedFields.join(", ")}\nUpdated by: ${ctx.user.name ?? "Unknown"}${changeNote ? `\nChange note: ${changeNote}` : ""}`,
+        }).catch(() => {});
         return { success: true };
       }),
     getVersionHistory: protectedProcedure
@@ -408,8 +419,15 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+        // Fetch title before deletion for notification
+        const [sopToDelete] = await db.select({ title: sops.title }).from(sops).where(eq(sops.id, input.id));
         await doSoftDelete(db, sops, eq(sops.id, input.id));
         logSoftDelete({ actor_id: String(ctx.user.id), actor_name: ctx.user.name ?? undefined, actor_role: ctx.user.role ?? undefined, resource: `sops/${input.id}`, record_id: input.id, table_name: 'sops' }).catch(() => {});
+        // Notify owner of SOP deletion
+        notifyOwner({
+          title: `SOP Deleted: ${sopToDelete?.title ?? `SOP #${input.id}`}`,
+          content: `An SOP has been soft-deleted.\n\nSOP: ${sopToDelete?.title ?? `#${input.id}`}\nDeleted by: ${ctx.user.name ?? "Unknown"}\nTime: ${new Date().toISOString()}`,
+        }).catch(() => {});
         return { success: true };
       }),
     listDeleted: protectedProcedure.query(async ({ ctx }) => {

@@ -4778,3 +4778,25 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add PDF Report export button (print-ready HTML with KPIs, top tags, category coverage, gaps, full distribution)
 - [x] Both exports use client-side blob download pattern consistent with platform
 - [x] README updated, GitHub synced — 1,571 tests passing
+
+## SOP Usage Stats Export, Version History Notifications, Tag Governance Weekly Report (Apr 28)
+
+### 1. SOP Usage Stats CSV/PDF Export
+- [x] Add CSV export button on SOP Usage Tracking section (view counts, trending, by-source)
+- [x] Add PDF export button on SOP Usage Tracking section (print-ready HTML with KPIs, daily chart data, source breakdown, most viewed, trending, never-viewed)
+- [x] Both exports follow client-side blob download pattern, gated behind totalViews > 0
+
+### 2. Version History Notifications
+- [x] Add `notifyOwner` call when critical SOPs are modified (create, update, delete)
+- [x] SOP create: notifies with title, category, creator name, tags
+- [x] SOP update: notifies with title, changed fields, updater name, change note
+- [x] SOP delete: notifies with title, deleter name, timestamp
+
+### 3. Tag Governance Scheduled Weekly Report
+- [x] Add `/api/scheduled/tag-governance-report` endpoint accepting POST
+- [x] Endpoint generates tag governance summary (compliance rate, non-compliant SOPs, tag health)
+- [x] Send HTML email to owner with compliance metrics and action items via notifyOwner
+- [x] Accepts optional `minTags` body parameter (default 3)
+- [x] 6 new tests in tagGovernanceReport.test.ts — 1,577 tests across 74 suites
+- [x] README updated, GitHub synced
+- [ ] Create scheduled task to POST weekly (requires deploy first)

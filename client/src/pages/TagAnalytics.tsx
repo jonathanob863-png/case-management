@@ -762,6 +762,88 @@ function SopUsageSection() {
   const { totals, mostViewed, bySource, trending, neverViewed, dailyViews } = data;
   const totalViews = Number(totals.totalViews);
 
+  const exportUsageCSV = () => {
+    if (!mostViewed.length && !trending.length) { toast.error("No usage data to export"); return; }
+    const rows: Record<string, string | number>[] = [];
+    // Most viewed
+    mostViewed.forEach((s: any) => rows.push({ Section: "Most Viewed (All Time)", SOP: s.sopTitle ?? `SOP #${s.sopId}`, Views: Number(s.viewCount), "Unique Viewers": Number(s.uniqueViewers) }));
+    // Trending
+    trending.forEach((s: any) => rows.push({ Section: "Trending (7 Days)", SOP: s.sopTitle ?? `SOP #${s.sopId}`, Views: Number(s.viewCount), "Unique Viewers": "" }));
+    // By source
+    bySource.forEach((s: any) => rows.push({ Section: "Views by Source", SOP: s.source, Views: Number(s.viewCount), "Unique Viewers": "" }));
+    // Never viewed
+    neverViewed.forEach((s: any) => rows.push({ Section: "Never Viewed", SOP: s.sopTitle ?? `SOP #${s.sopId}`, Views: 0, "Unique Viewers": 0 }));
+    const headers = ["Section", "SOP", "Views", "Unique Viewers"];
+    const csv = [headers.join(","), ...rows.map(r => headers.map(h => `"${(r[h] ?? "").toString().replace(/"/g, '""')}"`).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sop-usage-stats-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported SOP usage data to CSV`);
+  };
+
+  const exportUsagePDF = () => {
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>SOP Usage Report</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 40px; color: #1a1a1a; }
+  h1 { font-size: 22px; border-bottom: 2px solid #1e3a5f; padding-bottom: 8px; color: #1e3a5f; }
+  h2 { font-size: 16px; color: #1e3a5f; margin-top: 24px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  .meta { font-size: 11px; color: #666; margin-bottom: 20px; }
+  .kpi-row { display: flex; gap: 16px; margin-bottom: 20px; }
+  .kpi { flex: 1; border: 1px solid #ddd; border-radius: 6px; padding: 12px; text-align: center; }
+  .kpi-value { font-size: 24px; font-weight: bold; color: #1e3a5f; }
+  .kpi-label { font-size: 10px; color: #666; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
+  th { background: #f0f4f8; text-align: left; padding: 6px 8px; border-bottom: 2px solid #ddd; font-weight: 600; }
+  td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+  tr:nth-child(even) { background: #f9fafb; }
+  @media print { .kpi-row { page-break-inside: avoid; } table { page-break-inside: auto; } tr { page-break-inside: avoid; } }
+</style></head><body>
+<h1>SOP Usage Tracking Report</h1>
+<div class="meta">Generated: ${new Date().toLocaleString()} | TriveraCore Platform</div>
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-value">${totalViews}</div><div class="kpi-label">Total Views</div></div>
+  <div class="kpi"><div class="kpi-value">${Number(totals.uniqueSopsViewed)}</div><div class="kpi-label">SOPs Viewed</div></div>
+  <div class="kpi"><div class="kpi-value">${Number(totals.uniqueViewers)}</div><div class="kpi-label">Unique Viewers</div></div>
+</div>
+
+<h2>Views by Source</h2>
+<table><thead><tr><th>Source</th><th>Views</th></tr></thead><tbody>
+${bySource.map((s: any) => `<tr><td>${s.source}</td><td>${Number(s.viewCount)}</td></tr>`).join("")}
+</tbody></table>
+
+<h2>Most Viewed SOPs (All Time)</h2>
+<table><thead><tr><th>#</th><th>SOP</th><th>Views</th><th>Unique Viewers</th></tr></thead><tbody>
+${mostViewed.map((s: any, i: number) => `<tr><td>${i + 1}</td><td>${s.sopTitle ?? "SOP #" + s.sopId}</td><td>${Number(s.viewCount)}</td><td>${Number(s.uniqueViewers)}</td></tr>`).join("")}
+</tbody></table>
+
+${trending.length > 0 ? `<h2>Trending SOPs (Last 7 Days)</h2>
+<table><thead><tr><th>#</th><th>SOP</th><th>Views</th></tr></thead><tbody>
+${trending.map((s: any, i: number) => `<tr><td>${i + 1}</td><td>${s.sopTitle ?? "SOP #" + s.sopId}</td><td>${Number(s.viewCount)}</td></tr>`).join("")}
+</tbody></table>` : ""}
+
+${dailyViews.length > 0 ? `<h2>Daily Views (Last 30 Days)</h2>
+<table><thead><tr><th>Date</th><th>Views</th></tr></thead><tbody>
+${dailyViews.map((d: any) => `<tr><td>${new Date(d.viewDate).toLocaleDateString()}</td><td>${Number(d.viewCount)}</td></tr>`).join("")}
+</tbody></table>` : ""}
+
+${neverViewed.length > 0 ? `<h2>Never Viewed SOPs (${neverViewed.length})</h2>
+<table><thead><tr><th>#</th><th>SOP</th><th>Category</th></tr></thead><tbody>
+${neverViewed.map((s: any, i: number) => `<tr><td>${i + 1}</td><td>${s.sopTitle ?? "SOP #" + s.sopId}</td><td>${s.category ?? "\u2014"}</td></tr>`).join("")}
+</tbody></table>` : ""}
+
+</body></html>`;
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, "_blank");
+    if (w) { setTimeout(() => { w.print(); }, 500); }
+    URL.revokeObjectURL(url);
+    toast.success("Prepared SOP usage report for PDF export (use Print \u2192 Save as PDF)");
+  };
+
   const sourceColors: Record<string, string> = {
     recommendation: "#22c55e",
     browse: "#3b82f6",
@@ -822,10 +904,24 @@ function SopUsageSection() {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold flex items-center gap-2">
-          <Activity className="w-4 h-4 text-blue-400" />
-          SOP Usage Tracking
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <Activity className="w-4 h-4 text-blue-400" />
+            SOP Usage Tracking
+          </CardTitle>
+          {totalViews > 0 && (
+            <div className="flex items-center gap-1.5">
+              <Button variant="outline" size="sm" onClick={exportUsageCSV} className="h-7 gap-1 text-[10px] px-2">
+                <Download className="h-3 w-3" />
+                CSV
+              </Button>
+              <Button variant="outline" size="sm" onClick={exportUsagePDF} className="h-7 gap-1 text-[10px] px-2">
+                <FileDown className="h-3 w-3" />
+                PDF
+              </Button>
+            </div>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* KPI row */}
