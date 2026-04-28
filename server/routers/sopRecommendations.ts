@@ -1000,4 +1000,71 @@ Rules:
       dailyViews,
     };
   }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // TAG GOVERNANCE
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  getGovernanceReport: protectedProcedure
+    .input(z.object({ minTags: z.number().min(1).max(20).default(3) }).optional())
+    .query(async ({ input }) => {
+      const minTags = input?.minTags ?? 3;
+      const allSops = (await rawQuery(
+        `SELECT id, title, category, tags, sopType FROM sops WHERE deletedAt IS NULL ORDER BY title`
+      )) as Array<{ id: number; title: string; category: string | null; tags: string | null; sopType: string | null }>;
+
+      const nonCompliant: Array<{
+        id: number; title: string; category: string | null;
+        sopType: string | null; tagCount: number; tags: string[];
+      }> = [];
+      const compliant: Array<{ id: number; tagCount: number }> = [];
+      let totalTags = 0;
+      let sopWithZeroTags = 0;
+
+      for (const sop of allSops) {
+        const tags = parseTags(sop.tags);
+        totalTags += tags.length;
+        if (tags.length === 0) sopWithZeroTags++;
+        if (tags.length < minTags) {
+          nonCompliant.push({
+            id: sop.id, title: sop.title, category: sop.category,
+            sopType: sop.sopType, tagCount: tags.length, tags,
+          });
+        } else {
+          compliant.push({ id: sop.id, tagCount: tags.length });
+        }
+      }
+
+      // Category breakdown
+      const categoryMap = new Map<string, { total: number; nonCompliant: number }>();
+      for (const sop of allSops) {
+        const cat = sop.category || "Uncategorised";
+        const entry = categoryMap.get(cat) || { total: 0, nonCompliant: 0 };
+        entry.total++;
+        const tags = parseTags(sop.tags);
+        if (tags.length < minTags) entry.nonCompliant++;
+        categoryMap.set(cat, entry);
+      }
+
+      const categoryBreakdown = Array.from(categoryMap.entries())
+        .map(([category, stats]) => ({
+          category,
+          total: stats.total,
+          nonCompliant: stats.nonCompliant,
+          complianceRate: stats.total > 0 ? Math.round(((stats.total - stats.nonCompliant) / stats.total) * 100) : 100,
+        }))
+        .sort((a, b) => a.complianceRate - b.complianceRate);
+
+      return {
+        minTags,
+        totalSops: allSops.length,
+        compliantCount: compliant.length,
+        nonCompliantCount: nonCompliant.length,
+        complianceRate: allSops.length > 0 ? Math.round((compliant.length / allSops.length) * 100) : 100,
+        avgTagsPerSop: allSops.length > 0 ? Math.round((totalTags / allSops.length) * 10) / 10 : 0,
+        sopWithZeroTags,
+        nonCompliant,
+        categoryBreakdown,
+      };
+    }),
 });

@@ -4749,3 +4749,28 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add multi-select checkboxes to tag list on Tag Analytics page ("Bulk Select" toggle)
 - [x] Add bulk action toolbar (Delete All, Merge Into…) with confirmation dialogs
 - [x] Tests (6 new: bulkDelete x2, bulkMerge x2, bulkRename x2), README updated, GitHub synced — 1,557 tests passing
+
+## Tag Governance, SOP Version History, Export Analytics (Apr 28)
+
+### 1. Tag Governance Rules
+- [x] Add `sop.getGovernanceReport` backend procedure — flag SOPs below min tag threshold (configurable 2-5)
+- [x] Add governance section to Tag Analytics dashboard with KPI cards, threshold selector, non-compliant SOPs list
+- [x] Show "Action Needed" badge count on non-compliant SOPs (or "All Compliant" green badge)
+- [x] Add quick-fix "Suggest Tags" button inline for each non-compliant SOP
+- [x] Add category compliance breakdown with expandable detail
+- [x] Tests (3 new), README updated, GitHub synced — 1,560 tests passing
+
+### 2. SOP Version History
+- [ ] Add `sop_versions` DB table (sopId, version, title, content, tags, category, changedBy, changedAt, changeType)
+- [ ] Add version logging on SOP create, update, and tag changes
+- [ ] Add `sop.getVersionHistory` backend procedure — returns version timeline for an SOP
+- [ ] Build SOP version history panel in SOP Bot (expandable per SOP)
+- [ ] Show diff between versions (tags added/removed, content changes)
+- [ ] Tests, README update, GitHub sync
+
+### 3. Export Tag Analytics to CSV/PDF
+- [ ] Add CSV export button for tag distribution data
+- [ ] Add CSV export button for SOP usage stats
+- [ ] Add CSV export button for recommendation feedback data
+- [ ] Add PDF export button for full tag analytics report (print-ready HTML)
+- [ ] Tests, README update, GitHub sync

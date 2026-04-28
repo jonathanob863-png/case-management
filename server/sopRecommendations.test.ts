@@ -1007,4 +1007,46 @@ describe("sopRecommendations router", () => {
       ).rejects.toThrow();
     });
   });
+
+  // ── getGovernanceReport ──────────────────────────────────────────────────
+  describe("getGovernanceReport", () => {
+    it("returns governance report with compliant and non-compliant SOPs", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 1, title: "SOP A", category: "Cat1", tags: "tag1, tag2, tag3", sopType: "sop" },
+        { id: 2, title: "SOP B", category: "Cat1", tags: "tag1", sopType: "sop" },
+        { id: 3, title: "SOP C", category: "Cat2", tags: null, sopType: "wi" },
+      ]);
+      const result = await caller.sopRecommendations.getGovernanceReport({ minTags: 3 });
+      expect(result.totalSops).toBe(3);
+      expect(result.compliantCount).toBe(1);
+      expect(result.nonCompliantCount).toBe(2);
+      expect(result.complianceRate).toBe(33);
+      expect(result.sopWithZeroTags).toBe(1);
+      expect(result.nonCompliant).toHaveLength(2);
+      expect(result.categoryBreakdown).toHaveLength(2);
+    });
+
+    it("returns 100% compliance when all SOPs meet threshold", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 1, title: "SOP A", category: "Cat1", tags: "a, b, c", sopType: "sop" },
+        { id: 2, title: "SOP B", category: "Cat1", tags: "d, e, f, g", sopType: "sop" },
+      ]);
+      const result = await caller.sopRecommendations.getGovernanceReport({ minTags: 3 });
+      expect(result.complianceRate).toBe(100);
+      expect(result.nonCompliantCount).toBe(0);
+      expect(result.nonCompliant).toHaveLength(0);
+    });
+
+    it("uses default minTags of 3 when not specified", async () => {
+      const caller = makeCaller();
+      mockRawQuery.mockResolvedValueOnce([
+        { id: 1, title: "SOP A", category: "Cat1", tags: "a, b", sopType: "sop" },
+      ]);
+      const result = await caller.sopRecommendations.getGovernanceReport();
+      expect(result.minTags).toBe(3);
+      expect(result.nonCompliantCount).toBe(1);
+    });
+  });
 });

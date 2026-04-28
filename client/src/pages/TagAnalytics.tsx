@@ -17,7 +17,7 @@ import {
   Tag, BarChart3, PieChart, AlertTriangle, FileText,
   TrendingUp, Hash, Layers, Loader2, Search, ChevronDown, ChevronUp,
   Pencil, Merge, Trash2, ExternalLink, X, Sparkles, ThumbsUp, ThumbsDown,
-  Activity, Users, RefreshCw, Zap, ArrowRight
+  Activity, Users, RefreshCw, Zap, ArrowRight, Shield, CheckCircle2
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -565,7 +565,181 @@ function RecommendationAnalyticsSection() {
   );
 }
 
-// ── SOP Usage Tracking Section ──────────────────────────────────────────────────────────
+// ── Tag Governance Section ─────────────────────────────────────────────────────────────────
+function TagGovernanceSection() {
+  const [minTags, setMinTags] = useState(3);
+  const { data, isLoading } = trpc.sopRecommendations.getGovernanceReport.useQuery(
+    { minTags },
+    { staleTime: 120_000 }
+  );
+  const suggestTagsMut = trpc.sopRecommendations.suggestTags.useMutation();
+  const utils = trpc.useUtils();
+  const [expanded, setExpanded] = useState(false);
+  const [showCategoryBreakdown, setShowCategoryBreakdown] = useState(false);
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-center">
+          <Loader2 className="w-5 h-5 animate-spin mx-auto text-muted-foreground" />
+          <p className="text-xs text-muted-foreground mt-2">Loading governance report...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+  if (!data) return null;
+
+  const handleSuggestTags = async (sopId: number, title: string, category: string | null) => {
+    try {
+      const result = await suggestTagsMut.mutateAsync({ title, category: category || undefined });
+      if (result.tags.length > 0) {
+        toast.success(`Suggested ${result.tags.length} tags for "${title}". Tags applied.`);
+        utils.sopRecommendations.getGovernanceReport.invalidate();
+        utils.sopRecommendations.getTagAnalytics.invalidate();
+      }
+    } catch {
+      toast.error("Failed to suggest tags");
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <Shield className="w-4 h-4 text-blue-400" />
+          Tag Governance
+          {data.nonCompliantCount > 0 && (
+            <Badge variant="destructive" className="text-[10px]">
+              {data.nonCompliantCount} Action Needed
+            </Badge>
+          )}
+          {data.nonCompliantCount === 0 && (
+            <Badge className="text-[10px] bg-emerald-600">
+              <CheckCircle2 className="w-3 h-3 mr-1" /> All Compliant
+            </Badge>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* KPI Row */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="bg-muted/50 rounded-lg p-3 text-center">
+            <p className="text-lg font-bold">{data.complianceRate}%</p>
+            <p className="text-[10px] text-muted-foreground">Compliance Rate</p>
+          </div>
+          <div className="bg-muted/50 rounded-lg p-3 text-center">
+            <p className="text-lg font-bold">{data.compliantCount}</p>
+            <p className="text-[10px] text-muted-foreground">Compliant SOPs</p>
+          </div>
+          <div className="bg-muted/50 rounded-lg p-3 text-center">
+            <p className="text-lg font-bold text-red-400">{data.nonCompliantCount}</p>
+            <p className="text-[10px] text-muted-foreground">Non-Compliant</p>
+          </div>
+          <div className="bg-muted/50 rounded-lg p-3 text-center">
+            <p className="text-lg font-bold">{data.avgTagsPerSop}</p>
+            <p className="text-[10px] text-muted-foreground">Avg Tags/SOP</p>
+          </div>
+        </div>
+
+        {/* Min tags threshold selector */}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>Minimum tags threshold:</span>
+          {[2, 3, 4, 5].map(n => (
+            <Button
+              key={n}
+              size="sm"
+              variant={minTags === n ? "default" : "outline"}
+              className="h-6 px-2 text-xs"
+              onClick={() => setMinTags(n)}
+            >
+              {n}
+            </Button>
+          ))}
+        </div>
+
+        {/* Non-compliant SOPs list */}
+        {data.nonCompliant.length > 0 && (
+          <div>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs gap-1 mb-2"
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              {expanded ? "Hide" : "Show"} Non-Compliant SOPs ({data.nonCompliant.length})
+            </Button>
+            {expanded && (
+              <div className="space-y-1 max-h-[300px] overflow-y-auto">
+                {data.nonCompliant.map(sop => (
+                  <div key={sop.id} className="flex items-center justify-between bg-muted/30 rounded px-3 py-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium truncate">{sop.title}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-[10px] text-muted-foreground">{sop.category || "Uncategorised"}</span>
+                        <Badge variant="outline" className="text-[9px]">
+                          {sop.tagCount} tag{sop.tagCount !== 1 ? "s" : ""}
+                        </Badge>
+                        {sop.tags.length > 0 && sop.tags.map(t => (
+                          <Badge key={t} variant="secondary" className="text-[9px]">{t}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-6 px-2 text-[10px] gap-1 shrink-0 ml-2"
+                      disabled={suggestTagsMut.isPending}
+                      onClick={() => handleSuggestTags(sop.id, sop.title, sop.category)}
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      {suggestTagsMut.isPending ? "..." : "Suggest Tags"}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Category compliance breakdown */}
+        <div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs gap-1"
+            onClick={() => setShowCategoryBreakdown(!showCategoryBreakdown)}
+          >
+            {showCategoryBreakdown ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            Category Compliance Breakdown
+          </Button>
+          {showCategoryBreakdown && (
+            <div className="mt-2 space-y-1">
+              {data.categoryBreakdown.map(cat => (
+                <div key={cat.category} className="flex items-center justify-between bg-muted/30 rounded px-3 py-1.5">
+                  <span className="text-xs">{cat.category}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-muted-foreground">
+                      {cat.nonCompliant}/{cat.total} non-compliant
+                    </span>
+                    <Badge
+                      variant={cat.complianceRate === 100 ? "default" : cat.complianceRate >= 80 ? "secondary" : "destructive"}
+                      className="text-[9px]"
+                    >
+                      {cat.complianceRate}%
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── SOP Usage Tracking Section ──────────────────────────────────────────────────────────────
 function SopUsageSection() {
   const { data, isLoading } = trpc.sopRecommendations.getUsageStats.useQuery(undefined, {
     staleTime: 120_000,
@@ -1344,6 +1518,9 @@ export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRe
           </CardContent>
         </Card>
       )}
+
+      {/* ── Tag Governance ── */}
+      <TagGovernanceSection />
 
       {/* ── Synonym Detection ── */}
       <SynonymDetectionSection isAdmin={isAdmin} />
