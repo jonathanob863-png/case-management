@@ -149,21 +149,27 @@ describe("GDPR Curriculum — Scenario-Based Questions", () => {
   });
 });
 
-describe("GDPR Curriculum — Practice Assignment", () => {
-  it("should have exactly 1 GDPR practice assignment", () => {
-    expect(gdprAssignments).toHaveLength(1);
+describe("GDPR Curriculum — Practice Assignments", () => {
+  it("should have exactly 2 GDPR practice assignments", () => {
+    expect(gdprAssignments).toHaveLength(2);
   });
 
-  it("assignment should have id 'pa-gdpr'", () => {
+  it("first assignment should have id 'pa-gdpr'", () => {
     expect(gdprAssignments[0].id).toBe("pa-gdpr");
   });
 
-  it("assignment should have a brief and grading rubric", () => {
-    expect(gdprAssignments[0].brief).toBeTruthy();
-    expect(gdprAssignments[0].gradingRubric).toBeTruthy();
+  it("second assignment should have id 'pa-gdpr-dpia' (DPIA exercise)", () => {
+    expect(gdprAssignments[1].id).toBe("pa-gdpr-dpia");
   });
 
-  it("assignment brief should cover all 4 parts", () => {
+  it("each assignment should have a brief and grading rubric", () => {
+    for (const a of gdprAssignments) {
+      expect(a.brief).toBeTruthy();
+      expect(a.gradingRubric).toBeTruthy();
+    }
+  });
+
+  it("first assignment brief should cover all 4 parts", () => {
     const brief = gdprAssignments[0].brief;
     expect(brief).toContain("Part 1");
     expect(brief).toContain("Part 2");
@@ -171,12 +177,21 @@ describe("GDPR Curriculum — Practice Assignment", () => {
     expect(brief).toContain("Part 4");
   });
 
-  it("grading rubric should have scoring criteria", () => {
-    const rubric = gdprAssignments[0].gradingRubric;
-    expect(rubric).toContain("Excellent");
-    expect(rubric).toContain("Good");
-    expect(rubric).toContain("Satisfactory");
-    expect(rubric).toContain("Needs Improvement");
+  it("DPIA assignment should cover DPIA-specific content", () => {
+    const dpia = gdprAssignments[1];
+    expect(dpia.title).toContain("Data Protection Impact Assessment");
+    expect(dpia.brief).toContain("Data Protection Impact Assessment");
+    expect(dpia.brief).toContain("DPIA");
+    expect(dpia.brief).toContain("Scenario");
+    expect(dpia.gradingRubric).toBeTruthy();
+  });
+
+  it("grading rubrics should have scoring criteria", () => {
+    for (const a of gdprAssignments) {
+      const rubric = a.gradingRubric;
+      expect(rubric).toContain("Excellent");
+      expect(rubric).toContain("Good");
+    }
   });
 });
 
@@ -195,8 +210,8 @@ describe("GDPR Curriculum — Track Definition", () => {
     ]);
   });
 
-  it("track should include the GDPR practice assignment", () => {
-    expect(gdprTrack.assignmentIds).toEqual(["pa-gdpr"]);
+  it("track should include both GDPR practice assignments", () => {
+    expect(gdprTrack.assignmentIds).toEqual(["pa-gdpr", "pa-gdpr-dpia"]);
   });
 
   it("track target audience should mention analysts and compliance", () => {

@@ -1057,6 +1057,120 @@ Produce a GDPR compliance assessment covering:
 - **Needs Improvement (0–7):** DSAR handling incorrect or exemptions misunderstood.
     `,
   },
+  {
+    id: "pa-gdpr-dpia",
+    weekNumber: 3,
+    title: "GDPR Practice Assignment 2 — Data Protection Impact Assessment",
+    scenarioType: "DPIA",
+    brief: `
+# GDPR Practice Assignment 2 — Data Protection Impact Assessment (DPIA)
+
+**Time allowed:** 3 hours  
+**Submission format:** Structured DPIA document (1,200–1,800 words)
+
+---
+
+## Scenario
+
+Your intelligence firm has been contracted by a global pharmaceutical company to conduct a 12-month enhanced monitoring programme on 45 senior executives at a competitor company. The client suspects the competitor is engaged in industrial espionage targeting their proprietary drug formulations.
+
+The monitoring programme will involve:
+1. **Continuous social media monitoring** of all 45 subjects across LinkedIn, Twitter/X, Facebook, Instagram, and Telegram
+2. **Adverse media screening** using automated NLP tools that flag articles mentioning any subject
+3. **Corporate registry monitoring** across 12 jurisdictions (UK, Germany, France, Netherlands, Switzerland, US, Singapore, Hong Kong, Japan, Australia, Brazil, UAE)
+4. **Dark web monitoring** for any leaked credentials, data, or communications linked to the subjects
+5. **Network analysis** mapping professional and personal connections between the 45 subjects and known threat actors
+
+The subjects include:
+- 28 EU/EEA nationals (German, French, Dutch, Italian, Spanish)
+- 8 UK nationals
+- 5 US nationals
+- 2 Singapore nationals
+- 2 Japanese nationals
+
+Your firm's analysts are based in London (12 analysts), Mumbai (6 analysts), and Manila (4 analysts). All data will be stored on AWS servers in Ireland (eu-west-1) with a disaster recovery copy in the US (us-east-1).
+
+---
+
+## Your Task
+
+Produce a complete DPIA document following ICO guidance. Your DPIA must include:
+
+**Part 1 — DPIA Screening & Necessity (200–300 words)**
+- Explain why a DPIA is required for this processing activity
+- Reference the specific DPIA screening criteria that are triggered (systematic monitoring, large scale, vulnerable data, new technologies, etc.)
+- Identify the data controller(s) and data processor(s) in this arrangement
+
+**Part 2 — Processing Description (200–300 words)**
+- Describe the nature, scope, context, and purposes of the processing
+- List all categories of personal data that will be processed (ordinary, special category, criminal offence)
+- Identify all data sources and recipients
+- State the retention period and deletion policy
+
+**Part 3 — Necessity & Proportionality Assessment (200–300 words)**
+- Assess whether the processing is necessary and proportionate to the stated purpose
+- Identify the lawful basis for processing under Article 6
+- Address any Article 9 (special category) or Article 10 (criminal offence) considerations
+- Explain how data minimisation will be achieved when monitoring 45 individuals continuously
+
+**Part 4 — Risk Assessment & Mitigation (300–400 words)**
+- Identify at least 6 specific risks to data subjects' rights and freedoms
+- For each risk, assess the likelihood (low/medium/high) and severity (low/medium/high)
+- Propose specific mitigation measures for each risk
+- Present your risk assessment in a structured table format
+
+**Part 5 — International Transfer Assessment (200–300 words)**
+- Map all international data transfers (UK→India, UK→Philippines, EU→US DR copy)
+- Identify the appropriate transfer mechanism for each transfer
+- Note any transfers requiring a Transfer Impact Assessment (TIA)
+- Address the Schrems II implications for the US disaster recovery copy
+
+---
+
+## Grading Rubric
+
+| Criterion | Weight | Description |
+|-----------|--------|-------------|
+| DPIA screening & necessity | 15% | Correct identification of screening criteria and controller/processor roles |
+| Processing description | 20% | Complete and accurate description of all processing activities |
+| Necessity & proportionality | 20% | Correct lawful basis, proportionality analysis, and data minimisation approach |
+| Risk assessment & mitigation | 30% | Comprehensive risk identification with appropriate mitigations |
+| International transfers | 15% | Correct transfer mapping with appropriate mechanisms |
+    `,
+    gradingRubric: `
+## Grading Rubric — DPIA Practice Assignment
+
+### Part 1 — DPIA Screening & Necessity (15 points)
+- **Excellent (14–15):** All relevant screening criteria correctly identified (systematic monitoring of publicly accessible areas, large-scale profiling, evaluation/scoring, innovative technology use). Controller/processor relationship clearly defined with correct reasoning.
+- **Good (11–13):** Most screening criteria identified. Controller/processor roles mostly correct.
+- **Satisfactory (8–10):** Some screening criteria identified but analysis is incomplete.
+- **Needs Improvement (0–7):** Screening criteria not identified or fundamentally misunderstood.
+
+### Part 2 — Processing Description (20 points)
+- **Excellent (18–20):** Comprehensive description covering all five monitoring activities. All data categories correctly classified (social media = ordinary + potentially special category; dark web = potentially criminal offence data; network analysis = profiling). Sources, recipients, retention, and deletion clearly stated.
+- **Good (15–17):** Most processing activities described. Data categories mostly correct. Minor gaps in sources/retention.
+- **Satisfactory (11–14):** Basic description but missing key processing activities or data categories.
+- **Needs Improvement (0–10):** Incomplete or inaccurate processing description.
+
+### Part 3 — Necessity & Proportionality (20 points)
+- **Excellent (18–20):** Legitimate interests correctly identified as lawful basis with full balancing test. Article 9 considerations addressed (political opinions from social media, health data if discovered). Article 10 addressed for dark web monitoring. Data minimisation strategy is specific and practical (e.g., keyword filtering, tiered access, automated redaction of irrelevant data).
+- **Good (15–17):** Correct lawful basis with reasonable balancing test. Most special category considerations addressed. Data minimisation approach present but could be more specific.
+- **Satisfactory (11–14):** Lawful basis identified but balancing test is weak. Some special category considerations missing.
+- **Needs Improvement (0–10):** Incorrect lawful basis or no proportionality analysis.
+
+### Part 4 — Risk Assessment & Mitigation (30 points)
+- **Excellent (27–30):** Six or more specific, well-articulated risks identified. Risks include: function creep, excessive data collection, inaccurate profiling, unauthorised access, data breach during international transfer, chilling effect on subjects' freedom of expression. Likelihood and severity assessments are reasonable. Mitigations are specific, practical, and proportionate (not generic).
+- **Good (22–26):** Five or six risks identified with reasonable assessments. Mitigations are mostly specific.
+- **Satisfactory (16–21):** Three or four risks identified. Some assessments are vague. Mitigations are generic.
+- **Needs Improvement (0–15):** Fewer than three risks, or risks are generic and not specific to the scenario.
+
+### Part 5 — International Transfers (15 points)
+- **Excellent (14–15):** All transfers correctly mapped. UK→India requires SCCs + TIA. UK→Philippines requires SCCs + TIA. EU→US DR requires SCCs + supplementary measures (encryption at rest, no US government access to keys). Schrems II implications correctly addressed.
+- **Good (11–13):** Most transfers identified with correct mechanisms. Schrems II partially addressed.
+- **Satisfactory (8–10):** Some transfers identified but mechanisms are incomplete or incorrect.
+- **Needs Improvement (0–7):** Transfers not mapped or mechanisms fundamentally incorrect.
+    `,
+  },
 ];
 
 
@@ -1071,5 +1185,5 @@ export const gdprTrack: TrainingTrack = {
   description: "Focused compliance course covering GDPR foundations, lawful basis, data subject rights, breach notification, DPIAs, and international transfers. Scenario-based assessments drawn from real intelligence operations contexts.",
   targetAudience: "All intelligence analysts, compliance officers, and data protection leads",
   moduleIds: ["gdpr-m1", "gdpr-m2", "gdpr-m3", "gdpr-m4", "gdpr-m5", "gdpr-m6"],
-  assignmentIds: ["pa-gdpr"],
+  assignmentIds: ["pa-gdpr", "pa-gdpr-dpia"],
 };

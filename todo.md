@@ -4583,3 +4583,20 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Add scenario-based quiz questions for each module (30 questions total, 5 per module)
 - [x] Add GDPR course as new "gdpr" track in LMS curriculum (4 weeks, 6 modules)
 - [x] Write tests for GDPR course content and quiz scoring (39 tests passing)
+
+## LMS Enhancements Batch 2 (Apr 28)
+
+### GDPR Practice Assignment
+- [x] Add DPIA practice assignment to GDPR curriculum (written exercise)
+- [x] Wire assignment to the GDPR track's practice assignments tab
+- [x] Verify assignment appears in the grading workflow for admins
+
+### Training Completion Leaderboard
+- [x] Add backend procedure to aggregate completion data across all tracks
+- [x] Build leaderboard widget on Training Portal (top completers, badges for perfect quiz scores)
+- [x] Show track-level breakdown and total modules completed
+
+### Certificate PDF for GDPR Track
+- [x] Wire existing certificate generation to support the GDPR track
+- [x] Verify certificate download works after completing all GDPR modules
+- [x] Test certificate content includes GDPR track name and completion date

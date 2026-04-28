@@ -11,14 +11,14 @@ import {
   GraduationCap, BookOpen, CheckCircle, Clock, ChevronRight,
   ChevronLeft, Award, BarChart2, Play, RotateCcw, ArrowLeft,
   Layers, Target, Users, Zap, FileText, Send, AlertCircle,
-  Star, Loader2
+  Star, Loader2, Trophy, Medal, Crown
 } from "lucide-react";
 import { STALE_STATIC } from "../lib/queryConfig";
 
 type TrackId = "4-week" | "8-week" | "12-week" | "gdpr";
 
 // ─── Tab type ────────────────────────────────────────────────────────────────
-type Tab = "training" | "practice";
+type Tab = "training" | "practice" | "leaderboard";
 
 // ─── Training view states ─────────────────────────────────────────────────────
 type TrainingView = "tracks" | "curriculum" | "module" | "quiz";
@@ -333,6 +333,17 @@ export default function TrainingPortal() {
             {(pendingGrading as any[]).length}
           </span>
         )}
+      </button>
+      <button
+        onClick={() => setActiveTab("leaderboard")}
+        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+          activeTab === "leaderboard"
+            ? "bg-amber-600 text-foreground"
+            : "text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        <Trophy className="w-4 h-4" />
+        Leaderboard
       </button>
     </div>
   );
@@ -1282,6 +1293,32 @@ export default function TrainingPortal() {
     );
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // LEADERBOARD TAB
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (activeTab === "leaderboard") {
+    return (
+      <div className="min-h-[720px] p-4 sm:p-6 max-w-5xl mx-auto">
+        {renderTabNav()}
+
+        {/* Header */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-amber-500/20">
+              <Trophy className="w-6 h-6 text-amber-400" />
+            </div>
+            Training Leaderboard
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Top learners ranked by modules completed, quiz scores, and certificates earned
+          </p>
+        </div>
+
+        <LeaderboardWidget />
+      </div>
+    );
+  }
+
   // ─── Certificate Completion Modal ────────────────────────────────────────────
   return (
     <>
@@ -1347,5 +1384,225 @@ export default function TrainingPortal() {
         </div>
       )}
     </>
+  );
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LEADERBOARD WIDGET COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════
+
+function LeaderboardWidget() {
+  const { data: leaderboard, isLoading } = trpc.lms.getLeaderboard.useQuery(undefined, {
+    staleTime: STALE_STATIC,
+  });
+  const [expandedUser, setExpandedUser] = useState<string | null>(null);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!leaderboard || leaderboard.length === 0) {
+    return (
+      <div className="text-center py-16 rounded-xl border border-white/10 bg-white/5">
+        <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+        <h3 className="text-lg font-semibold text-foreground mb-1">No Learners Yet</h3>
+        <p className="text-sm text-muted-foreground">
+          Enrol in a training track to appear on the leaderboard
+        </p>
+      </div>
+    );
+  }
+
+  const rankIcon = (rank: number) => {
+    if (rank === 1) return <Crown className="w-5 h-5 text-amber-400" />;
+    if (rank === 2) return <Medal className="w-5 h-5 text-gray-300" />;
+    if (rank === 3) return <Medal className="w-5 h-5 text-amber-600" />;
+    return <span className="text-sm font-mono text-muted-foreground w-5 text-center">{rank}</span>;
+  };
+
+  const rankBg = (rank: number) => {
+    if (rank === 1) return "bg-gradient-to-r from-amber-500/15 to-amber-500/5 border-amber-500/30";
+    if (rank === 2) return "bg-gradient-to-r from-gray-400/10 to-gray-400/5 border-gray-400/20";
+    if (rank === 3) return "bg-gradient-to-r from-amber-700/10 to-amber-700/5 border-amber-700/20";
+    return "bg-white/5 border-white/10";
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Summary Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div className="rounded-xl p-4 border border-white/10 bg-white/5 text-center">
+          <div className="text-2xl font-bold text-foreground">{leaderboard.length}</div>
+          <div className="text-xs text-muted-foreground mt-1">Active Learners</div>
+        </div>
+        <div className="rounded-xl p-4 border border-white/10 bg-white/5 text-center">
+          <div className="text-2xl font-bold text-blue-400">
+            {leaderboard.reduce((sum: number, l: any) => sum + l.completedModules, 0)}
+          </div>
+          <div className="text-xs text-muted-foreground mt-1">Modules Completed</div>
+        </div>
+        <div className="rounded-xl p-4 border border-white/10 bg-white/5 text-center">
+          <div className="text-2xl font-bold text-amber-400">
+            {leaderboard.reduce((sum: number, l: any) => sum + l.perfectScores, 0)}
+          </div>
+          <div className="text-xs text-muted-foreground mt-1">Perfect Scores</div>
+        </div>
+        <div className="rounded-xl p-4 border border-white/10 bg-white/5 text-center">
+          <div className="text-2xl font-bold text-emerald-400">
+            {leaderboard.reduce((sum: number, l: any) => sum + l.certificatesEarned, 0)}
+          </div>
+          <div className="text-xs text-muted-foreground mt-1">Certificates Earned</div>
+        </div>
+      </div>
+
+      {/* Leaderboard Table */}
+      {leaderboard.map((entry: any) => (
+        <div key={entry.userId}>
+          <button
+            onClick={() => setExpandedUser(expandedUser === entry.userId ? null : entry.userId)}
+            className={`w-full rounded-xl border p-4 transition-all hover:border-white/20 ${rankBg(entry.rank)}`}
+          >
+            <div className="flex items-center gap-4">
+              {/* Rank */}
+              <div className="flex items-center justify-center w-8">
+                {rankIcon(entry.rank)}
+              </div>
+
+              {/* User Info */}
+              <div className="flex-1 text-left">
+                <div className="font-semibold text-foreground text-sm">
+                  {entry.userName}
+                </div>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  {entry.tracksEnrolled} track{entry.tracksEnrolled !== 1 ? "s" : ""} enrolled
+                </div>
+              </div>
+
+              {/* Stats */}
+              <div className="hidden sm:flex items-center gap-6 text-xs">
+                <div className="text-center">
+                  <div className="font-bold text-blue-400 text-sm">{entry.completedModules}</div>
+                  <div className="text-muted-foreground">Modules</div>
+                </div>
+                <div className="text-center">
+                  <div className="font-bold text-amber-400 text-sm">{entry.perfectScores}</div>
+                  <div className="text-muted-foreground">Perfect</div>
+                </div>
+                <div className="text-center">
+                  <div className="font-bold text-emerald-400 text-sm">{entry.certificatesEarned}</div>
+                  <div className="text-muted-foreground">Certs</div>
+                </div>
+              </div>
+
+              {/* Badges */}
+              <div className="flex gap-1 flex-wrap max-w-[120px] justify-end">
+                {entry.badges.slice(0, 4).map((badge: any) => (
+                  <span
+                    key={badge.id}
+                    title={`${badge.label}: ${badge.description}`}
+                    className="text-base cursor-help"
+                  >
+                    {badge.icon}
+                  </span>
+                ))}
+                {entry.badges.length > 4 && (
+                  <span className="text-xs text-muted-foreground">+{entry.badges.length - 4}</span>
+                )}
+              </div>
+
+              <ChevronRight
+                className={`w-4 h-4 text-muted-foreground transition-transform ${
+                  expandedUser === entry.userId ? "rotate-90" : ""
+                }`}
+              />
+            </div>
+
+            {/* Mobile Stats */}
+            <div className="flex sm:hidden items-center gap-4 mt-3 pt-3 border-t border-white/10 text-xs">
+              <div className="text-center flex-1">
+                <div className="font-bold text-blue-400">{entry.completedModules}</div>
+                <div className="text-muted-foreground">Modules</div>
+              </div>
+              <div className="text-center flex-1">
+                <div className="font-bold text-amber-400">{entry.perfectScores}</div>
+                <div className="text-muted-foreground">Perfect</div>
+              </div>
+              <div className="text-center flex-1">
+                <div className="font-bold text-emerald-400">{entry.certificatesEarned}</div>
+                <div className="text-muted-foreground">Certs</div>
+              </div>
+            </div>
+          </button>
+
+          {/* Expanded Track Breakdown */}
+          {expandedUser === entry.userId && entry.tracks.length > 0 && (
+            <div className="ml-12 mt-2 mb-3 space-y-2">
+              {entry.tracks.map((track: any) => (
+                <div
+                  key={track.trackId}
+                  className="flex items-center gap-3 rounded-lg p-3 border border-white/10 bg-white/5 text-sm"
+                >
+                  <div
+                    className="w-2 h-2 rounded-full"
+                    style={{
+                      backgroundColor:
+                        track.trackId === "4-week" ? "#3b82f6" :
+                        track.trackId === "8-week" ? "#10b981" :
+                        track.trackId === "12-week" ? "#f59e0b" :
+                        track.trackId === "gdpr" ? "#8b5cf6" : "#6b7280",
+                    }}
+                  />
+                  <span className="font-medium text-foreground flex-1">
+                    {TRACK_LABELS[track.trackId as TrackId] || track.trackId}
+                  </span>
+                  <Badge
+                    variant={track.status === "completed" ? "default" : "outline"}
+                    className={
+                      track.status === "completed"
+                        ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                        : "border-white/20 text-muted-foreground"
+                    }
+                  >
+                    {track.status === "completed" ? "Completed" : "In Progress"}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {track.completedModules} modules
+                  </span>
+                  {track.perfectScores > 0 && (
+                    <span className="text-xs text-amber-400">
+                      {track.perfectScores} perfect
+                    </span>
+                  )}
+                </div>
+              ))}
+
+              {/* All Badges */}
+              {entry.badges.length > 0 && (
+                <div className="rounded-lg p-3 border border-white/10 bg-white/5">
+                  <div className="text-xs font-semibold text-muted-foreground mb-2">Badges Earned</div>
+                  <div className="flex flex-wrap gap-2">
+                    {entry.badges.map((badge: any) => (
+                      <span
+                        key={badge.id}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-white/10 bg-white/5"
+                        title={badge.description}
+                      >
+                        <span>{badge.icon}</span>
+                        <span className="text-foreground font-medium">{badge.label}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }

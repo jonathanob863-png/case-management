@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../_core/trpc";
+import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
 import { sendEmailNotification } from "../emailNotifications";
@@ -447,7 +447,7 @@ export const lmsRouter = router({
       );
       if (rows.length === 0) throw new TRPCError({ code: 'NOT_FOUND' });
       const cert = rows[0];
-      const trackId = cert.track_id as '4-week' | '8-week' | '12-week';
+      const trackId = cert.track_id as '4-week' | '8-week' | '12-week' | 'gdpr';
       const track = curriculum[trackId];
       const { generateCertificatePdf } = await import('../trainingCertificatePdf.js');
       const pdfBuffer = await generateCertificatePdf({
@@ -492,6 +492,104 @@ export const lmsRouter = router({
         quizzes: quizRows,
         assignments: assignmentRows,
       };
+    }),
+
+  // ─── Leaderboard ──────────────────────────────────────────────────────────
+  getLeaderboard: protectedProcedure
+    .query(async () => {
+      // Get all users with at least one enrollment
+      const leaderRows = await rawQuery<any>(
+        `SELECT 
+          e.userId,
+          u.name AS userName,
+          COUNT(DISTINCT e.trackId) AS tracksEnrolled,
+          COALESCE(prog.completedModules, 0) AS completedModules,
+          COALESCE(prog.totalModulesStarted, 0) AS totalModulesStarted,
+          COALESCE(quiz.perfectScores, 0) AS perfectScores,
+          COALESCE(quiz.totalQuizzesPassed, 0) AS totalQuizzesPassed,
+          COALESCE(cert.certificateCount, 0) AS certificatesEarned
+        FROM lms_enrollments e
+        LEFT JOIN users u ON u.id = e.userId
+        LEFT JOIN (
+          SELECT userId, 
+            SUM(completed) AS completedModules,
+            COUNT(*) AS totalModulesStarted
+          FROM lms_progress
+          GROUP BY userId
+        ) prog ON prog.userId = e.userId
+        LEFT JOIN (
+          SELECT userId,
+            SUM(CASE WHEN score = 100 THEN 1 ELSE 0 END) AS perfectScores,
+            SUM(CASE WHEN passed = 1 THEN 1 ELSE 0 END) AS totalQuizzesPassed
+          FROM lms_quiz_attempts
+          GROUP BY userId
+        ) quiz ON quiz.userId = e.userId
+        LEFT JOIN (
+          SELECT user_id AS certUserId, COUNT(*) AS certificateCount
+          FROM training_certificates
+          WHERE revoked = 0
+          GROUP BY user_id
+        ) cert ON cert.certUserId = e.userId
+        GROUP BY e.userId, u.name, prog.completedModules, prog.totalModulesStarted, quiz.perfectScores, quiz.totalQuizzesPassed, cert.certificateCount
+        ORDER BY completedModules DESC, perfectScores DESC, totalQuizzesPassed DESC
+        LIMIT 50`,
+        []
+      );
+
+      // Get per-track breakdown for each user
+      const trackBreakdown = await rawQuery<any>(
+        `SELECT 
+          e.userId,
+          e.trackId,
+          e.status,
+          COALESCE(p.completed, 0) AS completedModules,
+          COALESCE(q.perfectScores, 0) AS perfectScores
+        FROM lms_enrollments e
+        LEFT JOIN (
+          SELECT userId, trackId, SUM(completed) AS completed
+          FROM lms_progress
+          GROUP BY userId, trackId
+        ) p ON p.userId = e.userId AND p.trackId = e.trackId
+        LEFT JOIN (
+          SELECT userId, trackId,
+            SUM(CASE WHEN score = 100 THEN 1 ELSE 0 END) AS perfectScores
+          FROM lms_quiz_attempts
+          GROUP BY userId, trackId
+        ) q ON q.userId = e.userId AND q.trackId = e.trackId
+        ORDER BY e.userId, e.trackId`,
+        []
+      );
+
+      // Group track breakdown by userId
+      const trackMap = new Map<string, any[]>();
+      for (const row of trackBreakdown) {
+        const existing = trackMap.get(String(row.userId)) || [];
+        existing.push({
+          trackId: row.trackId,
+          status: row.status,
+          completedModules: Number(row.completedModules),
+          perfectScores: Number(row.perfectScores),
+        });
+        trackMap.set(String(row.userId), existing);
+      }
+
+      return leaderRows.map((row: any, index: number) => ({
+        rank: index + 1,
+        userId: String(row.userId),
+        userName: row.userName || "Unknown",
+        tracksEnrolled: Number(row.tracksEnrolled),
+        completedModules: Number(row.completedModules),
+        perfectScores: Number(row.perfectScores),
+        totalQuizzesPassed: Number(row.totalQuizzesPassed),
+        certificatesEarned: Number(row.certificatesEarned),
+        tracks: trackMap.get(String(row.userId)) || [],
+        badges: getBadges({
+          completedModules: Number(row.completedModules),
+          perfectScores: Number(row.perfectScores),
+          certificatesEarned: Number(row.certificatesEarned),
+          tracksEnrolled: Number(row.tracksEnrolled),
+        }),
+      }));
     }),
 });
 
@@ -580,4 +678,58 @@ Format your response as JSON with this structure:
   } catch (err) {
     logger.error({ err: err }, "[LMS] AI feedback generation failed:");
   }
+}
+
+
+// Helper: compute achievement badges based on learner stats
+function getBadges(stats: {
+  completedModules: number;
+  perfectScores: number;
+  certificatesEarned: number;
+  tracksEnrolled: number;
+}): { id: string; label: string; icon: string; description: string }[] {
+  const badges: { id: string; label: string; icon: string; description: string }[] = [];
+
+  // Module completion milestones
+  if (stats.completedModules >= 1) {
+    badges.push({ id: "first-step", label: "First Step", icon: "🎯", description: "Completed your first module" });
+  }
+  if (stats.completedModules >= 5) {
+    badges.push({ id: "dedicated-learner", label: "Dedicated Learner", icon: "📚", description: "Completed 5 modules" });
+  }
+  if (stats.completedModules >= 10) {
+    badges.push({ id: "knowledge-seeker", label: "Knowledge Seeker", icon: "🔍", description: "Completed 10 modules" });
+  }
+  if (stats.completedModules >= 20) {
+    badges.push({ id: "master-analyst", label: "Master Analyst", icon: "🏆", description: "Completed 20+ modules" });
+  }
+
+  // Perfect quiz scores
+  if (stats.perfectScores >= 1) {
+    badges.push({ id: "sharp-mind", label: "Sharp Mind", icon: "⭐", description: "Scored 100% on a quiz" });
+  }
+  if (stats.perfectScores >= 5) {
+    badges.push({ id: "quiz-master", label: "Quiz Master", icon: "🌟", description: "Scored 100% on 5 quizzes" });
+  }
+  if (stats.perfectScores >= 10) {
+    badges.push({ id: "perfectionist", label: "Perfectionist", icon: "💎", description: "Scored 100% on 10+ quizzes" });
+  }
+
+  // Certificates
+  if (stats.certificatesEarned >= 1) {
+    badges.push({ id: "certified", label: "Certified", icon: "📜", description: "Earned your first certificate" });
+  }
+  if (stats.certificatesEarned >= 3) {
+    badges.push({ id: "triple-certified", label: "Triple Certified", icon: "🎓", description: "Earned 3+ certificates" });
+  }
+
+  // Multi-track
+  if (stats.tracksEnrolled >= 2) {
+    badges.push({ id: "multi-track", label: "Multi-Track", icon: "🛤️", description: "Enrolled in 2+ tracks" });
+  }
+  if (stats.tracksEnrolled >= 4) {
+    badges.push({ id: "all-rounder", label: "All-Rounder", icon: "🌐", description: "Enrolled in all tracks" });
+  }
+
+  return badges;
 }
