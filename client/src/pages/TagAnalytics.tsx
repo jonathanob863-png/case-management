@@ -16,7 +16,8 @@ import {
 import {
   Tag, BarChart3, PieChart, AlertTriangle, FileText,
   TrendingUp, Hash, Layers, Loader2, Search, ChevronDown, ChevronUp,
-  Pencil, Merge, Trash2, ExternalLink, X
+  Pencil, Merge, Trash2, ExternalLink, X, Sparkles, ThumbsUp, ThumbsDown,
+  Activity, Users, RefreshCw, Zap, ArrowRight
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -294,6 +295,273 @@ function TagDetailModal({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// ── Synonym Detection Section ────────────────────────────────────────────────
+function SynonymDetectionSection({ isAdmin }: { isAdmin: boolean }) {
+  const [synonyms, setSynonyms] = useState<Array<{
+    tagA: string; tagB: string; recommended: string; reason: string;
+    tagACount: number; tagBCount: number;
+  }>>([]);
+  const [hasRun, setHasRun] = useState(false);
+  const detectMut = trpc.sopRecommendations.detectSynonyms.useMutation();
+  const mergeMut = trpc.sopRecommendations.mergeTag.useMutation();
+  const utils = trpc.useUtils();
+
+  const handleDetect = () => {
+    detectMut.mutate(undefined, {
+      onSuccess: (data) => {
+        setSynonyms(data.synonyms);
+        setHasRun(true);
+        if (data.synonyms.length === 0) toast.info("No synonyms detected — tags look clean!");
+        else toast.success(`Found ${data.synonyms.length} potential synonym pairs`);
+      },
+      onError: () => toast.error("Synonym detection failed"),
+    });
+  };
+
+  const handleMerge = (fromTag: string, toTag: string) => {
+    mergeMut.mutate(
+      { fromTag, toTag },
+      {
+        onSuccess: (data) => {
+          toast.success(`Merged "${fromTag}" → "${toTag}" across ${data.affectedSops} SOPs`);
+          setSynonyms(prev => prev.filter(s => !(s.tagA === fromTag && s.tagB === toTag) && !(s.tagA === toTag && s.tagB === fromTag)));
+          utils.sopRecommendations.getTagAnalytics.invalidate();
+        },
+        onError: () => toast.error("Merge failed"),
+      }
+    );
+  };
+
+  if (!isAdmin) return null;
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-amber-400" />
+          Tag Synonym Detection
+          <span className="text-[10px] text-muted-foreground font-normal ml-auto">AI-powered</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-xs text-muted-foreground mb-3">
+          Detect tags that mean the same thing (e.g. "KYC" and "know your customer") and merge them with one click.
+        </p>
+
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={handleDetect}
+          disabled={detectMut.isPending}
+          className="mb-4"
+        >
+          {detectMut.isPending ? (
+            <><Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> Analysing tags...</>
+          ) : (
+            <><Sparkles className="w-3.5 h-3.5 mr-1" /> {hasRun ? "Re-scan" : "Scan for Synonyms"}</>
+          )}
+        </Button>
+
+        {hasRun && synonyms.length === 0 && (
+          <div className="text-xs text-green-400 flex items-center gap-1">
+            <Zap className="w-3.5 h-3.5" /> No synonyms found — your tag vocabulary is clean.
+          </div>
+        )}
+
+        {synonyms.length > 0 && (
+          <div className="space-y-2">
+            {synonyms.map((s, i) => (
+              <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-accent/10 border border-border/50">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Badge variant="secondary" className="text-[10px]">{s.tagA} ({s.tagACount})</Badge>
+                    <ArrowRight className="w-3 h-3 text-muted-foreground" />
+                    <Badge variant="secondary" className="text-[10px]">{s.tagB} ({s.tagBCount})</Badge>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-1">{s.reason}</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 text-[10px] h-7"
+                  disabled={mergeMut.isPending}
+                  onClick={() => {
+                    const from = s.recommended === s.tagA ? s.tagB : s.tagA;
+                    const to = s.recommended;
+                    handleMerge(from, to);
+                  }}
+                >
+                  <Merge className="w-3 h-3 mr-1" /> Keep "{s.recommended}"
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── Recommendation Analytics Section ─────────────────────────────────────────
+function RecommendationAnalyticsSection() {
+  const { data, isLoading } = trpc.sopRecommendations.getRecommendationAnalytics.useQuery(undefined, {
+    staleTime: 120_000,
+  });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="flex items-center justify-center py-8">
+          <Loader2 className="w-5 h-5 animate-spin text-primary mr-2" />
+          <span className="text-sm text-muted-foreground">Loading recommendation analytics...</span>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data) return null;
+
+  const { totals, mostHelpful, leastHelpful, contextBreakdown, recentFeedback } = data;
+  const totalVotes = Number(totals.totalVotes) || 0;
+  const upvotes = Number(totals.upvotes) || 0;
+  const downvotes = Number(totals.downvotes) || 0;
+  const uniqueVoters = Number(totals.uniqueVoters) || 0;
+  const sopsWithFeedback = Number(totals.sopsWithFeedback) || 0;
+  const approvalRate = totalVotes > 0 ? Math.round((upvotes / totalVotes) * 100) : 0;
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <Activity className="w-4 h-4 text-blue-400" />
+          Recommendation Feedback Analytics
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* KPI row */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          {[
+            { label: "Total Votes", value: totalVotes, icon: <Hash className="w-3.5 h-3.5" />, color: "#1e90ff" },
+            { label: "Upvotes", value: upvotes, icon: <ThumbsUp className="w-3.5 h-3.5" />, color: "#2ed573" },
+            { label: "Downvotes", value: downvotes, icon: <ThumbsDown className="w-3.5 h-3.5" />, color: "#ff4757" },
+            { label: "Unique Voters", value: uniqueVoters, icon: <Users className="w-3.5 h-3.5" />, color: "#9c5fff" },
+            { label: "Approval Rate", value: `${approvalRate}%`, icon: <TrendingUp className="w-3.5 h-3.5" />, color: "#ffa502" },
+          ].map((kpi, i) => (
+            <div key={i} className="rounded-lg p-3 text-center" style={{ background: `${kpi.color}10`, border: `1px solid ${kpi.color}30` }}>
+              <div className="flex items-center justify-center gap-1 mb-1" style={{ color: kpi.color }}>
+                {kpi.icon}
+              </div>
+              <div className="text-lg font-bold text-foreground">{kpi.value}</div>
+              <div className="text-[10px] text-muted-foreground">{kpi.label}</div>
+            </div>
+          ))}
+        </div>
+
+        {totalVotes === 0 && (
+          <p className="text-xs text-muted-foreground text-center py-4">
+            No feedback yet. Analysts can rate SOP recommendations using the thumbs up/down buttons on case and report pages.
+          </p>
+        )}
+
+        {/* Context breakdown */}
+        {contextBreakdown.length > 0 && (
+          <div>
+            <h4 className="text-xs font-semibold text-muted-foreground mb-2">Feedback by Context</h4>
+            <div className="flex flex-wrap gap-2">
+              {contextBreakdown.map((ctx, i) => (
+                <div key={i} className="rounded-lg px-3 py-2 bg-accent/10 border border-border/50 text-xs">
+                  <span className="font-medium text-foreground">{ctx.contextType || "unknown"}</span>
+                  <span className="text-muted-foreground ml-2">
+                    {Number(ctx.totalVotes)} votes
+                    <span className="text-green-400 ml-1">+{Number(ctx.upvotes)}</span>
+                    <span className="text-red-400 ml-1">-{Number(ctx.downvotes)}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Most and Least helpful side by side */}
+        {(mostHelpful.length > 0 || leastHelpful.length > 0) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Most Helpful */}
+            {mostHelpful.length > 0 && (
+              <div>
+                <h4 className="text-xs font-semibold flex items-center gap-1 mb-2">
+                  <ThumbsUp className="w-3.5 h-3.5 text-green-400" />
+                  Most Helpful SOPs
+                </h4>
+                <div className="space-y-1">
+                  {mostHelpful.slice(0, 5).map((s, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs p-1.5 rounded bg-green-500/5 border border-green-500/10">
+                      <span className="font-medium text-foreground truncate flex-1">{s.sopTitle || `SOP #${s.sopId}`}</span>
+                      <Badge variant="secondary" className="text-[10px] bg-green-500/20 text-green-400">+{Number(s.netVotes)}</Badge>
+                      <span className="text-muted-foreground text-[10px]">{Number(s.totalVotes)} votes</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Least Helpful */}
+            {leastHelpful.length > 0 && (
+              <div>
+                <h4 className="text-xs font-semibold flex items-center gap-1 mb-2">
+                  <ThumbsDown className="w-3.5 h-3.5 text-red-400" />
+                  Least Helpful SOPs
+                </h4>
+                <div className="space-y-1">
+                  {leastHelpful.slice(0, 5).map((s, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs p-1.5 rounded bg-red-500/5 border border-red-500/10">
+                      <span className="font-medium text-foreground truncate flex-1">{s.sopTitle || `SOP #${s.sopId}`}</span>
+                      <Badge variant="secondary" className="text-[10px] bg-red-500/20 text-red-400">{Number(s.netVotes)}</Badge>
+                      <span className="text-muted-foreground text-[10px]">{Number(s.totalVotes)} votes</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Recent feedback activity */}
+        {recentFeedback.length > 0 && (
+          <div>
+            <h4 className="text-xs font-semibold text-muted-foreground mb-2">Recent Feedback</h4>
+            <div className="max-h-40 overflow-y-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground">
+                    <th className="text-left py-1 font-medium">SOP</th>
+                    <th className="text-left py-1 font-medium">Context</th>
+                    <th className="text-center py-1 font-medium">Vote</th>
+                    <th className="text-right py-1 font-medium">Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentFeedback.map((f, i) => (
+                    <tr key={i} className="border-b border-border/50">
+                      <td className="py-1 text-foreground truncate max-w-[200px]">{f.sopTitle || `#${f.sopId}`}</td>
+                      <td className="py-1 text-muted-foreground">{f.contextType}</td>
+                      <td className="py-1 text-center">
+                        {Number(f.vote) === 1 ? <ThumbsUp className="w-3 h-3 text-green-400 inline" /> : <ThumbsDown className="w-3 h-3 text-red-400 inline" />}
+                      </td>
+                      <td className="py-1 text-right text-muted-foreground">
+                        {f.createdAt ? new Date(f.createdAt).toLocaleDateString() : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -683,6 +951,12 @@ export default function TagAnalytics() {
           </CardContent>
         </Card>
       )}
+
+      {/* ── Synonym Detection ── */}
+      <SynonymDetectionSection isAdmin={isAdmin} />
+
+      {/* ── Recommendation Analytics ── */}
+      <RecommendationAnalyticsSection />
 
       {/* SOPs Without Tags */}
       {sopsNoTags.length > 0 && (

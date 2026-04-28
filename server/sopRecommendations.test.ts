@@ -6,9 +6,17 @@ vi.mock("./rawDb", () => ({
   rawExecute: vi.fn(),
 }));
 
+// Mock llmCircuitBreaker
+vi.mock("./llmCircuitBreaker", () => ({
+  safeLLM: vi.fn(),
+}));
+
 import { rawQuery, rawExecute } from "./rawDb";
 const mockRawQuery = rawQuery as ReturnType<typeof vi.fn>;
 const mockRawExecute = rawExecute as ReturnType<typeof vi.fn>;
+
+import { safeLLM } from "./llmCircuitBreaker";
+const mockSafeLLM = safeLLM as ReturnType<typeof vi.fn>;
 
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
@@ -607,14 +615,185 @@ describe("sopRecommendations router", () => {
       expect(results[2].userVote).toBeNull();
     });
 
-    it("returns empty array for empty sopIds", async () => {
+      it("returns empty array for empty sopIds", async () => {
       const caller = makeCaller();
-
       const results = await caller.sopRecommendations.getFeedbackStats({
         sopIds: [],
       });
-
       expect(results).toEqual([]);
+    });
+  });
+
+  // ── suggestTags ──────────────────────────────────────────────────────────
+
+  describe("suggestTags", () => {
+    it("returns LLM-suggested tags based on title and content", async () => {
+      // rawQuery: fetch existing tags for vocabulary
+      mockRawQuery.mockResolvedValueOnce([
+        { tags: "OSINT,social media" },
+        { tags: "AML,compliance" },
+      ]);
+      // safeLLM: return structured tag suggestions
+      mockSafeLLM.mockResolvedValueOnce({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              tags: ["sanctions screening", "compliance", "AML", "risk assessment", "due diligence"]
+            }),
+          },
+        }],
+      });
+
+      const caller = makeCaller();
+      const result = await caller.sopRecommendations.suggestTags({
+        title: "Sanctions Screening Procedure",
+        category: "Compliance",
+        content: "This SOP covers the sanctions screening workflow...",
+      });
+
+      expect(result.tags.length).toBeGreaterThan(0);
+      expect(result.tags.length).toBeLessThanOrEqual(10);
+      expect(result.tags).toContain("sanctions screening");
+      expect(mockSafeLLM).toHaveBeenCalledOnce();
+    });
+
+    it("returns empty tags when LLM fails", async () => {
+      mockRawQuery.mockResolvedValueOnce([]);
+      mockSafeLLM.mockResolvedValueOnce({
+        choices: [{ message: { content: null } }],
+      });
+
+      const caller = makeCaller();
+      const result = await caller.sopRecommendations.suggestTags({
+        title: "Test SOP",
+      });
+
+      expect(result.tags).toEqual([]);
+    });
+
+    it("handles malformed LLM response gracefully", async () => {
+      mockRawQuery.mockResolvedValueOnce([]);
+      mockSafeLLM.mockResolvedValueOnce({
+        choices: [{ message: { content: "not valid json" } }],
+      });
+
+      const caller = makeCaller();
+      const result = await caller.sopRecommendations.suggestTags({
+        title: "Test SOP",
+      });
+
+      expect(result.tags).toEqual([]);
+    });
+  });
+
+  // ── detectSynonyms ───────────────────────────────────────────────────────
+
+  describe("detectSynonyms", () => {
+    it("returns synonym pairs from LLM analysis", async () => {
+      mockRawQuery.mockResolvedValueOnce([
+        { tags: "KYC,know your customer,AML" },
+        { tags: "anti-money laundering,KYC,compliance" },
+      ]);
+      mockSafeLLM.mockResolvedValueOnce({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              synonyms: [
+                { tagA: "KYC", tagB: "know your customer", recommended: "KYC", reason: "KYC is the standard abbreviation" },
+                { tagA: "AML", tagB: "anti-money laundering", recommended: "AML", reason: "AML is the standard abbreviation" },
+              ],
+            }),
+          },
+        }],
+      });
+
+      const caller = makeCaller({ role: "admin" });
+      const result = await caller.sopRecommendations.detectSynonyms();
+
+      expect(result.synonyms.length).toBe(2);
+      expect(result.synonyms[0].tagA).toBe("KYC");
+      expect(result.synonyms[0].tagB).toBe("know your customer");
+      expect(result.synonyms[0].tagACount).toBeGreaterThanOrEqual(0);
+      expect(mockSafeLLM).toHaveBeenCalledOnce();
+    });
+
+    it("returns empty synonyms when no tags exist", async () => {
+      mockRawQuery.mockResolvedValueOnce([]);
+
+      const caller = makeCaller({ role: "admin" });
+      const result = await caller.sopRecommendations.detectSynonyms();
+
+      expect(result.synonyms).toEqual([]);
+      expect(mockSafeLLM).not.toHaveBeenCalled();
+    });
+
+    it("handles LLM failure gracefully", async () => {
+      mockRawQuery.mockResolvedValueOnce([
+        { tags: "KYC,AML,compliance" },
+        { tags: "sanctions,OSINT" },
+      ]);
+      mockSafeLLM.mockResolvedValueOnce({
+        choices: [{ message: { content: null } }],
+      });
+
+      const caller = makeCaller({ role: "admin" });
+      const result = await caller.sopRecommendations.detectSynonyms();
+
+      expect(result.synonyms).toEqual([]);
+    });
+  });
+
+  // ── getRecommendationAnalytics ───────────────────────────────────────────
+
+  describe("getRecommendationAnalytics", () => {
+    it("returns aggregated feedback analytics", async () => {
+      // totals query
+      mockRawQuery.mockResolvedValueOnce([{
+        totalVotes: 50, upvotes: 35, downvotes: 15,
+        uniqueVoters: 8, sopsWithFeedback: 12,
+      }]);
+      // perSop query
+      mockRawQuery.mockResolvedValueOnce([
+        { sopId: 1, sopTitle: "OSINT Investigation", sopCategory: "Investigation", netVotes: 10, upvotes: 12, downvotes: 2, totalVotes: 14 },
+        { sopId: 2, sopTitle: "AML Monitoring", sopCategory: "Financial Crime", netVotes: -3, upvotes: 1, downvotes: 4, totalVotes: 5 },
+      ]);
+      // recentFeedback query
+      mockRawQuery.mockResolvedValueOnce([
+        { sopId: 1, sopTitle: "OSINT Investigation", contextType: "case", vote: 1, createdAt: new Date() },
+      ]);
+      // contextBreakdown query
+      mockRawQuery.mockResolvedValueOnce([
+        { contextType: "case", totalVotes: 30, upvotes: 20, downvotes: 10 },
+        { contextType: "report", totalVotes: 20, upvotes: 15, downvotes: 5 },
+      ]);
+
+      const caller = makeCaller();
+      const result = await caller.sopRecommendations.getRecommendationAnalytics();
+
+      expect(Number(result.totals.totalVotes)).toBe(50);
+      expect(Number(result.totals.upvotes)).toBe(35);
+      expect(result.mostHelpful.length).toBe(1);
+      expect(result.leastHelpful.length).toBe(1);
+      expect(result.recentFeedback.length).toBe(1);
+      expect(result.contextBreakdown.length).toBe(2);
+    });
+
+    it("handles empty feedback gracefully", async () => {
+      mockRawQuery.mockResolvedValueOnce([{
+        totalVotes: 0, upvotes: 0, downvotes: 0,
+        uniqueVoters: 0, sopsWithFeedback: 0,
+      }]);
+      mockRawQuery.mockResolvedValueOnce([]);
+      mockRawQuery.mockResolvedValueOnce([]);
+      mockRawQuery.mockResolvedValueOnce([]);
+
+      const caller = makeCaller();
+      const result = await caller.sopRecommendations.getRecommendationAnalytics();
+
+      expect(Number(result.totals.totalVotes)).toBe(0);
+      expect(result.mostHelpful).toEqual([]);
+      expect(result.leastHelpful).toEqual([]);
+      expect(result.recentFeedback).toEqual([]);
     });
   });
 });

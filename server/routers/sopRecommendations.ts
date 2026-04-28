@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
+import { safeLLM } from "../llmCircuitBreaker";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -478,4 +479,264 @@ export const sopRecommendationsRouter = router({
         };
       });
     }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 5. AUTO-TAG SUGGESTION (LLM-powered)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Suggest keyword tags for an SOP based on its title, category, and content */
+  suggestTags: protectedProcedure
+    .input(z.object({
+      title: z.string().min(1).max(512),
+      category: z.string().max(256).optional(),
+      content: z.string().max(10000).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      // Fetch existing tags for context (so LLM can reuse the vocabulary)
+      const allSops = (await rawQuery(
+        `SELECT tags FROM sops WHERE deletedAt IS NULL AND tags IS NOT NULL AND tags != ''`
+      )) as Array<{ tags: string }>;
+
+      const existingTags = new Set<string>();
+      for (const sop of allSops) {
+        for (const tag of parseTags(sop.tags)) {
+          existingTags.add(tag.toLowerCase());
+        }
+      }
+      const tagVocab = [...existingTags].sort().slice(0, 200).join(", ");
+
+      const contentSnippet = input.content
+        ? input.content.substring(0, 3000)
+        : "(no content provided)";
+
+      const response = await safeLLM({
+        messages: [
+          {
+            role: "system",
+            content: `You are a tag suggestion engine for Standard Operating Procedures (SOPs) in an intelligence, investigations, and compliance platform. Given an SOP's title, category, and content, suggest 5-10 keyword tags that accurately describe the SOP's subject matter.
+
+Rules:
+- Tags should be lowercase, 1-3 words each
+- Prefer reusing existing tags from the vocabulary when they fit
+- Include a mix of broad domain tags (e.g. "compliance", "OSINT") and specific topic tags (e.g. "sanctions screening", "GDPR breach")
+- Do NOT use section headings, numbers, or generic UI terms as tags
+- Return ONLY the JSON object, no explanation
+
+Existing tag vocabulary (reuse when appropriate):
+${tagVocab}`,
+          },
+          {
+            role: "user",
+            content: `Title: ${input.title}\nCategory: ${input.category || "General"}\nContent: ${contentSnippet}`,
+          },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "sop_tags",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                tags: {
+                  type: "array",
+                  items: { type: "string" },
+                  description: "Array of 5-10 keyword tags",
+                },
+              },
+              required: ["tags"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+
+      try {
+        const content = response.choices?.[0]?.message?.content;
+        if (!content) return { tags: [] };
+        const parsed = JSON.parse(content);
+        const tags: string[] = (parsed.tags || []).map((t: string) => t.trim().toLowerCase()).filter(Boolean).slice(0, 10);
+        return { tags };
+      } catch {
+        return { tags: [] };
+      }
+    }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 6. TAG SYNONYM DETECTION (LLM-powered)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Detect potential synonym/duplicate tag pairs using LLM analysis */
+  detectSynonyms: adminProcedure.mutation(async () => {
+    // Fetch all unique tags
+    const allSops = (await rawQuery(
+      `SELECT tags FROM sops WHERE deletedAt IS NULL AND tags IS NOT NULL AND tags != ''`
+    )) as Array<{ tags: string }>;
+
+    const tagFreq = new Map<string, number>();
+    for (const sop of allSops) {
+      for (const tag of parseTags(sop.tags)) {
+        const key = tag.toLowerCase();
+        tagFreq.set(key, (tagFreq.get(key) ?? 0) + 1);
+      }
+    }
+
+    const tagList = [...tagFreq.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([tag, count]) => `${tag} (${count})`)
+      .slice(0, 300);
+
+    if (tagList.length < 2) return { synonyms: [] };
+
+    const response = await safeLLM({
+      messages: [
+        {
+          role: "system",
+          content: `You are a tag deduplication expert for an intelligence and compliance SOP system. Given a list of tags with their usage counts, identify pairs or groups that are synonyms, abbreviations, or near-duplicates that should be merged.
+
+Examples of synonym pairs:
+- "KYC" and "know your customer"
+- "AML" and "anti-money laundering"
+- "OSINT" and "open source intelligence"
+- "due diligence" and "DD"
+- "social media" and "social media monitoring"
+
+Rules:
+- Only flag pairs where the tags genuinely mean the same thing
+- For each pair, recommend which tag to keep (prefer the more commonly used one)
+- Return at most 20 synonym pairs
+- Return ONLY the JSON object`,
+        },
+        {
+          role: "user",
+          content: `Tags:\n${tagList.join("\n")}`,
+        },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "tag_synonyms",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              synonyms: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    tagA: { type: "string", description: "First tag in the synonym pair" },
+                    tagB: { type: "string", description: "Second tag in the synonym pair" },
+                    recommended: { type: "string", description: "Which tag to keep (the preferred one)" },
+                    reason: { type: "string", description: "Brief explanation of why these are synonyms" },
+                  },
+                  required: ["tagA", "tagB", "recommended", "reason"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["synonyms"],
+            additionalProperties: false,
+          },
+        },
+      },
+    });
+
+    try {
+      const content = response.choices?.[0]?.message?.content;
+      if (!content) return { synonyms: [] };
+      const parsed = JSON.parse(content);
+      // Enrich with usage counts
+      const synonyms = (parsed.synonyms || []).map((s: { tagA: string; tagB: string; recommended: string; reason: string }) => ({
+        ...s,
+        tagACount: tagFreq.get(s.tagA.toLowerCase()) ?? 0,
+        tagBCount: tagFreq.get(s.tagB.toLowerCase()) ?? 0,
+      }));
+      return { synonyms };
+    } catch {
+      return { synonyms: [] };
+    }
+  }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 7. RECOMMENDATION ANALYTICS
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Get aggregated recommendation feedback analytics */
+  getRecommendationAnalytics: protectedProcedure.query(async () => {
+    // Total feedback stats
+    const [totals] = (await rawQuery(
+      `SELECT
+         COUNT(*) as totalVotes,
+         SUM(CASE WHEN vote = 1 THEN 1 ELSE 0 END) as upvotes,
+         SUM(CASE WHEN vote = -1 THEN 1 ELSE 0 END) as downvotes,
+         COUNT(DISTINCT userId) as uniqueVoters,
+         COUNT(DISTINCT sopId) as sopsWithFeedback
+       FROM sop_recommendation_feedback`
+    )) as Array<{
+      totalVotes: number; upvotes: number; downvotes: number;
+      uniqueVoters: number; sopsWithFeedback: number;
+    }>;
+
+    // Per-SOP breakdown (top helpful and least helpful)
+    const perSop = (await rawQuery(
+      `SELECT
+         f.sopId,
+         s.title as sopTitle,
+         s.category as sopCategory,
+         SUM(f.vote) as netVotes,
+         SUM(CASE WHEN f.vote = 1 THEN 1 ELSE 0 END) as upvotes,
+         SUM(CASE WHEN f.vote = -1 THEN 1 ELSE 0 END) as downvotes,
+         COUNT(*) as totalVotes
+       FROM sop_recommendation_feedback f
+       LEFT JOIN sops s ON s.id = f.sopId
+       GROUP BY f.sopId, s.title, s.category
+       ORDER BY netVotes DESC`
+    )) as Array<{
+      sopId: number; sopTitle: string | null; sopCategory: string | null;
+      netVotes: number; upvotes: number; downvotes: number; totalVotes: number;
+    }>;
+
+    // Recent feedback activity (last 20)
+    const recentFeedback = (await rawQuery(
+      `SELECT
+         f.sopId,
+         s.title as sopTitle,
+         f.contextType,
+         f.vote,
+         f.createdAt
+       FROM sop_recommendation_feedback f
+       LEFT JOIN sops s ON s.id = f.sopId
+       ORDER BY f.createdAt DESC
+       LIMIT 20`
+    )) as Array<{
+      sopId: number; sopTitle: string | null;
+      contextType: string; vote: number; createdAt: Date | string;
+    }>;
+
+    // Context type breakdown
+    const contextBreakdown = (await rawQuery(
+      `SELECT
+         contextType,
+         COUNT(*) as totalVotes,
+         SUM(CASE WHEN vote = 1 THEN 1 ELSE 0 END) as upvotes,
+         SUM(CASE WHEN vote = -1 THEN 1 ELSE 0 END) as downvotes
+       FROM sop_recommendation_feedback
+       GROUP BY contextType`
+    )) as Array<{
+      contextType: string; totalVotes: number; upvotes: number; downvotes: number;
+    }>;
+
+    const mostHelpful = perSop.filter(s => Number(s.netVotes) > 0).slice(0, 10);
+    const leastHelpful = [...perSop].reverse().filter(s => Number(s.netVotes) < 0).slice(0, 10);
+
+    return {
+      totals: totals ?? { totalVotes: 0, upvotes: 0, downvotes: 0, uniqueVoters: 0, sopsWithFeedback: 0 },
+      mostHelpful,
+      leastHelpful,
+      allSopFeedback: perSop,
+      recentFeedback,
+      contextBreakdown,
+    };
+  }),
 });

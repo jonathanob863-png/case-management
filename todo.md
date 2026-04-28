@@ -4692,3 +4692,34 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Update README with SOP recommendations, tag analytics, tag editing, and feedback features
 - [x] Update codebase stats (254K lines, 609 files, 73 test suites, 1,537 tests, 124 SOPs, 385 tags)
 - [x] Sync to GitHub
+
+## Auto-Tag, Synonym Detection, Recommendation Analytics (Apr 28)
+
+### 1. Auto-Tag New SOPs on Creation
+- [x] Add `sop.suggestTags` backend procedure — LLM-based tag suggestion from title, category, and content
+- [x] Add "Suggest Tags" button in SOP creation form (SopBot.tsx) that calls suggestTags and populates the tags field
+- [x] Add "Suggest Tags" button in SOP edit form as well
+- [x] Use structured JSON output from LLM for reliable tag extraction
+- [x] Additional tag cleanup: stripped 529 section-heading tags from 69 SOPs, generated keyword tags for 85 empty SOPs
+
+### 2. Tag Synonym Detection
+- [x] Add `sop.detectSynonyms` backend procedure — LLM-based detection of similar/duplicate tags
+- [x] Add Synonym Detection section to TagAnalytics dashboard
+- [x] Show detected synonym pairs with one-click merge button
+- [x] Uses existing `sop.mergeTag` procedure for execution
+
+### 3. Recommendation Analytics Dashboard
+- [x] Add `sop.getRecommendationAnalytics` backend procedure — feedback stats across all SOPs
+- [x] Add Recommendation Analytics section to TagAnalytics dashboard with KPI cards
+- [x] Show most helpful SOPs (highest net positive feedback)
+- [x] Show least helpful SOPs (highest net negative feedback)
+- [x] Show total feedback volume, unique voters, and approval rate
+
+### 4. Tests & Delivery
+- [x] Write tests for suggestTags procedure
+- [x] Write tests for detectSynonyms procedure
+- [x] Write tests for getRecommendationAnalytics procedure
+- [x] All 1,545 tests across 73 suites passing
+- [x] Browser verification — all 3 features confirmed working
+- [x] Update README with new features and updated stats
+- [x] Sync to GitHub

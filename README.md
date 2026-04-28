@@ -2,7 +2,7 @@
 
 TriveraCore is a full-stack operations platform built for intelligence, investigations, executive protection, financial crime, and compliance teams. It consolidates over 160 operational modules into a single authenticated web application with 9 dedicated workspaces and 135 sidebar navigation items, covering the complete lifecycle from case intake through regulatory audit to executive reporting.
 
-The platform ships with 200+ routes, 110 tRPC routers, 136+ database tables, 124 standard operating procedures (385 keyword tags), 89 reusable UI components, 192 page-level views, 1,537+ automated tests across 73 test suites, 21 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
+The platform ships with 200+ routes, 110 tRPC routers, 137+ database tables, 124 standard operating procedures (319 keyword tags), 89 reusable UI components, 192 page-level views, 1,545+ automated tests across 73 test suites, 21 scheduled background jobs, and 7-language internationalisation with AI auto-translate. Compliance coverage spans 9 regulatory frameworks: ISO 27001, ISO 27009, DORA, GDPR, NIST CSF 2.0, SOX, SOC 2, ITIL 4, and COBIT.
 
 **Codebase:** ~254,000 lines of TypeScript across 609 source files (90K+ server, 140K+ client, 3K schema).
 
@@ -76,7 +76,7 @@ The platform is organised into 9 workspace groups plus a Home dashboard:
 | **Investigations** | HR, supply chain, and background investigations | HR Investigations (10 complaint types), Background Investigations (5 case types), Supply Chain Risk, Entity Graph, Entity Register, Country Risk Profiling |
 | **Compliance & Governance** | Multi-framework regulatory compliance | Compliance Hub, ISO 27001/27009 Audit, DORA Audit, NIST CSF 2.0 Audit, SOC 2 Audit, SOX Audit, ITIL 4 Audit, COBIT Audit, GDPR Compliance, GDPR Breach Register, MCA/RCSA Attestation, AI Governance, Document Vault, Findings Register, Detection Engine |
 | **Operations & Team** | Team management, reporting, and projects | T&D Dashboard, Team Dashboard, Project Dashboard, Team Workload, Hours Capacity, Schedule, Scorecard, Cost Scorecard, Automated Reports, Weekly/Monthly Reports, Analyst Schedules, Coverage Report |
-| **Knowledge Base** | SOPs, training, and documentation | SOP Bot (124 SOPs, 385 keyword tags), Tag Analytics Dashboard, Platform Docs, Help Centre (22 FAQs), Training Portal, Training Quizzes, Videos, Knowledge Base, Cybersecurity Skills KB (754 skills) |
+| **Knowledge Base** | SOPs, training, and documentation | SOP Bot (124 SOPs, 319 keyword tags, AI auto-tag suggestions), Tag Analytics Dashboard (synonym detection, recommendation analytics), Platform Docs, Help Centre (22 FAQs), Training Portal, Training Quizzes, Videos, Knowledge Base, Cybersecurity Skills KB (754 skills) |
 | **Administration** | System administration | Admin Console, System Health, Security Log, Identity Governance, SaaS Clients, AI Analysts, Template Manager, Notification Rules, Integrations, API Keys, Deployment Settings, Team Analytics |
 
 ---
@@ -254,10 +254,13 @@ TriveraCore integrates AI across 30+ features using the pluggable `invokeLLM` he
 |---|---|---|
 | Weekly Recap Generation | CMS | AI-generated weekly operational summary from case data |
 | SAR Draft Generation | Financial Crime | Suspicious Activity Report narrative drafting |
-| SOP Bot RAG | Knowledge Base | Question answering against 124 SOPs with 385 keyword tags |
+| SOP Bot RAG | Knowledge Base | Question answering against 124 SOPs with 319 keyword tags |
 | SOP Tag Analytics | Knowledge Base | Tag usage statistics, coverage gaps, documentation health, and admin tag management (rename, merge, delete) |
-| Contextual SOP Recommendations | Case Management, Reports | Tag-based SOP suggestions on case detail views and all 6 report editors, ranked by keyword overlap |
+| Contextual SOP Recommendations | Case Management, Reports | Tag-based SOP suggestions on case detail views and all 6 report editors, ranked by keyword overlap with feedback-adjusted scoring |
 | SOP Recommendation Feedback | Case Management, Reports | Thumbs-up/down feedback loop on SOP recommendations to tune relevance scoring |
+| AI Auto-Tag Suggestions | Knowledge Base | LLM-powered keyword tag suggestions when creating or editing SOPs, based on title, category, and content |
+| Tag Synonym Detection | Knowledge Base | AI-powered detection of semantically equivalent tags (e.g. "KYC" and "know your customer") with one-click merge |
+| Recommendation Analytics | Knowledge Base | Feedback analytics dashboard showing total votes, upvotes, downvotes, approval rate, and top/bottom SOPs by analyst feedback |
 | AI Writing Assistant | All Reports | Grammar, spelling, section drafting, improvement, and summarisation |
 | AI Timeline from Video | Investigation Report | LLM vision analysis of CCTV footage with automatic timeline generation |
 | AI Timeline from Images | Investigation Report | Batch image analysis (up to 200 screenshots) for timeline creation |
@@ -739,10 +742,13 @@ Configure alerting with environment variables:
 - **Choropleth Activity Tab** — CountryRiskPanel on Geo Intel Map now includes an Activity tab showing recent OSINT events for the selected country with severity badges, category icons, and navigation to RAZOR feed.
 - **Agent Security Scanning SOP** — Standard operating procedure for running snyk/agent-scan against agentic AI pipelines, with CI integration guidance and remediation workflow.
 - **Skill Architecture Pattern** — SKILL.yaml metadata standard documented for standardising TriveraCore agent skill definitions, following the progressive disclosure pattern from scientific-agent-skills.
-- **SOP Tag Cleanup** — Comprehensive cleanup of all 124 SOPs: removed 507+ section-heading tags (e.g. "1. Purpose", "2. Scope") and replaced with 385 proper keyword tags (e.g. compliance, forensics, GDPR, KYC, OSINT). Zero SOPs remain without tags.
+- **SOP Tag Cleanup** — Comprehensive cleanup of all 154 SOPs: removed 1,000+ section-heading tags (e.g. "1. Purpose", "2. Scope") and replaced with 319 proper keyword tags (e.g. compliance, forensics, GDPR, KYC, OSINT). Zero SOPs remain without tags, zero section headings remain.
 - **Tag Analytics Dashboard** — New `/sop-tag-analytics` page with 4 KPI cards (total SOPs, unique tags, avg tags/SOP, SOPs without tags), top-30 tags bar chart, category coverage doughnut chart with breakdown table, documentation gaps section, full tag distribution with search, and low-frequency tags section. Click any tag to view all SOPs using it, with admin actions to rename, merge, or delete tags.
-- **Contextual SOP Recommendations** — Tag-based SOP recommendation engine integrated into the CMS case detail view and all 6 report editors (IR, DDRS, ORP, FinCrime, Crypto, RA). SOPs are ranked by keyword overlap with case context (title, template, service type, notes). Each recommendation shows matching tags, category, and author.
+- **Contextual SOP Recommendations** — Tag-based SOP recommendation engine integrated into the CMS case detail view and all 6 report editors (IR, DDRS, ORP, FinCrime, Crypto, RA). SOPs are ranked by keyword overlap with case context (title, template, service type, notes), with feedback-adjusted scoring. Each recommendation shows matching tags, category, and author.
 - **SOP Recommendation Feedback** — Thumbs-up/down feedback buttons on every SOP recommendation. Feedback is stored in `sop_recommendation_feedback` table and used to boost/penalise SOPs in future recommendation scoring. Feedback stats are available via `sop.getFeedbackStats` procedure.
+- **AI Auto-Tag Suggestions** — LLM-powered "Suggest" button on the SOP create and edit forms. Analyses the SOP title, category, and content to generate 3–8 relevant keyword tags, merging with any existing tags. Uses structured JSON schema output for reliable parsing.
+- **Tag Synonym Detection** — AI-powered synonym scanner on the Tag Analytics dashboard. Analyses all 319 tags to detect semantically equivalent pairs (e.g. "KYC" / "know your customer", "AML" / "anti-money laundering") and presents them with one-click merge. Uses the existing `sop.mergeTag` procedure for execution.
+- **Recommendation Analytics** — Feedback analytics section on the Tag Analytics dashboard showing total votes, upvotes, downvotes, unique voters, approval rate, and top/bottom SOPs ranked by analyst feedback. Includes empty state guidance for teams that haven't started rating recommendations yet.
 - **Ops Health Anomaly Detection** — Hourly health score snapshots with automatic anomaly detection. When the composite score drops by 15+ points between consecutive snapshots, the system auto-escalates to the project owner and shift handover email list, and logs the event to `health_score_anomalies` for audit.
 - **Ops Health Email Digest** — Configurable daily or weekly HTML email summarising the composite health score (with 4-dimension breakdown), top 5 slowest endpoints, and active alerts. Includes DigestConfigPanel with enable toggle, frequency selector, and Send Now button.
 - **Ops Health PDF Report** — On-demand downloadable report combining health score card, 7-day score trend table, anomaly history, and index suggestions. Opens in a print-ready HTML window for browser Save as PDF.

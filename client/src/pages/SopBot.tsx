@@ -570,6 +570,7 @@ export default function SopBot() {
   const askMut = trpc.sop.askAI.useMutation({ onSuccess: (data) => setAiAnswer(String(data.answer)) });
   const resolveQueryMut = trpc.sop.aiResolveQuery.useMutation();
   const gapMut = trpc.sop.aiAnalyseGaps.useMutation();
+  const suggestTagsMut = trpc.sop.suggestTags.useMutation();
   const [resolveQuery, setResolveQuery] = useState("");
   const [resolveResult, setResolveResult] = useState<any>(null);
   const [resolveLoading, setResolveLoading] = useState(false);
@@ -730,7 +731,34 @@ export default function SopBot() {
                   <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                 </Select>
                 <Textarea placeholder="Content / description" rows={6} value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} />
-                <Input placeholder="Tags (comma separated)" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
+                <div className="flex gap-2">
+                  <Input className="flex-1" placeholder="Tags (comma separated)" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!form.title || suggestTagsMut.isPending}
+                    onClick={() => {
+                      suggestTagsMut.mutate(
+                        { title: form.title, category: form.category || undefined, content: form.content || undefined },
+                        {
+                          onSuccess: (data) => {
+                            if (data.tags.length > 0) {
+                              setForm(f => ({ ...f, tags: data.tags.join(", ") }));
+                              toast.success(`Suggested ${data.tags.length} tags`);
+                            } else {
+                              toast.info("No tags suggested — try adding more content");
+                            }
+                          },
+                          onError: () => toast.error("Tag suggestion failed"),
+                        }
+                      );
+                    }}
+                    title="AI-suggest tags based on title and content"
+                  >
+                    {suggestTagsMut.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Tag className="w-3.5 h-3.5 mr-1" />Suggest</>}
+                  </Button>
+                </div>
                 <Input placeholder="Google Drive URL (optional)" value={form.driveUrl} onChange={e => setForm(f => ({ ...f, driveUrl: e.target.value }))} />
                 <div className="flex gap-2">
                   <Input placeholder="Version (e.g. v1.0)" value={form.version} onChange={e => setForm(f => ({ ...f, version: e.target.value }))} />
@@ -963,7 +991,34 @@ export default function SopBot() {
                 <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
               </Select>
               <Textarea placeholder="Content" rows={6} value={editSop.content} onChange={e => setEditSop(s => s ? { ...s, content: e.target.value } : s)} />
-              <Input placeholder="Tags (comma separated)" value={editSop.tags} onChange={e => setEditSop(s => s ? { ...s, tags: e.target.value } : s)} />
+              <div className="flex gap-2">
+                <Input className="flex-1" placeholder="Tags (comma separated)" value={editSop.tags} onChange={e => setEditSop(s => s ? { ...s, tags: e.target.value } : s)} />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!editSop.title || suggestTagsMut.isPending}
+                  onClick={() => {
+                    suggestTagsMut.mutate(
+                      { title: editSop.title, category: editSop.category || undefined, content: editSop.content || undefined },
+                      {
+                        onSuccess: (data) => {
+                          if (data.tags.length > 0) {
+                            setEditSop(s => s ? { ...s, tags: data.tags.join(", ") } : s);
+                            toast.success(`Suggested ${data.tags.length} tags`);
+                          } else {
+                            toast.info("No tags suggested — try adding more content");
+                          }
+                        },
+                        onError: () => toast.error("Tag suggestion failed"),
+                      }
+                    );
+                  }}
+                  title="AI-suggest tags based on title and content"
+                >
+                  {suggestTagsMut.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Tag className="w-3.5 h-3.5 mr-1" />Suggest</>}
+                </Button>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Input placeholder="Version (e.g. v1.2)" value={editSop.version} onChange={e => setEditSop(s => s ? { ...s, version: e.target.value } : s)} />
                 <Input placeholder="Owner" value={editSop.owner} onChange={e => setEditSop(s => s ? { ...s, owner: e.target.value } : s)} />
