@@ -778,7 +778,7 @@ describe("sopRecommendations router", () => {
       expect(result.contextBreakdown.length).toBe(2);
     });
 
-    it("handles empty feedback gracefully", async () => {
+      it("handles empty feedback gracefully", async () => {
       mockRawQuery.mockResolvedValueOnce([{
         totalVotes: 0, upvotes: 0, downvotes: 0,
         uniqueVoters: 0, sopsWithFeedback: 0,
@@ -786,14 +786,45 @@ describe("sopRecommendations router", () => {
       mockRawQuery.mockResolvedValueOnce([]);
       mockRawQuery.mockResolvedValueOnce([]);
       mockRawQuery.mockResolvedValueOnce([]);
-
       const caller = makeCaller();
       const result = await caller.sopRecommendations.getRecommendationAnalytics();
-
       expect(Number(result.totals.totalVotes)).toBe(0);
       expect(result.mostHelpful).toEqual([]);
       expect(result.leastHelpful).toEqual([]);
       expect(result.recentFeedback).toEqual([]);
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // getAllTags
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe("getAllTags", () => {
+    it("returns unique tags sorted by frequency", async () => {
+      mockRawQuery.mockResolvedValueOnce([
+        { tags: "OSINT,investigation,social media" },
+        { tags: "OSINT,AML,compliance" },
+        { tags: "investigation,forensics" },
+      ]);
+      const caller = makeCaller();
+      const result = await caller.sopRecommendations.getAllTags();
+      expect(result.length).toBe(6);
+      // OSINT and investigation appear twice, should be first
+      expect(result[0].tag).toBe("osint");
+      expect(result[0].count).toBe(2);
+      expect(result[1].tag).toBe("investigation");
+      expect(result[1].count).toBe(2);
+      // Single-use tags
+      expect(result.find(t => t.tag === "social media")?.count).toBe(1);
+      expect(result.find(t => t.tag === "aml")?.count).toBe(1);
+      expect(result.find(t => t.tag === "compliance")?.count).toBe(1);
+    });
+
+    it("returns empty array when no SOPs have tags", async () => {
+      mockRawQuery.mockResolvedValueOnce([]);
+      const caller = makeCaller();
+      const result = await caller.sopRecommendations.getAllTags();
+      expect(result).toEqual([]);
     });
   });
 });

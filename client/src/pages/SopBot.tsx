@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Streamdown } from "streamdown";
 import { STALE_STATIC } from "../lib/queryConfig";
+import { TagAutoComplete } from "@/components/TagAutoComplete";
 
 const CATEGORIES = ["Monitoring","Investigation","Onboarding","Case Management","Reporting","Tools","Compliance","General"];
 
@@ -732,11 +733,12 @@ export default function SopBot() {
                 </Select>
                 <Textarea placeholder="Content / description" rows={6} value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} />
                 <div className="flex gap-2">
-                  <Input className="flex-1" placeholder="Tags (comma separated)" value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
+                  <TagAutoComplete className="flex-1" value={form.tags} onChange={tags => setForm(f => ({ ...f, tags }))} />
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="shrink-0"
                     disabled={!form.title || suggestTagsMut.isPending}
                     onClick={() => {
                       suggestTagsMut.mutate(
@@ -744,7 +746,9 @@ export default function SopBot() {
                         {
                           onSuccess: (data) => {
                             if (data.tags.length > 0) {
-                              setForm(f => ({ ...f, tags: data.tags.join(", ") }));
+                              const existing = form.tags ? form.tags.split(",").map(t => t.trim()).filter(Boolean) : [];
+                              const merged = [...new Set([...existing, ...data.tags].map(t => t.toLowerCase()))];
+                              setForm(f => ({ ...f, tags: merged.join(", ") }));
                               toast.success(`Suggested ${data.tags.length} tags`);
                             } else {
                               toast.info("No tags suggested — try adding more content");
@@ -992,11 +996,12 @@ export default function SopBot() {
               </Select>
               <Textarea placeholder="Content" rows={6} value={editSop.content} onChange={e => setEditSop(s => s ? { ...s, content: e.target.value } : s)} />
               <div className="flex gap-2">
-                <Input className="flex-1" placeholder="Tags (comma separated)" value={editSop.tags} onChange={e => setEditSop(s => s ? { ...s, tags: e.target.value } : s)} />
+                <TagAutoComplete className="flex-1" value={editSop.tags} onChange={tags => setEditSop(s => s ? { ...s, tags } : s)} />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
+                  className="shrink-0"
                   disabled={!editSop.title || suggestTagsMut.isPending}
                   onClick={() => {
                     suggestTagsMut.mutate(
@@ -1004,7 +1009,9 @@ export default function SopBot() {
                       {
                         onSuccess: (data) => {
                           if (data.tags.length > 0) {
-                            setEditSop(s => s ? { ...s, tags: data.tags.join(", ") } : s);
+                            const existing = editSop.tags ? editSop.tags.split(",").map(t => t.trim()).filter(Boolean) : [];
+                            const merged = [...new Set([...existing, ...data.tags].map(t => t.toLowerCase()))];
+                            setEditSop(s => s ? { ...s, tags: merged.join(", ") } : s);
                             toast.success(`Suggested ${data.tags.length} tags`);
                           } else {
                             toast.info("No tags suggested — try adding more content");

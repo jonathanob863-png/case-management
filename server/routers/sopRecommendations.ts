@@ -261,6 +261,29 @@ export const sopRecommendationsRouter = router({
   }),
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // 2b. ALL TAGS (for auto-complete)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Return all unique tags with their usage counts, sorted by frequency */
+  getAllTags: protectedProcedure.query(async () => {
+    const allSops = (await rawQuery(
+      `SELECT tags FROM sops WHERE deletedAt IS NULL AND tags IS NOT NULL AND tags != ''`
+    )) as Array<{ tags: string }>;
+
+    const tagFreq = new Map<string, number>();
+    for (const sop of allSops) {
+      for (const tag of parseTags(sop.tags)) {
+        const key = tag.toLowerCase();
+        tagFreq.set(key, (tagFreq.get(key) ?? 0) + 1);
+      }
+    }
+
+    return [...tagFreq.entries()]
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count);
+  }),
+
+  // ═══════════════════════════════════════════════════════════════════════════
   // 3. TAG MANAGEMENT (admin only)
   // ═══════════════════════════════════════════════════════════════════════════
 

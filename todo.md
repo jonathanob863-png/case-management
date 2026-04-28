@@ -4723,3 +4723,28 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Browser verification — all 3 features confirmed working
 - [x] Update README with new features and updated stats
 - [x] Sync to GitHub
+
+## Tag Auto-Complete, SOP Usage Tracking, Bulk Tag Operations (Apr 28)
+
+### 1. Tag Auto-Complete on SOP Forms
+- [x] Add `sop.getAllTags` backend procedure — returns all unique tags with usage counts, sorted by frequency
+- [x] Build `TagAutoComplete` component with typeahead dropdown, keyboard navigation, badge display with X remove
+- [x] Integrate TagAutoComplete into SOP create form (SopBot.tsx)
+- [x] Integrate TagAutoComplete into SOP edit form (SopBot.tsx)
+- [x] Tests (2 new), README updated, GitHub synced — 1,547 tests passing
+
+### 2. SOP Usage Tracking
+- [ ] Add `sop_views` DB table (sopId, userId, context, source, timestamp)
+- [ ] Add `sop.trackView` backend procedure — logs SOP views from recommendations
+- [ ] Add `sop.getUsageStats` backend procedure — returns most/least viewed SOPs
+- [ ] Track views when user clicks "Open SOP" from recommendations
+- [ ] Add "Most Viewed" section to Tag Analytics dashboard
+- [ ] Tests, README update, GitHub sync
+
+### 3. Bulk Tag Operations
+- [ ] Add `sop.bulkRenameTags` backend procedure — rename multiple tags at once
+- [ ] Add `sop.bulkDeleteTags` backend procedure — delete multiple tags at once
+- [ ] Add `sop.bulkMergeTags` backend procedure — merge multiple tags into one
+- [ ] Add multi-select checkboxes to tag list on Tag Analytics page
+- [ ] Add bulk action toolbar (rename all, merge all, delete all) with confirmation
+- [ ] Tests, README update, GitHub sync
