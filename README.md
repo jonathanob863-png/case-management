@@ -388,11 +388,26 @@ The platform uses 135 MySQL tables managed by Drizzle ORM (3,166 lines of schema
 
 ## Authentication
 
-TriveraCore supports two authentication modes:
+TriveraCore supports two authentication modes that work independently or together:
 
-**Local Auth** (recommended for self-hosted) — Email + password registration with bcryptjs hashing (12 rounds), JWT session cookies, brute-force protection (5 attempts per 15 minutes), password reset via email, and optional registration disable.
+**Local Auth** (recommended for self-hosted) — Email + password registration with bcryptjs hashing (12 rounds), JWT session cookies, brute-force protection (5 attempts per 15 minutes), password reset via email, and optional registration disable. Set `LOCAL_AUTH_ENABLED=true` to activate. The first registered user automatically becomes admin.
 
-**OAuth 2.0 / SSO** — External identity provider integration via configurable OAuth endpoints. The callback at `/api/oauth/callback` handles token exchange and session creation.
+**OAuth 2.0 / SSO** (optional) — External identity provider integration via configurable OAuth endpoints. The callback at `/api/oauth/callback` handles token exchange and session creation. Only active when `OAUTH_SERVER_URL` and `VITE_OAUTH_PORTAL_URL` are configured.
+
+**Google OAuth** (optional) — Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to enable "Sign in with Google" alongside email/password.
+
+### Standalone Deployment (No External OAuth Required)
+
+The platform is fully functional without any external OAuth provider. When deployed standalone:
+
+- `getLoginUrl()` returns `null` when `VITE_OAUTH_PORTAL_URL` is not set — no SSO button appears
+- `useAuth()` defaults `redirectPath` to `/login` (email/password page)
+- The global unauthorized handler in `main.tsx` redirects to `/login`
+- `authenticateRequest()` skips external user sync when `LOCAL_AUTH_ENABLED=true` or no `OAUTH_SERVER_URL`
+- The `/api/oauth/callback` route is harmless if unused (returns 400 without valid code/state)
+- The Setup Wizard displays "Standalone Deployment" mode label when OAuth is not configured
+
+This means the app works perfectly with just email/password + optional Google OAuth. The SSO button automatically appears when deployed on a platform with OAuth configured, and disappears when self-hosted.
 
 Both modes use `protectedProcedure` for authenticated routes and `adminProcedure` for admin-only operations. The `useAuth()` hook provides frontend auth state.
 

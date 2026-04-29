@@ -4839,3 +4839,14 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Added "Mark as Reviewed" button on SOP cards in SOP Bot (cyan, visible when nextReviewDate set)
 - [x] Show next review date, review cycle, and last reviewer on SOP cards
 - [x] Tests passing (1,594 across 76 suites), README updated, GitHub synced
+
+## Make Manus OAuth Conditional for Standalone Deployment (Apr 29)
+
+### Standalone Auth Independence
+- [x] Verified: "Sign in with Manus" button already conditional — getLoginUrl() returns null when VITE_OAUTH_PORTAL_URL is not set
+- [x] Verified: useAuth() already defaults redirectPath to /login
+- [x] Verified: main.tsx global unauthorized handler already redirects to /login
+- [x] Verified: authenticateRequest() already skips OAuth sync when LOCAL_AUTH_ENABLED=true or no OAUTH_SERVER_URL
+- [x] Verified: /api/oauth/callback is harmless when unused (returns 400 without code/state)
+- [x] README updated with "Standalone Deployment" section documenting all conditional behaviors
+- [x] GitHub synced via checkpoint
