@@ -1081,6 +1081,141 @@ ${neverViewed.map((s: any, i: number) => `<tr><td>${i + 1}</td><td>${s.sopTitle 
 }
 
 // ── Recent SOP Changes Section ────────────────────────────────────────────────────
+// ── Tag Trend Analytics Section ──────────────────────────────────────────────
+function TagTrendSection() {
+  const { data, isLoading } = trpc.sopRecommendations.getTagTrends.useQuery(
+    { limit: 20, weeks: 12 },
+    { staleTime: 5 * 60_000 }
+  );
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-emerald-400" />
+            Tag Trends
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex items-center justify-center py-8">
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data?.hasData) {
+    return (
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-emerald-400" />
+            Tag Trends
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-xs text-muted-foreground text-center py-6">
+            No trend data yet. Snapshots are captured weekly — trends will appear after 2+ weeks of data.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const directionColors: Record<string, string> = {
+    growing: "text-emerald-400",
+    declining: "text-red-400",
+    stable: "text-muted-foreground",
+    new: "text-blue-400",
+    removed: "text-orange-400",
+  };
+
+  const directionIcons: Record<string, string> = {
+    growing: "↑",
+    declining: "↓",
+    stable: "→",
+    new: "★",
+    removed: "✕",
+  };
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <TrendingUp className="w-4 h-4 text-emerald-400" />
+          Tag Trends
+          <Badge variant="secondary" className="text-[10px]">
+            {data.dates.length} snapshots
+          </Badge>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="max-h-[400px] overflow-y-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-border text-muted-foreground">
+                <th className="text-left py-1 px-2">Tag</th>
+                <th className="text-center py-1 px-2">Direction</th>
+                <th className="text-right py-1 px-2">Current</th>
+                <th className="text-right py-1 px-2">Previous</th>
+                <th className="text-right py-1 px-2">Change</th>
+                <th className="text-center py-1 px-2">Sparkline</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.trends.map((t) => (
+                <tr key={t.tag} className="border-b border-border/50 hover:bg-muted/30">
+                  <td className="py-1.5 px-2 font-medium">{t.tag}</td>
+                  <td className={`text-center py-1.5 px-2 font-bold ${directionColors[t.direction]}`}>
+                    {directionIcons[t.direction]} {t.direction}
+                  </td>
+                  <td className="text-right py-1.5 px-2">{t.latest}</td>
+                  <td className="text-right py-1.5 px-2 text-muted-foreground">{t.previous}</td>
+                  <td className={`text-right py-1.5 px-2 font-medium ${t.changePercent > 0 ? 'text-emerald-400' : t.changePercent < 0 ? 'text-red-400' : 'text-muted-foreground'}`}>
+                    {t.changePercent > 0 ? '+' : ''}{t.changePercent}%
+                  </td>
+                  <td className="text-center py-1.5 px-2">
+                    <MiniSparkline values={t.sparkline} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-[10px] text-muted-foreground mt-3">
+          Showing top {data.trends.length} tags by change magnitude over {data.dates.length} weekly snapshots.
+          Dates: {data.dates[0]} → {data.dates[data.dates.length - 1]}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Tiny inline SVG sparkline */
+function MiniSparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return <span className="text-muted-foreground">—</span>;
+  const max = Math.max(...values, 1);
+  const width = 60;
+  const height = 16;
+  const points = values.map((v, i) => {
+    const x = (i / (values.length - 1)) * width;
+    const y = height - (v / max) * height;
+    return `${x},${y}`;
+  }).join(" ");
+
+  return (
+    <svg width={width} height={height} className="inline-block">
+      <polyline
+        points={points}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        className="text-emerald-400"
+      />
+    </svg>
+  );
+}
+
 function RecentSopChangesSection() {
   const { data, isLoading } = trpc.sopRecommendations.getRecentSopChanges.useQuery(
     { limit: 20 },
@@ -1792,6 +1927,9 @@ ${lowFreqTags.map((t: any) => `<tr><td>${t.tag}</td><td>${t.count}</td></tr>`).j
 
       {/* ── Recent SOP Changes ── */}
       <RecentSopChangesSection />
+
+      {/* ── Tag Trends ── */}
+      <TagTrendSection />
 
       {/* SOPs Without Tags */}
       {sopsNoTags.length > 0 && (

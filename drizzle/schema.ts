@@ -3283,3 +3283,15 @@ export const sopVersions = mysqlTable("sop_versions", {
 }, (table) => [
   index("idx_sv_sop_id").on(table.sopId),
 ]);
+
+// ─── Tag Usage Snapshots (weekly trend tracking) ──────────────────────────────
+export const tagUsageSnapshots = mysqlTable("tag_usage_snapshots", {
+  id: int("id").primaryKey().autoincrement(),
+  snapshotDate: varchar("snapshot_date", { length: 10 }).notNull(), // YYYY-MM-DD
+  tag: varchar("tag", { length: 256 }).notNull(),
+  sopCount: int("sop_count").notNull().default(0),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+}, (table) => [
+  index("idx_tus_date").on(table.snapshotDate),
+  index("idx_tus_tag").on(table.tag),
+]);

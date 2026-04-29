@@ -155,6 +155,13 @@
       "when": 1777393541466,
       "tag": "0021_smiling_dorian_gray",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "5",
+      "when": 1777450247861,
+      "tag": "0022_medical_jackpot",
+      "breakpoints": true
     }
   ]
 }

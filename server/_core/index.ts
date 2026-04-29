@@ -312,6 +312,14 @@ async function startServer() {
   const { tagGovernanceReportRouter } = await import('../tagGovernanceReport.js');
   app.use('/api/scheduled/tag-governance-report', requireSessionAuth, tagGovernanceReportRouter);
 
+  // SOP Review Reminders Scheduled Endpoint (auth required — review date alerts)
+  const { sopReviewRemindersRouter } = await import('../sopReviewReminders.js');
+  app.use('/api/scheduled/sop-review-reminders', requireSessionAuth, sopReviewRemindersRouter);
+
+  // Tag Trend Snapshot Scheduled Endpoint (auth required — weekly tag usage capture)
+  const { tagTrendSnapshotRouter } = await import('../tagTrendSnapshot.js');
+  app.use('/api/scheduled/tag-trend-snapshot', requireSessionAuth, tagTrendSnapshotRouter);
+
   // ─── Persistent iCal Compliance Calendar Feed ────────────────────────────
   app.get('/api/compliance-calendar.ics', async (req, res) => {
     try {

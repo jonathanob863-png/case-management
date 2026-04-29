@@ -4800,3 +4800,21 @@ Analysts and managers can register office locations and individual people (trave
 - [x] 6 new tests in tagGovernanceReport.test.ts — 1,577 tests across 74 suites
 - [x] README updated, GitHub synced
 - [ ] Create scheduled task to POST weekly (requires deploy first)
+
+## SOP Review Reminder Notifications & Tag Trend Analytics (Apr 29)
+
+### 1. SOP Review Reminder Notifications
+- [x] Add `/api/scheduled/sop-review-reminders` endpoint
+- [x] Query SOPs with nextReviewDate approaching (within 7 days) or overdue
+- [x] Send owner notification with list of SOPs due/overdue, grouped by urgency
+- [x] Include SOP title, assigned reviewer, days until due / days overdue
+- [x] 6 tests in sopReviewReminders.test.ts
+
+### 2. Tag Trend Analytics
+- [x] Add `tag_usage_snapshots` DB table (snapshotDate, tag, sopCount)
+- [x] Add `/api/scheduled/tag-trend-snapshot` endpoint to capture weekly snapshot
+- [x] Add `sopRecommendations.getTagTrends` backend procedure — returns trend data
+- [x] Build TagTrendSection component on Tag Analytics dashboard with inline SVG sparklines
+- [x] Show growing, declining, stable tags with direction icons, change %, and sparkline
+- [x] 6 tests in tagTrendSnapshot.test.ts + 5 in sopRecommendations.test.ts
+- [x] README updated, GitHub synced — 1,594 tests across 76 suites

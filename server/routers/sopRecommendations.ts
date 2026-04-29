@@ -1179,4 +1179,85 @@ Rules:
         createdAt: typeof r.created_at === "number" ? new Date(r.created_at) : r.created_at,
       }));
     }),
+
+  // ─── Tag Trend Analytics ─────────────────────────────────────────────────
+
+  /**
+   * getTagTrends — returns tag usage trend data from weekly snapshots.
+   * Shows how tag usage has changed over time with growth/decline indicators.
+   */
+  getTagTrends: protectedProcedure
+    .input(z.object({
+      limit: z.number().min(1).max(100).default(30),
+      weeks: z.number().min(2).max(52).default(12),
+    }))
+    .query(async ({ input }) => {
+      // Get all snapshots within the requested timeframe
+      const cutoffDate = new Date();
+      cutoffDate.setDate(cutoffDate.getDate() - input.weeks * 7);
+      const cutoffStr = cutoffDate.toISOString().slice(0, 10);
+
+      const snapshots = (await rawQuery(
+        `SELECT snapshot_date, tag, sop_count 
+         FROM tag_usage_snapshots 
+         WHERE snapshot_date >= ? 
+         ORDER BY snapshot_date ASC`,
+        [cutoffStr]
+      )) as Array<{ snapshot_date: string; tag: string; sop_count: number }>;
+
+      if (snapshots.length === 0) {
+        return { trends: [], dates: [], hasData: false };
+      }
+
+      // Collect unique dates and build per-tag time series
+      const dates = [...new Set(snapshots.map(s => s.snapshot_date))].sort();
+      const tagData: Record<string, Record<string, number>> = {};
+
+      for (const s of snapshots) {
+        if (!tagData[s.tag]) tagData[s.tag] = {};
+        tagData[s.tag][s.snapshot_date] = s.sop_count;
+      }
+
+      // Calculate trends for each tag
+      const trends = Object.entries(tagData).map(([tag, dateMap]) => {
+        const values = dates.map(d => dateMap[d] || 0);
+        const firstNonZero = values.find(v => v > 0) || 0;
+        const latest = values[values.length - 1] || 0;
+        const previous = values.length >= 2 ? values[values.length - 2] || 0 : 0;
+
+        // Determine trend direction
+        let direction: "growing" | "declining" | "stable" | "new" | "removed" = "stable";
+        if (firstNonZero === 0 && latest > 0) {
+          direction = "new";
+        } else if (latest === 0 && previous > 0) {
+          direction = "removed";
+        } else if (latest > previous) {
+          direction = "growing";
+        } else if (latest < previous) {
+          direction = "declining";
+        }
+
+        const changePercent = previous > 0
+          ? Math.round(((latest - previous) / previous) * 100)
+          : latest > 0 ? 100 : 0;
+
+        return {
+          tag,
+          latest,
+          previous,
+          direction,
+          changePercent,
+          sparkline: values,
+        };
+      });
+
+      // Sort by absolute change magnitude, take top N
+      trends.sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent));
+
+      return {
+        trends: trends.slice(0, input.limit),
+        dates,
+        hasData: true,
+      };
+    }),
 });
