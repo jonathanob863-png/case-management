@@ -747,6 +747,71 @@ function SopUsageSection() {
   });
   const [showNeverViewed, setShowNeverViewed] = useState(false);
 
+  const totals = data?.totals;
+  const mostViewed = data?.mostViewed ?? [];
+  const bySource = data?.bySource ?? [];
+  const trending = data?.trending ?? [];
+  const neverViewed = data?.neverViewed ?? [];
+  const dailyViews = data?.dailyViews ?? [];
+  const totalViews = Number(totals?.totalViews ?? 0);
+
+  const sourceColors: Record<string, string> = {
+    recommendation: "#22c55e",
+    browse: "#3b82f6",
+    search: "#f59e0b",
+    direct: "#8b5cf6",
+  };
+
+  const renderDailyChart = useCallback((ctx: CanvasRenderingContext2D) => {
+    return new (window as any).Chart(ctx, {
+      type: "line",
+      data: {
+        labels: dailyViews.map((d: any) => {
+          const dt = new Date(d.viewDate);
+          return `${dt.getMonth() + 1}/${dt.getDate()}`;
+        }),
+        datasets: [{
+          label: "Views",
+          data: dailyViews.map((d: any) => Number(d.viewCount)),
+          borderColor: "#3b82f6",
+          backgroundColor: "rgba(59,130,246,0.1)",
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { font: { size: 10 }, color: "#9ca3af" }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { font: { size: 10 }, color: "#9ca3af" }, grid: { color: "rgba(255,255,255,0.05)" } },
+        },
+      },
+    });
+  }, [dailyViews]);
+
+  const renderSourceChart = useCallback((ctx: CanvasRenderingContext2D) => {
+    return new (window as any).Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: bySource.map((s: any) => s.source),
+        datasets: [{
+          data: bySource.map((s: any) => Number(s.viewCount)),
+          backgroundColor: bySource.map((s: any) => sourceColors[s.source] || "#6b7280"),
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: "right" as const, labels: { font: { size: 11 }, color: "#d1d5db", padding: 8 } },
+        },
+      },
+    });
+  }, [bySource]);
+
   if (isLoading) {
     return (
       <Card>
@@ -758,9 +823,6 @@ function SopUsageSection() {
   }
 
   if (!data) return null;
-
-  const { totals, mostViewed, bySource, trending, neverViewed, dailyViews } = data;
-  const totalViews = Number(totals.totalViews);
 
   const exportUsageCSV = () => {
     if (!mostViewed.length && !trending.length) { toast.error("No usage data to export"); return; }
@@ -843,63 +905,6 @@ ${neverViewed.map((s: any, i: number) => `<tr><td>${i + 1}</td><td>${s.sopTitle 
     URL.revokeObjectURL(url);
     toast.success("Prepared SOP usage report for PDF export (use Print \u2192 Save as PDF)");
   };
-
-  const sourceColors: Record<string, string> = {
-    recommendation: "#22c55e",
-    browse: "#3b82f6",
-    search: "#f59e0b",
-    direct: "#8b5cf6",
-  };
-
-  const renderDailyChart = useCallback((ctx: CanvasRenderingContext2D) => {
-    return new Chart(ctx, {
-      type: "line",
-      data: {
-        labels: dailyViews.map(d => {
-          const dt = new Date(d.viewDate);
-          return `${dt.getMonth() + 1}/${dt.getDate()}`;
-        }),
-        datasets: [{
-          label: "Views",
-          data: dailyViews.map(d => Number(d.viewCount)),
-          borderColor: "#3b82f6",
-          backgroundColor: "rgba(59,130,246,0.1)",
-          fill: true,
-          tension: 0.3,
-          pointRadius: 2,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { font: { size: 10 }, color: "#9ca3af" }, grid: { display: false } },
-          y: { beginAtZero: true, ticks: { font: { size: 10 }, color: "#9ca3af" }, grid: { color: "rgba(255,255,255,0.05)" } },
-        },
-      },
-    });
-  }, [dailyViews]);
-
-  const renderSourceChart = useCallback((ctx: CanvasRenderingContext2D) => {
-    return new Chart(ctx, {
-      type: "doughnut",
-      data: {
-        labels: bySource.map(s => s.source),
-        datasets: [{
-          data: bySource.map(s => Number(s.viewCount)),
-          backgroundColor: bySource.map(s => sourceColors[s.source] || "#6b7280"),
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { position: "right", labels: { font: { size: 11 }, color: "#d1d5db", padding: 8 } },
-        },
-      },
-    });
-  }, [bySource]);
 
   return (
     <Card>
@@ -1358,7 +1363,8 @@ function RecentSopChangesSection() {
 }
 
 // ── Main Page ────────────────────────────────────────────────────────────────────────
-export default function TagAnalytics() { { data, isLoading, error } = trpc.sopRecommendations.getTagAnalytics.useQuery(undefined, {
+export default function TagAnalytics() {
+  const { data, isLoading, error } = trpc.sopRecommendations.getTagAnalytics.useQuery(undefined, {
     staleTime: 120_000,
   });
   const { user } = useAuth();
