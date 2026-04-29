@@ -1087,6 +1087,65 @@ function TagTrendSection() {
     { limit: 20, weeks: 12 },
     { staleTime: 5 * 60_000 }
   );
+  const [showTable, setShowTable] = useState(false);
+
+  const chartColors = [
+    "#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6",
+    "#06b6d4", "#f97316", "#ec4899", "#14b8a6", "#6366f1",
+  ];
+
+  const renderChart = useCallback((ctx: CanvasRenderingContext2D) => {
+    if (!data?.hasData) return new Chart(ctx, { type: "line", data: { labels: [], datasets: [] } });
+    // Take top 10 tags by latest count for the chart
+    const topTags = [...data.trends]
+      .sort((a, b) => b.latest - a.latest)
+      .slice(0, 10);
+
+    return new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: data.dates,
+        datasets: topTags.map((t, i) => ({
+          label: t.tag,
+          data: t.sparkline,
+          borderColor: chartColors[i % chartColors.length],
+          backgroundColor: chartColors[i % chartColors.length] + "20",
+          borderWidth: 2,
+          pointRadius: data.dates.length > 8 ? 2 : 4,
+          pointHoverRadius: 5,
+          tension: 0.3,
+          fill: false,
+        })),
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { color: "#94a3b8", boxWidth: 12, font: { size: 10 } },
+          },
+          tooltip: {
+            mode: "index",
+            intersect: false,
+          },
+        },
+        scales: {
+          x: {
+            ticks: { color: "#64748b", font: { size: 9 } },
+            grid: { color: "#1e293b" },
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { color: "#64748b", font: { size: 9 } },
+            grid: { color: "#1e293b" },
+            title: { display: true, text: "SOPs using tag", color: "#64748b", font: { size: 10 } },
+          },
+        },
+        interaction: { mode: "nearest", axis: "x", intersect: false },
+      },
+    });
+  }, [data]);
 
   if (isLoading) {
     return (
@@ -1141,51 +1200,67 @@ function TagTrendSection() {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-emerald-400" />
-          Tag Trends
-          <Badge variant="secondary" className="text-[10px]">
-            {data.dates.length} snapshots
-          </Badge>
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-emerald-400" />
+            Tag Trends
+            <Badge variant="secondary" className="text-[10px]">
+              {data.dates.length} snapshots
+            </Badge>
+          </CardTitle>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs h-6 px-2"
+            onClick={() => setShowTable(!showTable)}
+          >
+            {showTable ? <ChevronUp className="w-3 h-3 mr-1" /> : <ChevronDown className="w-3 h-3 mr-1" />}
+            {showTable ? "Hide Table" : "Show Table"}
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
-        <div className="max-h-[400px] overflow-y-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border text-muted-foreground">
-                <th className="text-left py-1 px-2">Tag</th>
-                <th className="text-center py-1 px-2">Direction</th>
-                <th className="text-right py-1 px-2">Current</th>
-                <th className="text-right py-1 px-2">Previous</th>
-                <th className="text-right py-1 px-2">Change</th>
-                <th className="text-center py-1 px-2">Sparkline</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.trends.map((t) => (
-                <tr key={t.tag} className="border-b border-border/50 hover:bg-muted/30">
-                  <td className="py-1.5 px-2 font-medium">{t.tag}</td>
-                  <td className={`text-center py-1.5 px-2 font-bold ${directionColors[t.direction]}`}>
-                    {directionIcons[t.direction]} {t.direction}
-                  </td>
-                  <td className="text-right py-1.5 px-2">{t.latest}</td>
-                  <td className="text-right py-1.5 px-2 text-muted-foreground">{t.previous}</td>
-                  <td className={`text-right py-1.5 px-2 font-medium ${t.changePercent > 0 ? 'text-emerald-400' : t.changePercent < 0 ? 'text-red-400' : 'text-muted-foreground'}`}>
-                    {t.changePercent > 0 ? '+' : ''}{t.changePercent}%
-                  </td>
-                  <td className="text-center py-1.5 px-2">
-                    <MiniSparkline values={t.sparkline} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-[10px] text-muted-foreground mt-3">
-          Showing top {data.trends.length} tags by change magnitude over {data.dates.length} weekly snapshots.
-          Dates: {data.dates[0]} → {data.dates[data.dates.length - 1]}
+        {/* Chart.js Line Chart */}
+        <ChartCanvas id="tag-trend-line-chart" height={280} render={renderChart} />
+        <p className="text-[10px] text-muted-foreground mt-2">
+          Top 10 tags by current usage over {data.dates.length} weekly snapshots ({data.dates[0]} → {data.dates[data.dates.length - 1]})
         </p>
+
+        {/* Collapsible Detail Table */}
+        {showTable && (
+          <div className="mt-4 max-h-[300px] overflow-y-auto border-t border-border pt-3">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-border text-muted-foreground">
+                  <th className="text-left py-1 px-2">Tag</th>
+                  <th className="text-center py-1 px-2">Direction</th>
+                  <th className="text-right py-1 px-2">Current</th>
+                  <th className="text-right py-1 px-2">Previous</th>
+                  <th className="text-right py-1 px-2">Change</th>
+                  <th className="text-center py-1 px-2">Sparkline</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.trends.map((t) => (
+                  <tr key={t.tag} className="border-b border-border/50 hover:bg-muted/30">
+                    <td className="py-1.5 px-2 font-medium">{t.tag}</td>
+                    <td className={`text-center py-1.5 px-2 font-bold ${directionColors[t.direction]}`}>
+                      {directionIcons[t.direction]} {t.direction}
+                    </td>
+                    <td className="text-right py-1.5 px-2">{t.latest}</td>
+                    <td className="text-right py-1.5 px-2 text-muted-foreground">{t.previous}</td>
+                    <td className={`text-right py-1.5 px-2 font-medium ${t.changePercent > 0 ? 'text-emerald-400' : t.changePercent < 0 ? 'text-red-400' : 'text-muted-foreground'}`}>
+                      {t.changePercent > 0 ? '+' : ''}{t.changePercent}%
+                    </td>
+                    <td className="text-center py-1.5 px-2">
+                      <MiniSparkline values={t.sparkline} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

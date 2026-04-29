@@ -4818,3 +4818,24 @@ Analysts and managers can register office locations and individual people (trave
 - [x] Show growing, declining, stable tags with direction icons, change %, and sparkline
 - [x] 6 tests in tagTrendSnapshot.test.ts + 5 in sopRecommendations.test.ts
 - [x] README updated, GitHub synced — 1,594 tests across 76 suites
+
+## Scheduled Tasks, Tag Trend Chart, SOP Mark as Reviewed (Apr 29)
+
+### 1. Deploy & Activate Scheduled Tasks
+- [ ] Publish/deploy the site so scheduled endpoints are accessible (user action required)
+- [ ] Create daily scheduled task for SOP review reminders (POST /api/scheduled/sop-review-reminders) — blocked on deploy
+- [ ] Create weekly scheduled task for tag trend snapshots (POST /api/scheduled/tag-trend-snapshot) — blocked on deploy
+
+### 2. Tag Trend Chart.js Line Chart
+- [x] Replace sparkline table with full Chart.js line chart showing top 10 tags over time
+- [x] Show top 10 tags by latest count with multi-line time series, interactive tooltips
+- [x] Keep sparkline table as secondary/collapsed view (Show Table / Hide Table toggle)
+- [x] Handle empty state when < 2 snapshots exist
+
+### 3. SOP Mark as Reviewed Workflow
+- [x] Uses existing `sop.completeReview` backend procedure (already had quarterly/semi-annual, added annual support)
+- [x] Auto-advance nextReviewDate based on reviewCycle (quarterly +3mo, semi-annual +6mo, annual +12mo)
+- [x] Logs review to sop_versions table with change note
+- [x] Added "Mark as Reviewed" button on SOP cards in SOP Bot (cyan, visible when nextReviewDate set)
+- [x] Show next review date, review cycle, and last reviewer on SOP cards
+- [x] Tests passing (1,594 across 76 suites), README updated, GitHub synced

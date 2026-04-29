@@ -736,7 +736,7 @@ export const appRouter = router({
         // Get current review cycle to calculate next date
         const [current] = await db.select({ reviewCycle: sops.reviewCycle, nextReviewDate: sops.nextReviewDate }).from(sops).where(eq(sops.id, input.id));
         const cycle = current?.reviewCycle ?? 'quarterly';
-        const monthsToAdd = cycle === 'quarterly' ? 3 : 6;
+        const monthsToAdd = cycle === 'annual' ? 12 : cycle === 'semi-annual' ? 6 : 3;
         const nextDate = new Date();
         nextDate.setMonth(nextDate.getMonth() + monthsToAdd);
         await rawQuery(

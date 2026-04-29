@@ -428,9 +428,11 @@ function SopCard({
   onSubmitReview,
   onApprove,
   onReject,
+  onMarkReviewed,
   submitPending,
   approvePending,
   rejectPending,
+  reviewPending,
 }: {
   sop: any;
   isAdmin: boolean;
@@ -442,9 +444,11 @@ function SopCard({
   onSubmitReview: () => void;
   onApprove: () => void;
   onReject: () => void;
+  onMarkReviewed: () => void;
   submitPending: boolean;
   approvePending: boolean;
   rejectPending: boolean;
+  reviewPending: boolean;
 }) {
   const daysUntil = (ts: number) => Math.ceil((ts - Date.now()) / 86400000);
   const isExpiringSoon = sop.expiresAt && daysUntil(sop.expiresAt) <= 30 && daysUntil(sop.expiresAt) >= 0;
@@ -522,8 +526,18 @@ function SopCard({
         </div>
       )}
 
-      {/* Approval workflow */}
-      <div className="flex items-center gap-1 mt-1">
+      {/* Review date info */}
+      {sop.nextReviewDate && (
+        <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+          <CalendarClock className="w-3 h-3" />
+          <span>Next review: {new Date(sop.nextReviewDate).toLocaleDateString()}</span>
+          {sop.reviewCycle && <span className="text-muted-foreground/60">({sop.reviewCycle})</span>}
+          {sop.reviewedBy && <span>• Last by: {sop.reviewedBy}</span>}
+        </div>
+      )}
+
+      {/* Approval workflow + Mark as Reviewed */}
+      <div className="flex items-center gap-1 mt-1 flex-wrap">
         {sop.approvalStatus !== "approved" && sop.approvalStatus !== "in_review" && (
           <Button size="sm" variant="ghost" className="h-6 text-[10px] px-2" onClick={onSubmitReview} disabled={submitPending}>
             <SendHorizonal className="w-3 h-3 mr-1" /> Submit for Review
@@ -538,6 +552,11 @@ function SopCard({
               <AlertCircle className="w-3 h-3 mr-1" /> Reject
             </Button>
           </>
+        )}
+        {sop.nextReviewDate && (
+          <Button size="sm" variant="ghost" className="h-6 text-[10px] px-2" style={{ color: "#06b6d4" }} onClick={onMarkReviewed} disabled={reviewPending}>
+            <CheckCircle2 className="w-3 h-3 mr-1" /> {reviewPending ? "Saving..." : "Mark as Reviewed"}
+          </Button>
         )}
         {sop.driveUrl && (
           <a href={sop.driveUrl} target="_blank" rel="noreferrer">
@@ -600,6 +619,10 @@ export default function SopBot() {
   const { data: deletedSops = [] } = trpc.sop.listDeleted.useQuery(undefined, { staleTime: STALE_STATIC, enabled: showRecycleBin });
   const restoreSopMut = trpc.sop.restore.useMutation({
     onSuccess: () => { toast.success('SOP restored'); utils.sop.listDeleted.invalidate(); refetch(); },
+  });
+  const completeReviewMut = trpc.sop.completeReview.useMutation({
+    onSuccess: (data) => { refetch(); toast.success(`Review completed — next review: ${new Date(data.nextReviewDate).toLocaleDateString()}`); },
+    onError: (e) => toast.error(e.message),
   });
 
   // Expiry
@@ -971,9 +994,11 @@ export default function SopBot() {
                         onSubmitReview={() => submitForReviewMut.mutate({ id: sop.id, portalUrl: window.location.origin })}
                         onApprove={() => approveSopMut.mutate({ id: sop.id, portalUrl: window.location.origin })}
                         onReject={() => rejectSopMut.mutate({ id: sop.id, notes: "Returned to draft for revision", portalUrl: window.location.origin })}
+                        onMarkReviewed={() => completeReviewMut.mutate({ id: sop.id })}
                         submitPending={submitForReviewMut.isPending}
                         approvePending={approveSopMut.isPending}
                         rejectPending={rejectSopMut.isPending}
+                        reviewPending={completeReviewMut.isPending}
                       />
                     ))}
                   </div>
