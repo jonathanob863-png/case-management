@@ -762,11 +762,11 @@ export const opsHealthRouter = router({
   // ─── Generate Ops Health PDF Report ────────────────────────────────────
   generatePdfReport: protectedProcedure
     .query(async () => {
-      const { generateOpsHealthDigest } = await import('../../opsHealthDigest.js');
+      const { generateOpsHealthDigest } = await import('../opsHealthDigest.js');
       const { html, subject, healthScore, grade } = await generateOpsHealthDigest();
 
       // Get index suggestions
-      const { analyzeSlowQueriesForIndexes } = await import('../../rawDb.js');
+      const { analyzeSlowQueriesForIndexes } = await import('../rawDb.js');
       const suggestions = analyzeSlowQueriesForIndexes();
 
       // Get anomaly history (last 7 days)
