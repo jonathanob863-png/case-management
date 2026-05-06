@@ -10,6 +10,7 @@ FROM node:22-alpine AS deps
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@latest --activate
 COPY package.json pnpm-lock.yaml ./
+COPY patches ./patches/
 RUN pnpm install --frozen-lockfile
 
 # ── Stage 2: Build the application ───────────────────────────────────────────
