@@ -34,11 +34,14 @@ export const protectedProcedure = t.procedure.use(requireUser);
 export const tenantProcedure = protectedProcedure.use(
   t.middleware(async opts => {
     const { ctx, next } = opts;
-    const tenantId = ctx.user?.tenantId ?? 1;
+    const tenantId = ctx.user?.tenantId;
+    if (!Number.isSafeInteger(tenantId) || Number(tenantId) <= 0) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "An active tenant context is required for this operation." });
+    }
     return next({
       ctx: {
         ...ctx,
-        tenantId,
+        tenantId: Number(tenantId),
       },
     });
   }),
