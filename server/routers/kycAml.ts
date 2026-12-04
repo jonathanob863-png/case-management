@@ -3,6 +3,7 @@
  * Handles KYC profile CRUD, AML search log, and AI-powered risk analysis
  */
 import { z } from "zod";
+import { getTenantId } from "../tenantScope";
 import { router, protectedProcedure, tenantProcedure } from "../_core/trpc";
 import { rawQuery, rawExecute } from "../rawDb";
 import { invokeLLM } from "../_core/llm";
@@ -17,7 +18,7 @@ export const kycAmlRouter = router({
   listProfiles: tenantProcedure
     .input(z.object({ search: z.string().optional(), status: z.string().optional() }))
     .query(async ({ input, ctx }) => {
-      const tid = (ctx as any).tenantId ?? 1;
+      const tid = getTenantId(ctx as any);
       let sql = "SELECT * FROM kyc_profiles WHERE deletedAt IS NULL AND tenantId = ?";
       const params: any[] = [tid];
       if (input.search) {
@@ -35,67 +36,63 @@ export const kycAmlRouter = router({
   getProfile: tenantProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input, ctx }) => {
-      const tid = (ctx as any).tenantId ?? 1;
+      const tid = getTenantId(ctx as any);
       const rows = await rawQuery("SELECT * FROM kyc_profiles WHERE id = ? AND deletedAt IS NULL AND tenantId = ?", [input.id, tid]);
       return (rows[0] as any) ?? null;
     }),
 
-  saveProfile: protectedProcedure
+  saveProfile: tenantProcedure
     .input(z.object({
-      id: z.number().optional(),
+      id: z.number().int().positive().optional(),
       subjectName: z.string().min(1).max(512),
       subjectType: z.enum(PROFILE_TYPES).optional(),
-      dateOfBirth: z.string().optional(),
-      nationality: z.string().optional(),
-      residenceCountry: z.string().optional(),
-      occupation: z.string().optional(),
-      employer: z.string().optional(),
-      sourceOfWealth: z.string().optional(),
-      sourceOfFunds: z.string().optional(),
-      pepStatus: z.string().optional(),
-      sanctionsHit: z.boolean().optional(),
-      adverseMediaHit: z.boolean().optional(),
-      overallRisk: z.enum(RISK_LEVELS).optional(),
-      riskNarrative: z.string().optional(),
-      amlRedFlags: z.string().optional(),
-      socialMediaFindings: z.string().optional(),
-      cryptoFindings: z.string().optional(),
-      idDocuments: z.string().optional(),
-      addresses: z.string().optional(),
-      phoneNumbers: z.string().optional(),
-      emailAddresses: z.string().optional(),
-      workflowStatus: z.enum(WORKFLOW_STATUSES).optional(),
-      assignedTo: z.string().optional(),
-      notes: z.string().optional(),
+      dateOfBirth: z.string().optional(), nationality: z.string().optional(),
+      residenceCountry: z.string().optional(), occupation: z.string().optional(),
+      employer: z.string().optional(), sourceOfWealth: z.string().optional(),
+      sourceOfFunds: z.string().optional(), pepStatus: z.string().optional(),
+      sanctionsHit: z.boolean().optional(), adverseMediaHit: z.boolean().optional(),
+      overallRisk: z.enum(RISK_LEVELS).optional(), riskNarrative: z.string().optional(),
+      amlRedFlags: z.string().optional(), socialMediaFindings: z.string().optional(),
+      cryptoFindings: z.string().optional(), idDocuments: z.string().optional(),
+      addresses: z.string().optional(), phoneNumbers: z.string().optional(),
+      emailAddresses: z.string().optional(), workflowStatus: z.enum(WORKFLOW_STATUSES).optional(),
+      assignedTo: z.string().optional(), notes: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const { id, ...data } = input;
-      // Filter out undefined values
-      const cleanData = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
+      const tenantId = getTenantId(ctx as any);
+      const cleanData = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
       if (id) {
-        const sets = Object.keys(cleanData).map(k => `${k} = ?`).join(", ");
-        await rawExecute(`UPDATE kyc_profiles SET ${sets} WHERE id = ?`, [...Object.values(cleanData), id]);
-        return { id };
-      } else {
-        const ref = `KYC-${Date.now().toString(36).toUpperCase()}`;
-        const cols = ["profileRef", "createdBy", ...Object.keys(cleanData)];
-        const vals = [ref, ctx.user?.name ?? "system", ...Object.values(cleanData)];
-        const placeholders = cols.map(() => "?").join(", ");
+        const fields = Object.keys(cleanData);
+        if (fields.length === 0) return { id };
+        const sets = fields.map(field => `${field} = ?`).join(", ");
         const result = await rawExecute(
-          `INSERT INTO kyc_profiles (${cols.join(", ")}) VALUES (${placeholders})`,
-          vals
+          `UPDATE kyc_profiles SET ${sets} WHERE id = ? AND tenantId = ? AND deletedAt IS NULL`,
+          [...Object.values(cleanData), id, tenantId]
         );
-        return { id: result.insertId };
+        if (!result.affectedRows) throw new Error("KYC profile not found.");
+        return { id };
       }
+      const ref = `KYC-${Date.now().toString(36).toUpperCase()}`;
+      const fields = Object.keys(cleanData);
+      const cols = ["tenantId", "profileRef", "createdBy", ...fields];
+      const vals = [tenantId, ref, ctx.user?.name ?? "system", ...Object.values(cleanData)];
+      const placeholders = cols.map(() => "?").join(", ");
+      const result = await rawExecute(`INSERT INTO kyc_profiles (${cols.join(", ")}) VALUES (${placeholders})`, vals);
+      return { id: result.insertId };
     }),
 
-  deleteProfile: protectedProcedure
-    .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
-      await rawExecute("UPDATE kyc_profiles SET deletedAt = NOW() WHERE id = ?", [input.id]);
+  deleteProfile: tenantProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = getTenantId(ctx as any);
+      const result = await rawExecute(
+        "UPDATE kyc_profiles SET deletedAt = NOW() WHERE id = ? AND tenantId = ? AND deletedAt IS NULL",
+        [input.id, tenantId]
+      );
+      if (!result.affectedRows) throw new Error("KYC profile not found.");
       return { ok: true };
     }),
-
   // ─── AI Risk Analysis ───────────────────────────────────────────────────────
   analyseRisk: protectedProcedure
     .input(z.object({
@@ -184,7 +181,7 @@ Respond in JSON format with these exact fields:
 
   // ─── Stats ──────────────────────────────────────────────────────────────────
   getStats: tenantProcedure.query(async ({ ctx }) => {
-    const tid = (ctx as any).tenantId ?? 1;
+    const tid = getTenantId(ctx as any);
     const [total] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE deletedAt IS NULL AND tenantId = ?", [tid]);
     const [highRisk] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE overallRisk IN ('High','Critical') AND deletedAt IS NULL AND tenantId = ?", [tid]);
     const [peps] = await rawQuery<any>("SELECT COUNT(*) as cnt FROM kyc_profiles WHERE pepStatus != 'None' AND deletedAt IS NULL AND tenantId = ?", [tid]);
