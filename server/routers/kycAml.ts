@@ -149,7 +149,7 @@ Respond in JSON format with these exact fields:
     }),
 
   // ─── AML Search Log ─────────────────────────────────────────────────────────
-  logSearch: protectedProcedure
+  logSearch: tenantProcedure
     .input(z.object({
       searchQuery: z.string().min(1),
       searchType: z.enum(["social_media", "crypto_wallet", "dark_web_adjacent", "sanctions", "pep", "adverse_media", "company_registry", "court_records", "phone", "email", "domain", "ip"]),
@@ -160,23 +160,29 @@ Respond in JSON format with these exact fields:
       gdprLawfulBasis: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+      const tenantId = getTenantId(ctx as any);
+      if (input.linkedProfileId) {
+        const profile = await rawQuery("SELECT id FROM kyc_profiles WHERE id = ? AND tenantId = ? AND deletedAt IS NULL", [input.linkedProfileId, tenantId]);
+        if (!profile.length) throw new Error("KYC profile not found.");
+      }
       await rawExecute(
-        `INSERT INTO aml_search_log (searchQuery, searchType, platform, resultSummary, riskIndicators, linkedProfileId, conductedBy, gdprLawfulBasis)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [input.searchQuery, input.searchType, input.platform ?? null, input.resultSummary ?? null,
+        `INSERT INTO aml_search_log (tenantId, searchQuery, searchType, platform, resultSummary, riskIndicators, linkedProfileId, conductedBy, gdprLawfulBasis)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [tenantId, input.searchQuery, input.searchType, input.platform ?? null, input.resultSummary ?? null,
          input.riskIndicators ?? null, input.linkedProfileId ?? null,
          ctx.user?.name ?? "system", input.gdprLawfulBasis ?? "Legitimate Interest"]
       );
       return { ok: true };
     }),
 
-  getSearchLog: protectedProcedure
+  getSearchLog: tenantProcedure
     .input(z.object({ profileId: z.number().optional() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
+      const tenantId = getTenantId(ctx as any);
       if (input.profileId) {
-        return rawQuery("SELECT * FROM aml_search_log WHERE linkedProfileId = ? ORDER BY createdAt DESC LIMIT 50", [input.profileId]);
+        return rawQuery("SELECT * FROM aml_search_log WHERE linkedProfileId = ? AND tenantId = ? ORDER BY createdAt DESC LIMIT 50", [input.profileId, tenantId]);
       }
-      return rawQuery("SELECT * FROM aml_search_log ORDER BY createdAt DESC LIMIT 100", []);
+      return rawQuery("SELECT * FROM aml_search_log WHERE tenantId = ? ORDER BY createdAt DESC LIMIT 100", [tenantId]);
     }),
 
   // ─── Stats ──────────────────────────────────────────────────────────────────
